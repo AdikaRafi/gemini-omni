@@ -1,0 +1,31 @@
+# Build outputs
+/target
+/target-staging
+
+# Databases & runtime state
+*.db
+*.db-wal
+*.db-shm
+omni.pid
+public-url.txt
+memory.md
+data/
+uploads/
+logs/
+shots/
+undo/
+
+# Local config & secrets
+config.json
+mcp_servers.json
+secret-token.txt
+admin-token.txt
+admin-totp.txt
+cookies*.json
+
+# Local analysis & stray artifacts
+graphify-out/
+%SystemDrive%/
+3d754c77-936d-477d-bf93-cdfb3c84c1e3.json
+9b2b7bed-ca0e-42f4-9a11-2e161d8df467.json
+4ccfd42f-69f8-4310-a5cb-eeaa5c60fd3f.png

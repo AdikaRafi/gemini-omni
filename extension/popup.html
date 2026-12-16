@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini Omni Cookie Sync</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --surface-2: #1f242e;
+      --border: #2a303c;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #c2410c;
+      --accent-hover: #ea580c;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 360px;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+    .conn-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .conn-pill.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
+    .conn-pill.warn { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .conn-pill.err { color: #f87171; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+
+    .field { margin-top: 10px; }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 5px;
+    }
+    .field-meta {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+    }
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    input, select, button {
+      font: inherit;
+      border-radius: 7px;
+      outline: none;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: border-color 120ms ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent-hover);
+    }
+    .inline-row input { flex: 1; min-width: 0; }
+
+    button {
+      width: 100%;
+      padding: 9px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-sec {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-sec:hover:not(:disabled) { border-color: #4b5563; background: #262c38; }
+    .btn-compact {
+      width: auto;
+      padding: 0 11px;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .hidden { display: none; }
+
+    pre#status {
+      margin: 12px 0 0;
+      padding: 9px 10px;
+      min-height: 54px;
+      max-height: 150px;
+      overflow-y: auto;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #d1d5db;
+    }
+    pre#status.ok { border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    pre#status.err { border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    pre#status.warn { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+  </style>
+</head>
+<body>
+  <div class="header-row">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="Gemini Omni">
+      <span class="brand-title">Gemini Omni Sync</span>
+    </div>
+    <span id="connPill" class="conn-pill">Idle</span>
+  </div>
+
+  <div class="field">
+    <div class="field-label">
+      <label for="adminToken">Admin Token</label>
+      <span class="field-meta">127.0.0.1:8768</span>
+    </div>
+    <div class="inline-row">
+      <input id="adminToken" type="password" autocomplete="off" placeholder="Token from admin-token.txt">
+      <button id="refreshAccountsBtn" type="button" class="btn-sec btn-compact">Load</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">
+      <label for="tabSelect">Source Gemini Tab</label>
+      <span id="tabMeta" class="field-meta">Checking tabs...</span>
+    </div>
+    <select id="tabSelect"></select>
+  </div>
+
+  <div class="field">
+    <div class="field-label">
+      <label for="accountSelect">Target Account</label>
+      <span id="accountCountMeta" class="field-meta">0 in pool</span>
+    </div>
+    <select id="accountSelect">
+      <option value="__new__">+ Add as New Account</option>
+    </select>
+  </div>
+
+  <div id="newLabelRow" class="field">
+    <div class="field-label">
+      <label for="accountLabel">Account Label</label>
+      <span class="field-meta">Optional</span>
+    </div>
+    <input id="accountLabel" type="text" maxlength="64" placeholder="e.g. Pro Utama, Backup Kerja">
+  </div>
+
+  <div class="actions">
+    <button id="pushBtn" type="button" class="btn-primary">Sync to Gemini Omni</button>
+    <div class="actions-row">
+      <button id="syncAllTabsBtn" type="button" class="btn-sec" disabled>Sync All Tabs</button>
+      <button id="exportBtn" type="button" class="btn-sec">Export JSON</button>
+    </div>
+  </div>
+
+  <pre id="status" aria-live="polite">Ready.</pre>
+  <script src="popup.js"></script>
+</body>
+</html>

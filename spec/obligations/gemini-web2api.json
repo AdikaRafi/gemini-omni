@@ -1,0 +1,890 @@
+﻿{
+  "schema": "rust-anything/obligations@1",
+  "language": "python",
+  "shape": "cli",
+  "families": [
+    {
+      "family": "export",
+      "completeness": "partial",
+      "count": 64,
+      "reason": "1 site could not be enumerated (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-exports"
+      ]
+    },
+    {
+      "family": "command",
+      "completeness": "unknown",
+      "count": 0,
+      "reason": "1 site could not be enumerated (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-surface",
+        "argparse"
+      ]
+    },
+    {
+      "family": "flag",
+      "completeness": "partial",
+      "count": 10,
+      "reason": "1 site could not be enumerated (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-surface",
+        "argparse"
+      ]
+    },
+    {
+      "family": "route",
+      "completeness": "unknown",
+      "count": 0,
+      "reason": "9 sites could not be enumerated (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-surface"
+      ]
+    },
+    {
+      "family": "env",
+      "completeness": "partial",
+      "count": 3,
+      "reason": "1 site could not be enumerated (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-surface",
+        "os"
+      ]
+    },
+    {
+      "family": "error-path",
+      "completeness": "partial",
+      "count": 17,
+      "reason": "1 site could not be scanned, so error paths may be missing (first at cloudflare/worker.js:1)",
+      "detectors": [
+        "tree-sitter-raise"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "id": "export:gemini_web2api.py#CONFIG",
+      "family": "export",
+      "name": "CONFIG",
+      "site": "gemini_web2api.py:67",
+      "unit": "gemini_web2api.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api.py#DEFAULT_CONFIG",
+      "family": "export",
+      "name": "DEFAULT_CONFIG",
+      "site": "gemini_web2api.py:50",
+      "unit": "gemini_web2api.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.do_GET",
+      "family": "export",
+      "name": "GeminiHandler.do_GET",
+      "site": "gemini_web2api.py:681",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.do_OPTIONS",
+      "family": "export",
+      "name": "GeminiHandler.do_OPTIONS",
+      "site": "gemini_web2api.py:674",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.do_POST",
+      "family": "export",
+      "name": "GeminiHandler.do_POST",
+      "site": "gemini_web2api.py:704",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.handle_chat",
+      "family": "export",
+      "name": "GeminiHandler.handle_chat",
+      "site": "gemini_web2api.py:773",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.handle_responses",
+      "family": "export",
+      "name": "GeminiHandler.handle_responses",
+      "site": "gemini_web2api.py:856",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.log_message",
+      "family": "export",
+      "name": "GeminiHandler.log_message",
+      "site": "gemini_web2api.py:642",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#GeminiHandler.send_json",
+      "family": "export",
+      "name": "GeminiHandler.send_json",
+      "site": "gemini_web2api.py:646",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#HAS_HTTPX",
+      "family": "export",
+      "name": "HAS_HTTPX",
+      "site": "gemini_web2api.py:44",
+      "unit": "gemini_web2api.py",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:gemini_web2api.py#MODELS",
+      "family": "export",
+      "name": "MODELS",
+      "site": "gemini_web2api.py:73",
+      "unit": "gemini_web2api.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api.py#PROMPT_MAX_BYTES",
+      "family": "export",
+      "name": "PROMPT_MAX_BYTES",
+      "site": "gemini_web2api.py:468",
+      "unit": "gemini_web2api.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api.py#account_prefix",
+      "family": "export",
+      "name": "account_prefix",
+      "site": "gemini_web2api.py:146",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#apply_chat_persistence_flags",
+      "family": "export",
+      "name": "apply_chat_persistence_flags",
+      "site": "gemini_web2api.py:154",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#clean_gemini_text",
+      "family": "export",
+      "name": "clean_gemini_text",
+      "site": "gemini_web2api.py:424",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#decode_data_url",
+      "family": "export",
+      "name": "decode_data_url",
+      "site": "gemini_web2api.py:471",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#extract_response_text",
+      "family": "export",
+      "name": "extract_response_text",
+      "site": "gemini_web2api.py:433",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#fetch_latest_bl",
+      "family": "export",
+      "name": "fetch_latest_bl",
+      "site": "gemini_web2api.py:163",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#gemini_stream_generate",
+      "family": "export",
+      "name": "gemini_stream_generate",
+      "site": "gemini_web2api.py:223",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#gemini_stream_generate_iter",
+      "family": "export",
+      "name": "gemini_stream_generate_iter",
+      "site": "gemini_web2api.py:314",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#google_contents_to_prompt",
+      "family": "export",
+      "name": "google_contents_to_prompt",
+      "site": "gemini_web2api.py:580",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#image_from_part",
+      "family": "export",
+      "name": "image_from_part",
+      "site": "gemini_web2api.py:494",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#image_from_url",
+      "family": "export",
+      "name": "image_from_url",
+      "site": "gemini_web2api.py:486",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#load_config",
+      "family": "export",
+      "name": "load_config",
+      "site": "gemini_web2api.py:1049",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#load_cookie",
+      "family": "export",
+      "name": "load_cookie",
+      "site": "gemini_web2api.py:116",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#log",
+      "family": "export",
+      "name": "log",
+      "site": "gemini_web2api.py:110",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "gemini_web2api.py:1056",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#make_sapisidhash",
+      "family": "export",
+      "name": "make_sapisidhash",
+      "site": "gemini_web2api.py:140",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#messages_to_prompt",
+      "family": "export",
+      "name": "messages_to_prompt",
+      "site": "gemini_web2api.py:519",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#parse_tool_calls",
+      "family": "export",
+      "name": "parse_tool_calls",
+      "site": "gemini_web2api.py:618",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#update_bl_if_needed",
+      "family": "export",
+      "name": "update_bl_if_needed",
+      "site": "gemini_web2api.py:187",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api.py#upload_images",
+      "family": "export",
+      "name": "upload_images",
+      "site": "gemini_web2api.py:197",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/__main__.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "gemini_web2api/__main__.py:12",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/config.py#CONFIG",
+      "family": "export",
+      "name": "CONFIG",
+      "site": "gemini_web2api/config.py:22",
+      "unit": "gemini_web2api/",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api/config.py#DEFAULT_CONFIG",
+      "family": "export",
+      "name": "DEFAULT_CONFIG",
+      "site": "gemini_web2api/config.py:5",
+      "unit": "gemini_web2api/",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api/config.py#find_config",
+      "family": "export",
+      "name": "find_config",
+      "site": "gemini_web2api/config.py:33",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/config.py#load_config",
+      "family": "export",
+      "name": "load_config",
+      "site": "gemini_web2api/config.py:25",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#HAS_HTTPX",
+      "family": "export",
+      "name": "HAS_HTTPX",
+      "site": "gemini_web2api/gemini.py:16",
+      "unit": "gemini_web2api/",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#clean_text",
+      "family": "export",
+      "name": "clean_text",
+      "site": "gemini_web2api/gemini.py:160",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#extract_response_text",
+      "family": "export",
+      "name": "extract_response_text",
+      "site": "gemini_web2api/gemini.py:192",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#generate",
+      "family": "export",
+      "name": "generate",
+      "site": "gemini_web2api/gemini.py:205",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#generate_stream",
+      "family": "export",
+      "name": "generate_stream",
+      "site": "gemini_web2api/gemini.py:235",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#load_cookie",
+      "family": "export",
+      "name": "load_cookie",
+      "site": "gemini_web2api/gemini.py:48",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#log",
+      "family": "export",
+      "name": "log",
+      "site": "gemini_web2api/gemini.py:25",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/gemini.py#make_sapisidhash",
+      "family": "export",
+      "name": "make_sapisidhash",
+      "site": "gemini_web2api/gemini.py:74",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/models.py#MODELS",
+      "family": "export",
+      "name": "MODELS",
+      "site": "gemini_web2api/models.py:6",
+      "unit": "gemini_web2api/",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api/models.py#resolve_model",
+      "family": "export",
+      "name": "resolve_model",
+      "site": "gemini_web2api/models.py:46",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/multimodal.py#detect_image_mime",
+      "family": "export",
+      "name": "detect_image_mime",
+      "site": "gemini_web2api/multimodal.py:63",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/multimodal.py#fetch_image_bytes",
+      "family": "export",
+      "name": "fetch_image_bytes",
+      "site": "gemini_web2api/multimodal.py:155",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/multimodal.py#upload_image",
+      "family": "export",
+      "name": "upload_image",
+      "site": "gemini_web2api/multimodal.py:88",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#GeminiHandler.do_GET",
+      "family": "export",
+      "name": "GeminiHandler.do_GET",
+      "site": "gemini_web2api/server.py:125",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#GeminiHandler.do_OPTIONS",
+      "family": "export",
+      "name": "GeminiHandler.do_OPTIONS",
+      "site": "gemini_web2api/server.py:118",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#GeminiHandler.do_POST",
+      "family": "export",
+      "name": "GeminiHandler.do_POST",
+      "site": "gemini_web2api/server.py:149",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#GeminiHandler.log_message",
+      "family": "export",
+      "name": "GeminiHandler.log_message",
+      "site": "gemini_web2api/server.py:47",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#GeminiHandler.send_json",
+      "family": "export",
+      "name": "GeminiHandler.send_json",
+      "site": "gemini_web2api/server.py:51",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/server.py#ThreadedServer",
+      "family": "export",
+      "name": "ThreadedServer",
+      "site": "gemini_web2api/server.py:594",
+      "unit": "gemini_web2api/",
+      "detail": "class"
+    },
+    {
+      "id": "export:gemini_web2api/server.py#ThreadedServer.allow_reuse_address",
+      "family": "export",
+      "name": "ThreadedServer.allow_reuse_address",
+      "site": "gemini_web2api/server.py:596",
+      "unit": "gemini_web2api/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:gemini_web2api/server.py#ThreadedServer.daemon_threads",
+      "family": "export",
+      "name": "ThreadedServer.daemon_threads",
+      "site": "gemini_web2api/server.py:595",
+      "unit": "gemini_web2api/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#MAX_IMAGE_B64_SIZE",
+      "family": "export",
+      "name": "MAX_IMAGE_B64_SIZE",
+      "site": "gemini_web2api/tools.py:10",
+      "unit": "gemini_web2api/",
+      "detail": "value"
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#build_tool_prompt",
+      "family": "export",
+      "name": "build_tool_prompt",
+      "site": "gemini_web2api/tools.py:200",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#google_contents_to_prompt",
+      "family": "export",
+      "name": "google_contents_to_prompt",
+      "site": "gemini_web2api/tools.py:236",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#messages_to_prompt",
+      "family": "export",
+      "name": "messages_to_prompt",
+      "site": "gemini_web2api/tools.py:104",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#parse_google_function_calls",
+      "family": "export",
+      "name": "parse_google_function_calls",
+      "site": "gemini_web2api/tools.py:307",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "export:gemini_web2api/tools.py#parse_tool_calls",
+      "family": "export",
+      "name": "parse_tool_calls",
+      "site": "gemini_web2api/tools.py:171",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api.py#--config",
+      "family": "flag",
+      "name": "--config",
+      "site": "gemini_web2api.py:1059",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api.py#--cookie-file",
+      "family": "flag",
+      "name": "--cookie-file",
+      "site": "gemini_web2api.py:1060",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api.py#--port",
+      "family": "flag",
+      "name": "--port",
+      "site": "gemini_web2api.py:1058",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api.py#--proxy",
+      "family": "flag",
+      "name": "--proxy",
+      "site": "gemini_web2api.py:1061",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api.py#--version",
+      "family": "flag",
+      "name": "--version",
+      "site": "gemini_web2api.py:1062",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api/__main__.py#--config",
+      "family": "flag",
+      "name": "--config",
+      "site": "gemini_web2api/__main__.py:15",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api/__main__.py#--cookie-file",
+      "family": "flag",
+      "name": "--cookie-file",
+      "site": "gemini_web2api/__main__.py:16",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api/__main__.py#--port",
+      "family": "flag",
+      "name": "--port",
+      "site": "gemini_web2api/__main__.py:14",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api/__main__.py#--proxy",
+      "family": "flag",
+      "name": "--proxy",
+      "site": "gemini_web2api/__main__.py:17",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "flag:gemini_web2api/__main__.py#--version",
+      "family": "flag",
+      "name": "--version",
+      "site": "gemini_web2api/__main__.py:18",
+      "unit": "gemini_web2api/",
+      "detail": null
+    },
+    {
+      "id": "env:GEMINI_WEB2API_CONFIG",
+      "family": "env",
+      "name": "GEMINI_WEB2API_CONFIG",
+      "site": "gemini_web2api.py:1065",
+      "unit": "gemini_web2api.py",
+      "detail": null
+    },
+    {
+      "id": "env:HOME",
+      "family": "env",
+      "name": "HOME",
+      "site": "gemini_web2api.py:1067",
+      "unit": "gemini_web2api.py",
+      "detail": "read by os.path.expanduser"
+    },
+    {
+      "id": "env:USERPROFILE",
+      "family": "env",
+      "name": "USERPROFILE",
+      "site": "gemini_web2api.py:1067",
+      "unit": "gemini_web2api.py",
+      "detail": "read by os.path.expanduser on Windows"
+    },
+    {
+      "id": "error:gemini_web2api.py#GeminiHandler._read_request_body:raise ValueError(\"invalid chunked request body\")",
+      "family": "error-path",
+      "name": "GeminiHandler._read_request_body",
+      "site": "gemini_web2api.py:741",
+      "unit": "gemini_web2api.py",
+      "detail": "raise ValueError(\"invalid chunked request body\")"
+    },
+    {
+      "id": "error:gemini_web2api.py#extract_response_text:raise RuntimeError(f\"Gemini upstream rejected request: BardE",
+      "family": "error-path",
+      "name": "extract_response_text",
+      "site": "gemini_web2api.py:438",
+      "unit": "gemini_web2api.py",
+      "detail": "raise RuntimeError(f\"Gemini upstream rejected request: BardErrorInfo [{bard_err.group(1)}]\")"
+    },
+    {
+      "id": "error:gemini_web2api.py#gemini_stream_generate:raise last_err",
+      "family": "error-path",
+      "name": "gemini_stream_generate",
+      "site": "gemini_web2api.py:311",
+      "unit": "gemini_web2api.py",
+      "detail": "raise last_err"
+    },
+    {
+      "id": "error:gemini_web2api.py#gemini_stream_generate_iter:raise",
+      "family": "error-path",
+      "name": "gemini_stream_generate_iter",
+      "site": "gemini_web2api.py:421",
+      "unit": "gemini_web2api.py",
+      "detail": "raise"
+    },
+    {
+      "id": "error:gemini_web2api.py#gemini_stream_generate_iter:raise RuntimeError(f\"Gemini upstream rejected request: BardE",
+      "family": "error-path",
+      "name": "gemini_stream_generate_iter",
+      "site": "gemini_web2api.py:389",
+      "unit": "gemini_web2api.py",
+      "detail": "raise RuntimeError(f\"Gemini upstream rejected request: BardErrorInfo [{m.group(1)}]\")"
+    },
+    {
+      "id": "error:gemini_web2api.py#upload_images:raise RuntimeError(\"image fetch failed\")",
+      "family": "error-path",
+      "name": "upload_images",
+      "site": "gemini_web2api.py:212",
+      "unit": "gemini_web2api.py",
+      "detail": "raise RuntimeError(\"image fetch failed\")"
+    },
+    {
+      "id": "error:gemini_web2api.py#upload_images:raise RuntimeError(f\"image upload failed: {e}\") from e",
+      "family": "error-path",
+      "name": "upload_images",
+      "site": "gemini_web2api.py:217",
+      "unit": "gemini_web2api.py",
+      "detail": "raise RuntimeError(f\"image upload failed: {e}\") from e"
+    },
+    {
+      "id": "error:gemini_web2api/gemini.py#extract_response_text:raise RuntimeError(f\"Gemini upstream rejected request: BardE",
+      "family": "error-path",
+      "name": "extract_response_text",
+      "site": "gemini_web2api/gemini.py:196",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(f\"Gemini upstream rejected request: BardErrorInfo [{bard_err.group(1)}]\")"
+    },
+    {
+      "id": "error:gemini_web2api/gemini.py#generate:raise last_err",
+      "family": "error-path",
+      "name": "generate",
+      "site": "gemini_web2api/gemini.py:232",
+      "unit": "gemini_web2api/",
+      "detail": "raise last_err"
+    },
+    {
+      "id": "error:gemini_web2api/gemini.py#generate_stream:raise RuntimeError( f\"Gemini upstream rejected request: Bard",
+      "family": "error-path",
+      "name": "generate_stream",
+      "site": "gemini_web2api/gemini.py:260",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError( f\"Gemini upstream rejected request: BardErrorInfo [{bard_err.group(1)}]\" )"
+    },
+    {
+      "id": "error:gemini_web2api/gemini.py#generate_stream:raise RuntimeError(\"Gemini stream content changed during ret",
+      "family": "error-path",
+      "name": "generate_stream",
+      "site": "gemini_web2api/gemini.py:269",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(\"Gemini stream content changed during retry\")"
+    },
+    {
+      "id": "error:gemini_web2api/gemini.py#generate_stream:raise last_err",
+      "family": "error-path",
+      "name": "generate_stream",
+      "site": "gemini_web2api/gemini.py:280",
+      "unit": "gemini_web2api/",
+      "detail": "raise last_err"
+    },
+    {
+      "id": "error:gemini_web2api/multimodal.py#upload_image:raise RuntimeError(f\"Invalid file reference: {file_ref[:100]",
+      "family": "error-path",
+      "name": "upload_image",
+      "site": "gemini_web2api/multimodal.py:149",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(f\"Invalid file reference: {file_ref[:100]}\")"
+    },
+    {
+      "id": "error:gemini_web2api/multimodal.py#upload_image:raise RuntimeError(f\"No upload URL in response headers: {dic",
+      "family": "error-path",
+      "name": "upload_image",
+      "site": "gemini_web2api/multimodal.py:129",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(f\"No upload URL in response headers: {dict(resp.headers)}\")"
+    },
+    {
+      "id": "error:gemini_web2api/server.py#GeminiHandler._read_request_body:raise ValueError(\"invalid chunked request body\")",
+      "family": "error-path",
+      "name": "GeminiHandler._read_request_body",
+      "site": "gemini_web2api/server.py:85",
+      "unit": "gemini_web2api/",
+      "detail": "raise ValueError(\"invalid chunked request body\")"
+    },
+    {
+      "id": "error:gemini_web2api/server.py#_upload_images:raise RuntimeError(\"image fetch failed\")",
+      "family": "error-path",
+      "name": "_upload_images",
+      "site": "gemini_web2api/server.py:36",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(\"image fetch failed\")"
+    },
+    {
+      "id": "error:gemini_web2api/server.py#_upload_images:raise RuntimeError(f\"image upload failed: {e}\") from e",
+      "family": "error-path",
+      "name": "_upload_images",
+      "site": "gemini_web2api/server.py:42",
+      "unit": "gemini_web2api/",
+      "detail": "raise RuntimeError(f\"image upload failed: {e}\") from e"
+    }
+  ],
+  "unresolved": [
+    {
+      "family": "export",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    },
+    {
+      "family": "command",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    },
+    {
+      "family": "flag",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    },
+    {
+      "family": "route",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api.py:641",
+      "reason": "requests are handled by a raw http server; routes cannot be enumerated"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api.py:683",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api.py:706",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api.py:977",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api/server.py:46",
+      "reason": "requests are handled by a raw http server; routes cannot be enumerated"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api/server.py:127",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api/server.py:151",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "gemini_web2api/server.py:495",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "env",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    },
+    {
+      "family": "error-path",
+      "site": "cloudflare/worker.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (cloudflare/worker.js, gemini-cookie-sync-extension/popup.js)"
+    }
+  ]
+}

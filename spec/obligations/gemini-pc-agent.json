@@ -1,0 +1,5896 @@
+﻿{
+  "schema": "rust-anything/obligations@1",
+  "language": "python",
+  "shape": "server",
+  "families": [
+    {
+      "family": "export",
+      "completeness": "partial",
+      "count": 477,
+      "reason": "2 sites could not be enumerated (first at install-autostart.ps1:1)",
+      "detectors": [
+        "tree-sitter-exports"
+      ]
+    },
+    {
+      "family": "command",
+      "completeness": "unknown",
+      "count": 0,
+      "reason": "12 sites could not be enumerated (first at admin.py:44)",
+      "detectors": [
+        "tree-sitter-surface",
+        "argparse"
+      ]
+    },
+    {
+      "family": "flag",
+      "completeness": "partial",
+      "count": 16,
+      "reason": "12 sites could not be enumerated (first at admin.py:44)",
+      "detectors": [
+        "tree-sitter-surface",
+        "argparse"
+      ]
+    },
+    {
+      "family": "route",
+      "completeness": "partial",
+      "count": 69,
+      "reason": "15 sites could not be enumerated (first at admin.py:44)",
+      "detectors": [
+        "tree-sitter-surface",
+        "starlette"
+      ]
+    },
+    {
+      "family": "env",
+      "completeness": "partial",
+      "count": 18,
+      "reason": "34 sites could not be enumerated (first at admin.py:44)",
+      "detectors": [
+        "tree-sitter-surface",
+        "os",
+        "shutil",
+        "tempfile"
+      ]
+    },
+    {
+      "family": "error-path",
+      "completeness": "partial",
+      "count": 100,
+      "reason": "2 sites could not be scanned, so error paths may be missing (first at install-autostart.ps1:1)",
+      "detectors": [
+        "tree-sitter-raise"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "id": "export:admin.py#ACTION_LOG",
+      "family": "export",
+      "name": "ACTION_LOG",
+      "site": "admin.py:74",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#ADMIN_HOST",
+      "family": "export",
+      "name": "ADMIN_HOST",
+      "site": "admin.py:77",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#ALLOWED_LOG_FILES",
+      "family": "export",
+      "name": "ALLOWED_LOG_FILES",
+      "site": "admin.py:83",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "admin.py:64",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#CREATE_NO_WINDOW",
+      "family": "export",
+      "name": "CREATE_NO_WINDOW",
+      "site": "admin.py:81",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#DEFAULT_EXPORTS_DIR",
+      "family": "export",
+      "name": "DEFAULT_EXPORTS_DIR",
+      "site": "admin.py:71",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#GITHUB_LATEST_RELEASE_URL",
+      "family": "export",
+      "name": "GITHUB_LATEST_RELEASE_URL",
+      "site": "admin.py:116",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#HEARTBEAT_FILE",
+      "family": "export",
+      "name": "HEARTBEAT_FILE",
+      "site": "admin.py:72",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#LOGS_DIR",
+      "family": "export",
+      "name": "LOGS_DIR",
+      "site": "admin.py:66",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#PROMPTS_FILE",
+      "family": "export",
+      "name": "PROMPTS_FILE",
+      "site": "admin.py:68",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#RESTART_REQUIRED_PATHS",
+      "family": "export",
+      "name": "RESTART_REQUIRED_PATHS",
+      "site": "admin.py:96",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#SESSION_COOKIE",
+      "family": "export",
+      "name": "SESSION_COOKIE",
+      "site": "admin.py:78",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#SHOTS_DIR",
+      "family": "export",
+      "name": "SHOTS_DIR",
+      "site": "admin.py:67",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#STATE_FILE",
+      "family": "export",
+      "name": "STATE_FILE",
+      "site": "admin.py:73",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#SecurityHeadersMiddleware",
+      "family": "export",
+      "name": "SecurityHeadersMiddleware",
+      "site": "admin.py:411",
+      "unit": "admin.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:admin.py#TASKS_FILE",
+      "family": "export",
+      "name": "TASKS_FILE",
+      "site": "admin.py:69",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#TEMPLATES_FILE",
+      "family": "export",
+      "name": "TEMPLATES_FILE",
+      "site": "admin.py:70",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#UPDATE_CACHE_TTL_SEC",
+      "family": "export",
+      "name": "UPDATE_CACHE_TTL_SEC",
+      "site": "admin.py:117",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#URL_FILE",
+      "family": "export",
+      "name": "URL_FILE",
+      "site": "admin.py:75",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#WEB_DIR",
+      "family": "export",
+      "name": "WEB_DIR",
+      "site": "admin.py:65",
+      "unit": "admin.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:admin.py#api_agent_rules_get",
+      "family": "export",
+      "name": "api_agent_rules_get",
+      "site": "admin.py:1686",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_agent_rules_preset",
+      "family": "export",
+      "name": "api_agent_rules_preset",
+      "site": "admin.py:1710",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_agent_rules_put",
+      "family": "export",
+      "name": "api_agent_rules_put",
+      "site": "admin.py:1693",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_approvals_decide",
+      "family": "export",
+      "name": "api_approvals_decide",
+      "site": "admin.py:922",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_approvals_get",
+      "family": "export",
+      "name": "api_approvals_get",
+      "site": "admin.py:913",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_apps_open",
+      "family": "export",
+      "name": "api_apps_open",
+      "site": "admin.py:1562",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_auth_info",
+      "family": "export",
+      "name": "api_auth_info",
+      "site": "admin.py:542",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_autostart_get",
+      "family": "export",
+      "name": "api_autostart_get",
+      "site": "admin.py:1533",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_autostart_post",
+      "family": "export",
+      "name": "api_autostart_post",
+      "site": "admin.py:1542",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_commands_recent",
+      "family": "export",
+      "name": "api_commands_recent",
+      "site": "admin.py:1436",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_commands_rerun",
+      "family": "export",
+      "name": "api_commands_rerun",
+      "site": "admin.py:1461",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_config_get",
+      "family": "export",
+      "name": "api_config_get",
+      "site": "admin.py:625",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_config_put",
+      "family": "export",
+      "name": "api_config_put",
+      "site": "admin.py:632",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_config_reset",
+      "family": "export",
+      "name": "api_config_reset",
+      "site": "admin.py:664",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_control",
+      "family": "export",
+      "name": "api_control",
+      "site": "admin.py:1855",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_control_emergency",
+      "family": "export",
+      "name": "api_control_emergency",
+      "site": "admin.py:1728",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_events",
+      "family": "export",
+      "name": "api_events",
+      "site": "admin.py:1914",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_export_obsidian",
+      "family": "export",
+      "name": "api_export_obsidian",
+      "site": "admin.py:1492",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_jobs_get",
+      "family": "export",
+      "name": "api_jobs_get",
+      "site": "admin.py:1390",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_jobs_list",
+      "family": "export",
+      "name": "api_jobs_list",
+      "site": "admin.py:1383",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_jobs_stop",
+      "family": "export",
+      "name": "api_jobs_stop",
+      "site": "admin.py:1401",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_login",
+      "family": "export",
+      "name": "api_login",
+      "site": "admin.py:546",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_logout",
+      "family": "export",
+      "name": "api_logout",
+      "site": "admin.py:587",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_logs_audit",
+      "family": "export",
+      "name": "api_logs_audit",
+      "site": "admin.py:747",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_logs_file",
+      "family": "export",
+      "name": "api_logs_file",
+      "site": "admin.py:777",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_mcp_servers_delete",
+      "family": "export",
+      "name": "api_mcp_servers_delete",
+      "site": "admin.py:1599",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_mcp_servers_get",
+      "family": "export",
+      "name": "api_mcp_servers_get",
+      "site": "admin.py:1571",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_mcp_servers_post",
+      "family": "export",
+      "name": "api_mcp_servers_post",
+      "site": "admin.py:1579",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_mcp_servers_test",
+      "family": "export",
+      "name": "api_mcp_servers_test",
+      "site": "admin.py:1628",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_mcp_servers_toggle",
+      "family": "export",
+      "name": "api_mcp_servers_toggle",
+      "site": "admin.py:1613",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_me",
+      "family": "export",
+      "name": "api_me",
+      "site": "admin.py:601",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_memory_get",
+      "family": "export",
+      "name": "api_memory_get",
+      "site": "admin.py:1412",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_memory_put",
+      "family": "export",
+      "name": "api_memory_put",
+      "site": "admin.py:1421",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_migration_consent",
+      "family": "export",
+      "name": "api_migration_consent",
+      "site": "admin.py:698",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_migration_status",
+      "family": "export",
+      "name": "api_migration_status",
+      "site": "admin.py:682",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_profiles_apply",
+      "family": "export",
+      "name": "api_profiles_apply",
+      "site": "admin.py:1662",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_profiles_delete",
+      "family": "export",
+      "name": "api_profiles_delete",
+      "site": "admin.py:1674",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_profiles_get",
+      "family": "export",
+      "name": "api_profiles_get",
+      "site": "admin.py:1640",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_profiles_post",
+      "family": "export",
+      "name": "api_profiles_post",
+      "site": "admin.py:1647",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_prompts_delete",
+      "family": "export",
+      "name": "api_prompts_delete",
+      "site": "admin.py:1211",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_prompts_get",
+      "family": "export",
+      "name": "api_prompts_get",
+      "site": "admin.py:1174",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_prompts_post",
+      "family": "export",
+      "name": "api_prompts_post",
+      "site": "admin.py:1182",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_shots_delete",
+      "family": "export",
+      "name": "api_shots_delete",
+      "site": "admin.py:1270",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_shots_get",
+      "family": "export",
+      "name": "api_shots_get",
+      "site": "admin.py:1260",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_shots_list",
+      "family": "export",
+      "name": "api_shots_list",
+      "site": "admin.py:1238",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_stats_tools",
+      "family": "export",
+      "name": "api_stats_tools",
+      "site": "admin.py:986",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_status",
+      "family": "export",
+      "name": "api_status",
+      "site": "admin.py:608",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_system",
+      "family": "export",
+      "name": "api_system",
+      "site": "admin.py:617",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tasks_delete",
+      "family": "export",
+      "name": "api_tasks_delete",
+      "site": "admin.py:1348",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tasks_get",
+      "family": "export",
+      "name": "api_tasks_get",
+      "site": "admin.py:1282",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tasks_post",
+      "family": "export",
+      "name": "api_tasks_post",
+      "site": "admin.py:1290",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tasks_run",
+      "family": "export",
+      "name": "api_tasks_run",
+      "site": "admin.py:1364",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_templates_delete",
+      "family": "export",
+      "name": "api_templates_delete",
+      "site": "admin.py:1058",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_templates_get",
+      "family": "export",
+      "name": "api_templates_get",
+      "site": "admin.py:1019",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_templates_post",
+      "family": "export",
+      "name": "api_templates_post",
+      "site": "admin.py:1028",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_templates_run",
+      "family": "export",
+      "name": "api_templates_run",
+      "site": "admin.py:1074",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tools_get",
+      "family": "export",
+      "name": "api_tools_get",
+      "site": "admin.py:815",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tools_policy_put",
+      "family": "export",
+      "name": "api_tools_policy_put",
+      "site": "admin.py:849",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_totp_disable",
+      "family": "export",
+      "name": "api_totp_disable",
+      "site": "admin.py:1149",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_totp_enable",
+      "family": "export",
+      "name": "api_totp_enable",
+      "site": "admin.py:1123",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_totp_setup",
+      "family": "export",
+      "name": "api_totp_setup",
+      "site": "admin.py:1109",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_tunnel_status",
+      "family": "export",
+      "name": "api_tunnel_status",
+      "site": "admin.py:1779",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_undo_diff",
+      "family": "export",
+      "name": "api_undo_diff",
+      "site": "admin.py:957",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_undo_get",
+      "family": "export",
+      "name": "api_undo_get",
+      "site": "admin.py:938",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_undo_restore",
+      "family": "export",
+      "name": "api_undo_restore",
+      "site": "admin.py:946",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#api_update_check",
+      "family": "export",
+      "name": "api_update_check",
+      "site": "admin.py:529",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#build_app",
+      "family": "export",
+      "name": "build_app",
+      "site": "admin.py:1978",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#health",
+      "family": "export",
+      "name": "health",
+      "site": "admin.py:453",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:admin.py#index",
+      "family": "export",
+      "name": "index",
+      "site": "admin.py:449",
+      "unit": "admin.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#PERSONA_PRESETS",
+      "family": "export",
+      "name": "PERSONA_PRESETS",
+      "site": "agent_brain.py:22",
+      "unit": "agent_brain.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:agent_brain.py#ROOT",
+      "family": "export",
+      "name": "ROOT",
+      "site": "agent_brain.py:19",
+      "unit": "agent_brain.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:agent_brain.py#RULES_PATH",
+      "family": "export",
+      "name": "RULES_PATH",
+      "site": "agent_brain.py:20",
+      "unit": "agent_brain.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:agent_brain.py#apply_persona_preset",
+      "family": "export",
+      "name": "apply_persona_preset",
+      "site": "agent_brain.py:134",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#build_mcp_instructions",
+      "family": "export",
+      "name": "build_mcp_instructions",
+      "site": "agent_brain.py:145",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#get_active_persona",
+      "family": "export",
+      "name": "get_active_persona",
+      "site": "agent_brain.py:83",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#list_presets",
+      "family": "export",
+      "name": "list_presets",
+      "site": "agent_brain.py:71",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#load_rules",
+      "family": "export",
+      "name": "load_rules",
+      "site": "agent_brain.py:100",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:agent_brain.py#save_rules",
+      "family": "export",
+      "name": "save_rules",
+      "site": "agent_brain.py:120",
+      "unit": "agent_brain.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#TOOL_CAPABILITY_REQUIREMENTS",
+      "family": "export",
+      "name": "TOOL_CAPABILITY_REQUIREMENTS",
+      "site": "capabilities.py:23",
+      "unit": "capabilities.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:capabilities.py#build_node_summary",
+      "family": "export",
+      "name": "build_node_summary",
+      "site": "capabilities.py:243",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#detect_platform_capabilities",
+      "family": "export",
+      "name": "detect_platform_capabilities",
+      "site": "capabilities.py:52",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#filter_available_builtin_names",
+      "family": "export",
+      "name": "filter_available_builtin_names",
+      "site": "capabilities.py:222",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#get_platform_capabilities",
+      "family": "export",
+      "name": "get_platform_capabilities",
+      "site": "capabilities.py:201",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#is_tool_available",
+      "family": "export",
+      "name": "is_tool_available",
+      "site": "capabilities.py:206",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:capabilities.py#unavailable_builtin_tools",
+      "family": "export",
+      "name": "unavailable_builtin_tools",
+      "site": "capabilities.py:232",
+      "unit": "capabilities.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#APP_VERSION",
+      "family": "export",
+      "name": "APP_VERSION",
+      "site": "config.py:45",
+      "unit": "config.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:config.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "config.py:30",
+      "unit": "config.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:config.py#CONFIG_FILE",
+      "family": "export",
+      "name": "CONFIG_FILE",
+      "site": "config.py:31",
+      "unit": "config.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:config.py#DEFAULT_CONFIG",
+      "family": "export",
+      "name": "DEFAULT_CONFIG",
+      "site": "config.py:49",
+      "unit": "config.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:config.py#SCHEMA_VERSION",
+      "family": "export",
+      "name": "SCHEMA_VERSION",
+      "site": "config.py:34",
+      "unit": "config.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:config.py#ensure_exists",
+      "family": "export",
+      "name": "ensure_exists",
+      "site": "config.py:398",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get",
+      "family": "export",
+      "name": "get",
+      "site": "config.py:538",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_app_version",
+      "family": "export",
+      "name": "get_app_version",
+      "site": "config.py:37",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_migration_preview",
+      "family": "export",
+      "name": "get_migration_preview",
+      "site": "config.py:648",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_migration_report",
+      "family": "export",
+      "name": "get_migration_report",
+      "site": "config.py:574",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_node_name",
+      "family": "export",
+      "name": "get_node_name",
+      "site": "config.py:598",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_recovery_info",
+      "family": "export",
+      "name": "get_recovery_info",
+      "site": "config.py:586",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#get_redacted",
+      "family": "export",
+      "name": "get_redacted",
+      "site": "config.py:563",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#is_recovery_mode",
+      "family": "export",
+      "name": "is_recovery_mode",
+      "site": "config.py:580",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#load",
+      "family": "export",
+      "name": "load",
+      "site": "config.py:419",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#save",
+      "family": "export",
+      "name": "save",
+      "site": "config.py:501",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:config.py#set_value",
+      "family": "export",
+      "name": "set_value",
+      "site": "config.py:549",
+      "unit": "config.py",
+      "detail": null
+    },
+    {
+      "id": "export:doctor.py#BUNDLE_ALLOWLIST_LOGS",
+      "family": "export",
+      "name": "BUNDLE_ALLOWLIST_LOGS",
+      "site": "doctor.py:49",
+      "unit": "doctor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:doctor.py#BUNDLE_EXCLUDED_ITEMS",
+      "family": "export",
+      "name": "BUNDLE_EXCLUDED_ITEMS",
+      "site": "doctor.py:50",
+      "unit": "doctor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:doctor.py#CATEGORIES",
+      "family": "export",
+      "name": "CATEGORIES",
+      "site": "doctor.py:46",
+      "unit": "doctor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:doctor.py#VALID_STATUSES",
+      "family": "export",
+      "name": "VALID_STATUSES",
+      "site": "doctor.py:47",
+      "unit": "doctor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:doctor.py#build_diagnostic_bundle",
+      "family": "export",
+      "name": "build_diagnostic_bundle",
+      "site": "doctor.py:850",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "export:doctor.py#format_doctor_report",
+      "family": "export",
+      "name": "format_doctor_report",
+      "site": "doctor.py:785",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "export:doctor.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "doctor.py:917",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "export:doctor.py#run_doctor",
+      "family": "export",
+      "name": "run_doctor",
+      "site": "doctor.py:721",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "export:doctor.py#write_diagnostic_bundle",
+      "family": "export",
+      "name": "write_diagnostic_bundle",
+      "site": "doctor.py:894",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#CUSTOM_PLACEHOLDER_RE",
+      "family": "export",
+      "name": "CUSTOM_PLACEHOLDER_RE",
+      "site": "file_io.py:28",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#DEFAULT_MAX_WRITE_BYTES",
+      "family": "export",
+      "name": "DEFAULT_MAX_WRITE_BYTES",
+      "site": "file_io.py:24",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#FORBIDDEN_PLACEHOLDER_KEYWORDS",
+      "family": "export",
+      "name": "FORBIDDEN_PLACEHOLDER_KEYWORDS",
+      "site": "file_io.py:29",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#MAX_WRITE_BYTES_CAP",
+      "family": "export",
+      "name": "MAX_WRITE_BYTES_CAP",
+      "site": "file_io.py:26",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#MIN_WRITE_BYTES",
+      "family": "export",
+      "name": "MIN_WRITE_BYTES",
+      "site": "file_io.py:25",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#PLACEHOLDER_TOKEN_RE",
+      "family": "export",
+      "name": "PLACEHOLDER_TOKEN_RE",
+      "site": "file_io.py:43",
+      "unit": "file_io.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:file_io.py#atomic_write_bytes",
+      "family": "export",
+      "name": "atomic_write_bytes",
+      "site": "file_io.py:98",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#atomic_write_text",
+      "family": "export",
+      "name": "atomic_write_text",
+      "site": "file_io.py:162",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#get_allowed_template_placeholders",
+      "family": "export",
+      "name": "get_allowed_template_placeholders",
+      "site": "file_io.py:261",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#get_max_write_bytes",
+      "family": "export",
+      "name": "get_max_write_bytes",
+      "site": "file_io.py:84",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#read_text_preserve_newlines",
+      "family": "export",
+      "name": "read_text_preserve_newlines",
+      "site": "file_io.py:208",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#render_template_strict",
+      "family": "export",
+      "name": "render_template_strict",
+      "site": "file_io.py:330",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:file_io.py#validate_text_encoding",
+      "family": "export",
+      "name": "validate_text_encoding",
+      "site": "file_io.py:67",
+      "unit": "file_io.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#CREATE_NEW_PROCESS_GROUP",
+      "family": "export",
+      "name": "CREATE_NEW_PROCESS_GROUP",
+      "site": "platform_os.py:64",
+      "unit": "platform_os.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:platform_os.py#CREATE_NO_WINDOW",
+      "family": "export",
+      "name": "CREATE_NO_WINDOW",
+      "site": "platform_os.py:63",
+      "unit": "platform_os.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:platform_os.py#IS_LINUX",
+      "family": "export",
+      "name": "IS_LINUX",
+      "site": "platform_os.py:27",
+      "unit": "platform_os.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:platform_os.py#IS_MACOS",
+      "family": "export",
+      "name": "IS_MACOS",
+      "site": "platform_os.py:28",
+      "unit": "platform_os.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:platform_os.py#IS_WINDOWS",
+      "family": "export",
+      "name": "IS_WINDOWS",
+      "site": "platform_os.py:26",
+      "unit": "platform_os.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:platform_os.py#active_window_title",
+      "family": "export",
+      "name": "active_window_title",
+      "site": "platform_os.py:825",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#autostart_status",
+      "family": "export",
+      "name": "autostart_status",
+      "site": "platform_os.py:1102",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#build_linux_systemd_unit",
+      "family": "export",
+      "name": "build_linux_systemd_unit",
+      "site": "platform_os.py:1036",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#build_linux_xdg_desktop",
+      "family": "export",
+      "name": "build_linux_xdg_desktop",
+      "site": "platform_os.py:1058",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#build_shell_argv",
+      "family": "export",
+      "name": "build_shell_argv",
+      "site": "platform_os.py:236",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#close_window",
+      "family": "export",
+      "name": "close_window",
+      "site": "platform_os.py:690",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#collect_system_sample",
+      "family": "export",
+      "name": "collect_system_sample",
+      "site": "platform_os.py:424",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#cpu_percent",
+      "family": "export",
+      "name": "cpu_percent",
+      "site": "platform_os.py:308",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#default_command_denylist_regex",
+      "family": "export",
+      "name": "default_command_denylist_regex",
+      "site": "platform_os.py:1236",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#default_path_denylist",
+      "family": "export",
+      "name": "default_path_denylist",
+      "site": "platform_os.py:1205",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#default_server_name",
+      "family": "export",
+      "name": "default_server_name",
+      "site": "platform_os.py:53",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#default_shell",
+      "family": "export",
+      "name": "default_shell",
+      "site": "platform_os.py:229",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#detect_display_env",
+      "family": "export",
+      "name": "detect_display_env",
+      "site": "platform_os.py:151",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#disk_info",
+      "family": "export",
+      "name": "disk_info",
+      "site": "platform_os.py:388",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#ensure_display_env",
+      "family": "export",
+      "name": "ensure_display_env",
+      "site": "platform_os.py:201",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#filter_subprocess_env",
+      "family": "export",
+      "name": "filter_subprocess_env",
+      "site": "platform_os.py:101",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#find_binary",
+      "family": "export",
+      "name": "find_binary",
+      "site": "platform_os.py:217",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#focus_window",
+      "family": "export",
+      "name": "focus_window",
+      "site": "platform_os.py:666",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#gui_env",
+      "family": "export",
+      "name": "gui_env",
+      "site": "platform_os.py:183",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#linux_linger_status",
+      "family": "export",
+      "name": "linux_linger_status",
+      "site": "platform_os.py:1082",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#list_monitors",
+      "family": "export",
+      "name": "list_monitors",
+      "site": "platform_os.py:867",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#list_processes",
+      "family": "export",
+      "name": "list_processes",
+      "site": "platform_os.py:504",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#list_windows",
+      "family": "export",
+      "name": "list_windows",
+      "site": "platform_os.py:574",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#memory_info",
+      "family": "export",
+      "name": "memory_info",
+      "site": "platform_os.py:350",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#open_application",
+      "family": "export",
+      "name": "open_application",
+      "site": "platform_os.py:800",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#open_apps_summary",
+      "family": "export",
+      "name": "open_apps_summary",
+      "site": "platform_os.py:643",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#os_family",
+      "family": "export",
+      "name": "os_family",
+      "site": "platform_os.py:31",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#os_label",
+      "family": "export",
+      "name": "os_label",
+      "site": "platform_os.py:42",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#pid_exists",
+      "family": "export",
+      "name": "pid_exists",
+      "site": "platform_os.py:442",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#resize_move_window",
+      "family": "export",
+      "name": "resize_move_window",
+      "site": "platform_os.py:711",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#restrict_file_permissions",
+      "family": "export",
+      "name": "restrict_file_permissions",
+      "site": "platform_os.py:257",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#set_autostart",
+      "family": "export",
+      "name": "set_autostart",
+      "site": "platform_os.py:1133",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#set_window_state",
+      "family": "export",
+      "name": "set_window_state",
+      "site": "platform_os.py:761",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#subprocess_popen_kwargs",
+      "family": "export",
+      "name": "subprocess_popen_kwargs",
+      "site": "platform_os.py:139",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#take_screenshot_pil",
+      "family": "export",
+      "name": "take_screenshot_pil",
+      "site": "platform_os.py:915",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#terminate_pid",
+      "family": "export",
+      "name": "terminate_pid",
+      "site": "platform_os.py:472",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:platform_os.py#venv_python",
+      "family": "export",
+      "name": "venv_python",
+      "site": "platform_os.py:120",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#JOB_STATES",
+      "family": "export",
+      "name": "JOB_STATES",
+      "site": "process_supervisor.py:35",
+      "unit": "process_supervisor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.cancel_job",
+      "family": "export",
+      "name": "ProcessSupervisor.cancel_job",
+      "site": "process_supervisor.py:775",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.get_job_detail",
+      "family": "export",
+      "name": "ProcessSupervisor.get_job_detail",
+      "site": "process_supervisor.py:827",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.list_jobs",
+      "family": "export",
+      "name": "ProcessSupervisor.list_jobs",
+      "site": "process_supervisor.py:822",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.reconcile_orphans",
+      "family": "export",
+      "name": "ProcessSupervisor.reconcile_orphans",
+      "site": "process_supervisor.py:471",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.shutdown",
+      "family": "export",
+      "name": "ProcessSupervisor.shutdown",
+      "site": "process_supervisor.py:422",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.start_job",
+      "family": "export",
+      "name": "ProcessSupervisor.start_job",
+      "site": "process_supervisor.py:494",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.wait_job_async",
+      "family": "export",
+      "name": "ProcessSupervisor.wait_job_async",
+      "site": "process_supervisor.py:750",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#ProcessSupervisor.wait_job_sync",
+      "family": "export",
+      "name": "ProcessSupervisor.wait_job_sync",
+      "site": "process_supervisor.py:741",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#TERMINAL_STATES",
+      "family": "export",
+      "name": "TERMINAL_STATES",
+      "site": "process_supervisor.py:43",
+      "unit": "process_supervisor.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:process_supervisor.py#get_supervisor",
+      "family": "export",
+      "name": "get_supervisor",
+      "site": "process_supervisor.py:847",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#tail_log_file",
+      "family": "export",
+      "name": "tail_log_file",
+      "site": "process_supervisor.py:223",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:process_supervisor.py#terminate_process_tree",
+      "family": "export",
+      "name": "terminate_process_tree",
+      "site": "process_supervisor.py:167",
+      "unit": "process_supervisor.py",
+      "detail": null
+    },
+    {
+      "id": "export:profiles.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "profiles.py:18",
+      "unit": "profiles.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:profiles.py#PROFILES_FILE",
+      "family": "export",
+      "name": "PROFILES_FILE",
+      "site": "profiles.py:19",
+      "unit": "profiles.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:profiles.py#apply_profile",
+      "family": "export",
+      "name": "apply_profile",
+      "site": "profiles.py:129",
+      "unit": "profiles.py",
+      "detail": null
+    },
+    {
+      "id": "export:profiles.py#delete_custom_profile",
+      "family": "export",
+      "name": "delete_custom_profile",
+      "site": "profiles.py:194",
+      "unit": "profiles.py",
+      "detail": null
+    },
+    {
+      "id": "export:profiles.py#list_profiles",
+      "family": "export",
+      "name": "list_profiles",
+      "site": "profiles.py:94",
+      "unit": "profiles.py",
+      "detail": null
+    },
+    {
+      "id": "export:profiles.py#save_custom_profile",
+      "family": "export",
+      "name": "save_custom_profile",
+      "site": "profiles.py:102",
+      "unit": "profiles.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#REQUIRED_CONFIG_SECTIONS",
+      "family": "export",
+      "name": "REQUIRED_CONFIG_SECTIONS",
+      "site": "release_gate.py:25",
+      "unit": "release_gate.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:release_gate.py#REQUIRED_SHELL_SCRIPTS",
+      "family": "export",
+      "name": "REQUIRED_SHELL_SCRIPTS",
+      "site": "release_gate.py:26",
+      "unit": "release_gate.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:release_gate.py#SEMVER_RE",
+      "family": "export",
+      "name": "SEMVER_RE",
+      "site": "release_gate.py:24",
+      "unit": "release_gate.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:release_gate.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "release_gate.py:158",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#run_release_gate",
+      "family": "export",
+      "name": "run_release_gate",
+      "site": "release_gate.py:132",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#validate_config_example",
+      "family": "export",
+      "name": "validate_config_example",
+      "site": "release_gate.py:30",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#validate_python_sources",
+      "family": "export",
+      "name": "validate_python_sources",
+      "site": "release_gate.py:77",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#validate_release_workflow",
+      "family": "export",
+      "name": "validate_release_workflow",
+      "site": "release_gate.py:120",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#validate_shell_scripts",
+      "family": "export",
+      "name": "validate_shell_scripts",
+      "site": "release_gate.py:54",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:release_gate.py#validate_version_and_tag",
+      "family": "export",
+      "name": "validate_version_and_tag",
+      "site": "release_gate.py:100",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#ACTION_LOG",
+      "family": "export",
+      "name": "ACTION_LOG",
+      "site": "security.py:40",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#APPROVALS_DIR",
+      "family": "export",
+      "name": "APPROVALS_DIR",
+      "site": "security.py:41",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#APPROVALS_FILE",
+      "family": "export",
+      "name": "APPROVALS_FILE",
+      "site": "security.py:42",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "security.py:38",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#HARD_PROTECTED_FILENAMES",
+      "family": "export",
+      "name": "HARD_PROTECTED_FILENAMES",
+      "site": "security.py:50",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#LOGS_DIR",
+      "family": "export",
+      "name": "LOGS_DIR",
+      "site": "security.py:39",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#MAX_UNDO_SNAPSHOT_BYTES",
+      "family": "export",
+      "name": "MAX_UNDO_SNAPSHOT_BYTES",
+      "site": "security.py:47",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#SECRET_PATTERNS",
+      "family": "export",
+      "name": "SECRET_PATTERNS",
+      "site": "security.py:990",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#TOOL_CATALOG",
+      "family": "export",
+      "name": "TOOL_CATALOG",
+      "site": "security.py:134",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#TOOL_META_BY_NAME",
+      "family": "export",
+      "name": "TOOL_META_BY_NAME",
+      "site": "security.py:138",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#TOTP_FILE",
+      "family": "export",
+      "name": "TOTP_FILE",
+      "site": "security.py:45",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#UNDO_DIR",
+      "family": "export",
+      "name": "UNDO_DIR",
+      "site": "security.py:43",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#UNDO_INDEX_FILE",
+      "family": "export",
+      "name": "UNDO_INDEX_FILE",
+      "site": "security.py:44",
+      "unit": "security.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:security.py#app_is_allowed",
+      "family": "export",
+      "name": "app_is_allowed",
+      "site": "security.py:340",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#audit_log",
+      "family": "export",
+      "name": "audit_log",
+      "site": "security.py:150",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#build_impact_preview",
+      "family": "export",
+      "name": "build_impact_preview",
+      "site": "security.py:1094",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#check_access_scope",
+      "family": "export",
+      "name": "check_access_scope",
+      "site": "security.py:392",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#check_command",
+      "family": "export",
+      "name": "check_command",
+      "site": "security.py:971",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#check_path_access",
+      "family": "export",
+      "name": "check_path_access",
+      "site": "security.py:860",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#check_rate_limit",
+      "family": "export",
+      "name": "check_rate_limit",
+      "site": "security.py:1047",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#clear_totp_secret",
+      "family": "export",
+      "name": "clear_totp_secret",
+      "site": "security.py:1530",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#decide_approval",
+      "family": "export",
+      "name": "decide_approval",
+      "site": "security.py:1173",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#detect_secret_reason",
+      "family": "export",
+      "name": "detect_secret_reason",
+      "site": "security.py:1016",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#effective_policy",
+      "family": "export",
+      "name": "effective_policy",
+      "site": "security.py:197",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#get_access_scope",
+      "family": "export",
+      "name": "get_access_scope",
+      "site": "security.py:314",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#is_hidden_secret_name",
+      "family": "export",
+      "name": "is_hidden_secret_name",
+      "site": "security.py:962",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#list_approvals",
+      "family": "export",
+      "name": "list_approvals",
+      "site": "security.py:1159",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#list_undo",
+      "family": "export",
+      "name": "list_undo",
+      "site": "security.py:1408",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#load_totp_secret",
+      "family": "export",
+      "name": "load_totp_secret",
+      "site": "security.py:1516",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#request_approval",
+      "family": "export",
+      "name": "request_approval",
+      "site": "security.py:1217",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#reset_rate_limiter",
+      "family": "export",
+      "name": "reset_rate_limiter",
+      "site": "security.py:1083",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#restore_undo",
+      "family": "export",
+      "name": "restore_undo",
+      "site": "security.py:1416",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#sanitize_output",
+      "family": "export",
+      "name": "sanitize_output",
+      "site": "security.py:1029",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#save_totp_secret",
+      "family": "export",
+      "name": "save_totp_secret",
+      "site": "security.py:1525",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#snapshot_for_undo",
+      "family": "export",
+      "name": "snapshot_for_undo",
+      "site": "security.py:1326",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#totp_code",
+      "family": "export",
+      "name": "totp_code",
+      "site": "security.py:1488",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#totp_generate_secret",
+      "family": "export",
+      "name": "totp_generate_secret",
+      "site": "security.py:1484",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#totp_uri",
+      "family": "export",
+      "name": "totp_uri",
+      "site": "security.py:1512",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:security.py#totp_verify",
+      "family": "export",
+      "name": "totp_verify",
+      "site": "security.py:1500",
+      "unit": "security.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#ACTION_LOG",
+      "family": "export",
+      "name": "ACTION_LOG",
+      "site": "server.py:91",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "server.py:86",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#BearerTokenMiddleware",
+      "family": "export",
+      "name": "BearerTokenMiddleware",
+      "site": "server.py:1251",
+      "unit": "server.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:server.py#COMMAND_TIMEOUT_DEFAULT",
+      "family": "export",
+      "name": "COMMAND_TIMEOUT_DEFAULT",
+      "site": "server.py:107",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#COMMAND_TIMEOUT_MAX",
+      "family": "export",
+      "name": "COMMAND_TIMEOUT_MAX",
+      "site": "server.py:108",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#HOST",
+      "family": "export",
+      "name": "HOST",
+      "site": "server.py:84",
+      "unit": "server.py",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:server.py#KEEP_ALIVE_TIMEOUT",
+      "family": "export",
+      "name": "KEEP_ALIVE_TIMEOUT",
+      "site": "server.py:244",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#LOGS_DIR",
+      "family": "export",
+      "name": "LOGS_DIR",
+      "site": "server.py:88",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#MAX_OUTPUT_CHARS",
+      "family": "export",
+      "name": "MAX_OUTPUT_CHARS",
+      "site": "server.py:106",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#MCPRequestObservabilityMiddleware",
+      "family": "export",
+      "name": "MCPRequestObservabilityMiddleware",
+      "site": "server.py:1364",
+      "unit": "server.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:server.py#MCP_TOKEN",
+      "family": "export",
+      "name": "MCP_TOKEN",
+      "site": "server.py:94",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#MCP_VERSION",
+      "family": "export",
+      "name": "MCP_VERSION",
+      "site": "server.py:104",
+      "unit": "server.py",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:server.py#PORT",
+      "family": "export",
+      "name": "PORT",
+      "site": "server.py:82",
+      "unit": "server.py",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:server.py#PolicyFastMCP.call_tool",
+      "family": "export",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:143",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#PolicyFastMCP.list_resources",
+      "family": "export",
+      "name": "PolicyFastMCP.list_resources",
+      "site": "server.py:132",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#PolicyFastMCP.list_tools",
+      "family": "export",
+      "name": "PolicyFastMCP.list_tools",
+      "site": "server.py:117",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "server.py:261",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "server.py:262",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#SERVER_NAME",
+      "family": "export",
+      "name": "SERVER_NAME",
+      "site": "server.py:241",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#SESSION_IDLE_TIMEOUT",
+      "family": "export",
+      "name": "SESSION_IDLE_TIMEOUT",
+      "site": "server.py:243",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#SHOTS_DIR",
+      "family": "export",
+      "name": "SHOTS_DIR",
+      "site": "server.py:87",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#STATELESS_HTTP",
+      "family": "export",
+      "name": "STATELESS_HTTP",
+      "site": "server.py:242",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#StatelessGetGuardMiddleware",
+      "family": "export",
+      "name": "StatelessGetGuardMiddleware",
+      "site": "server.py:1335",
+      "unit": "server.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:server.py#agent_bootstrap",
+      "family": "export",
+      "name": "agent_bootstrap",
+      "site": "server.py:1210",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#build_app",
+      "family": "export",
+      "name": "build_app",
+      "site": "server.py:1466",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#clipboard",
+      "family": "export",
+      "name": "clipboard",
+      "site": "server.py:1033",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#close_window",
+      "family": "export",
+      "name": "close_window",
+      "site": "server.py:1098",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#daily_health_check",
+      "family": "export",
+      "name": "daily_health_check",
+      "site": "server.py:1226",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#delete_path",
+      "family": "export",
+      "name": "delete_path",
+      "site": "server.py:694",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#focus_window",
+      "family": "export",
+      "name": "focus_window",
+      "site": "server.py:1084",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#get_screen_info",
+      "family": "export",
+      "name": "get_screen_info",
+      "site": "server.py:842",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#get_system_info",
+      "family": "export",
+      "name": "get_system_info",
+      "site": "server.py:417",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#graceful_stop_sentinel_path",
+      "family": "export",
+      "name": "graceful_stop_sentinel_path",
+      "site": "server.py:1410",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#kill_process",
+      "family": "export",
+      "name": "kill_process",
+      "site": "server.py:457",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#list_directory",
+      "family": "export",
+      "name": "list_directory",
+      "site": "server.py:595",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#list_processes",
+      "family": "export",
+      "name": "list_processes",
+      "site": "server.py:444",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#list_windows",
+      "family": "export",
+      "name": "list_windows",
+      "site": "server.py:1057",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#mcp",
+      "family": "export",
+      "name": "mcp",
+      "site": "server.py:246",
+      "unit": "server.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:server.py#mouse_click",
+      "family": "export",
+      "name": "mouse_click",
+      "site": "server.py:875",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#mouse_drag",
+      "family": "export",
+      "name": "mouse_drag",
+      "site": "server.py:905",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#mouse_move",
+      "family": "export",
+      "name": "mouse_move",
+      "site": "server.py:859",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#mouse_scroll",
+      "family": "export",
+      "name": "mouse_scroll",
+      "site": "server.py:926",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#move_path",
+      "family": "export",
+      "name": "move_path",
+      "site": "server.py:721",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#open_application",
+      "family": "export",
+      "name": "open_application",
+      "site": "server.py:468",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#press_key",
+      "family": "export",
+      "name": "press_key",
+      "site": "server.py:1009",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#pyautogui",
+      "family": "export",
+      "name": "pyautogui",
+      "site": "server.py:46",
+      "unit": "server.py",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:server.py#read_file",
+      "family": "export",
+      "name": "read_file",
+      "site": "server.py:505",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#resource_agent_rules",
+      "family": "export",
+      "name": "resource_agent_rules",
+      "site": "server.py:1199",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#resource_memory",
+      "family": "export",
+      "name": "resource_memory",
+      "site": "server.py:1176",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#resource_recent_logs",
+      "family": "export",
+      "name": "resource_recent_logs",
+      "site": "server.py:1187",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#resource_system_summary",
+      "family": "export",
+      "name": "resource_system_summary",
+      "site": "server.py:1167",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#run_command",
+      "family": "export",
+      "name": "run_command",
+      "site": "server.py:341",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#run_with_graceful_sentinel",
+      "family": "export",
+      "name": "run_with_graceful_sentinel",
+      "site": "server.py:1417",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#safe_workspace_cleanup",
+      "family": "export",
+      "name": "safe_workspace_cleanup",
+      "site": "server.py:1237",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#search_files",
+      "family": "export",
+      "name": "search_files",
+      "site": "server.py:638",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#take_screenshot",
+      "family": "export",
+      "name": "take_screenshot",
+      "site": "server.py:763",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#type_text",
+      "family": "export",
+      "name": "type_text",
+      "site": "server.py:973",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:server.py#write_file",
+      "family": "export",
+      "name": "write_file",
+      "site": "server.py:562",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#ALLOWED_EXPOSE_MODES",
+      "family": "export",
+      "name": "ALLOWED_EXPOSE_MODES",
+      "site": "tailscale_manager.py:26",
+      "unit": "tailscale_manager.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:tailscale_manager.py#ALLOWED_HTTPS_PORTS",
+      "family": "export",
+      "name": "ALLOWED_HTTPS_PORTS",
+      "site": "tailscale_manager.py:25",
+      "unit": "tailscale_manager.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:tailscale_manager.py#build_spawn_cmd",
+      "family": "export",
+      "name": "build_spawn_cmd",
+      "site": "tailscale_manager.py:254",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#build_teardown_cmds",
+      "family": "export",
+      "name": "build_teardown_cmds",
+      "site": "tailscale_manager.py:262",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#format_public_url",
+      "family": "export",
+      "name": "format_public_url",
+      "site": "tailscale_manager.py:51",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#get_live_status",
+      "family": "export",
+      "name": "get_live_status",
+      "site": "tailscale_manager.py:350",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#inspect_tailscale_ports",
+      "family": "export",
+      "name": "inspect_tailscale_ports",
+      "site": "tailscale_manager.py:170",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#is_agent_owned_mapping",
+      "family": "export",
+      "name": "is_agent_owned_mapping",
+      "site": "tailscale_manager.py:157",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#is_agent_tunnel_configured",
+      "family": "export",
+      "name": "is_agent_tunnel_configured",
+      "site": "tailscale_manager.py:386",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "tailscale_manager.py:570",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#parse_tailscale_serve_json",
+      "family": "export",
+      "name": "parse_tailscale_serve_json",
+      "site": "tailscale_manager.py:103",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#query_dns_name",
+      "family": "export",
+      "name": "query_dns_name",
+      "site": "tailscale_manager.py:338",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#query_serve_json",
+      "family": "export",
+      "name": "query_serve_json",
+      "site": "tailscale_manager.py:307",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#safe_apply_tunnel",
+      "family": "export",
+      "name": "safe_apply_tunnel",
+      "site": "tailscale_manager.py:407",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#safe_teardown_tunnel",
+      "family": "export",
+      "name": "safe_teardown_tunnel",
+      "site": "tailscale_manager.py:533",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#validate_expose",
+      "family": "export",
+      "name": "validate_expose",
+      "site": "tailscale_manager.py:43",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tailscale_manager.py#validate_https_port",
+      "family": "export",
+      "name": "validate_https_port",
+      "site": "tailscale_manager.py:30",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "export:tool_registry.py#RiskTier",
+      "family": "export",
+      "name": "RiskTier",
+      "site": "tool_registry.py:19",
+      "unit": "tool_registry.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:tool_registry.py#RiskTier.DESTRUCTIVE",
+      "family": "export",
+      "name": "RiskTier.DESTRUCTIVE",
+      "site": "tool_registry.py:23",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#RiskTier.MUTATING",
+      "family": "export",
+      "name": "RiskTier.MUTATING",
+      "site": "tool_registry.py:22",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#RiskTier.READ_ONLY",
+      "family": "export",
+      "name": "RiskTier.READ_ONLY",
+      "site": "tool_registry.py:21",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind",
+      "family": "export",
+      "name": "ScopeKind",
+      "site": "tool_registry.py:26",
+      "unit": "tool_registry.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.APP",
+      "family": "export",
+      "name": "ScopeKind.APP",
+      "site": "tool_registry.py:31",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.EXTERNAL",
+      "family": "export",
+      "name": "ScopeKind.EXTERNAL",
+      "site": "tool_registry.py:34",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.FILE",
+      "family": "export",
+      "name": "ScopeKind.FILE",
+      "site": "tool_registry.py:29",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.GUI",
+      "family": "export",
+      "name": "ScopeKind.GUI",
+      "site": "tool_registry.py:32",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.NETWORK",
+      "family": "export",
+      "name": "ScopeKind.NETWORK",
+      "site": "tool_registry.py:33",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.NONE",
+      "family": "export",
+      "name": "ScopeKind.NONE",
+      "site": "tool_registry.py:28",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ScopeKind.SHELL",
+      "family": "export",
+      "name": "ScopeKind.SHELL",
+      "site": "tool_registry.py:30",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#TOOL_CATALOG",
+      "family": "export",
+      "name": "TOOL_CATALOG",
+      "site": "tool_registry.py:321",
+      "unit": "tool_registry.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:tool_registry.py#TOOL_META_BY_NAME",
+      "family": "export",
+      "name": "TOOL_META_BY_NAME",
+      "site": "tool_registry.py:325",
+      "unit": "tool_registry.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:tool_registry.py#ToolRegistry",
+      "family": "export",
+      "name": "ToolRegistry",
+      "site": "tool_registry.py:51",
+      "unit": "tool_registry.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec",
+      "family": "export",
+      "name": "ToolSpec",
+      "site": "tool_registry.py:38",
+      "unit": "tool_registry.py",
+      "detail": "class"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.category",
+      "family": "export",
+      "name": "ToolSpec.category",
+      "site": "tool_registry.py:41",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.external_server_id",
+      "family": "export",
+      "name": "ToolSpec.external_server_id",
+      "site": "tool_registry.py:47",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.mutates_state",
+      "family": "export",
+      "name": "ToolSpec.mutates_state",
+      "site": "tool_registry.py:45",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.name",
+      "family": "export",
+      "name": "ToolSpec.name",
+      "site": "tool_registry.py:40",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.path_args",
+      "family": "export",
+      "name": "ToolSpec.path_args",
+      "site": "tool_registry.py:44",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.read_only_hint",
+      "family": "export",
+      "name": "ToolSpec.read_only_hint",
+      "site": "tool_registry.py:48",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.risk_tier",
+      "family": "export",
+      "name": "ToolSpec.risk_tier",
+      "site": "tool_registry.py:42",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.scope_kind",
+      "family": "export",
+      "name": "ToolSpec.scope_kind",
+      "site": "tool_registry.py:43",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tool_registry.py#ToolSpec.source",
+      "family": "export",
+      "name": "ToolSpec.source",
+      "site": "tool_registry.py:46",
+      "unit": "tool_registry.py",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/browser.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "tools/browser.py:34",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/browser.py#PolicyVerdict",
+      "family": "export",
+      "name": "PolicyVerdict",
+      "site": "tools/browser.py:160",
+      "unit": "tools/",
+      "detail": "class"
+    },
+    {
+      "id": "export:tools/browser.py#PolicyVerdict.allowed",
+      "family": "export",
+      "name": "PolicyVerdict.allowed",
+      "site": "tools/browser.py:168",
+      "unit": "tools/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/browser.py#PolicyVerdict.reason",
+      "family": "export",
+      "name": "PolicyVerdict.reason",
+      "site": "tools/browser.py:169",
+      "unit": "tools/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/browser.py#PolicyVerdict.resolved_ips",
+      "family": "export",
+      "name": "PolicyVerdict.resolved_ips",
+      "site": "tools/browser.py:170",
+      "unit": "tools/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/browser.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/browser.py:37",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/browser.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/browser.py:38",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/browser.py#SHOTS_DIR",
+      "family": "export",
+      "name": "SHOTS_DIR",
+      "site": "tools/browser.py:35",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/browser.py#authorize_popup",
+      "family": "export",
+      "name": "authorize_popup",
+      "site": "tools/browser.py:438",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/browser.py#authorize_websocket",
+      "family": "export",
+      "name": "authorize_websocket",
+      "site": "tools/browser.py:443",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/browser.py#evaluate_url",
+      "family": "export",
+      "name": "evaluate_url",
+      "site": "tools/browser.py:279",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/browser.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/browser.py:979",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/browser.py#validate_redirect_chain",
+      "family": "export",
+      "name": "validate_redirect_chain",
+      "site": "tools/browser.py:389",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/context_tools.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "tools/context_tools.py:29",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/context_tools.py#PROMPTS_FILE",
+      "family": "export",
+      "name": "PROMPTS_FILE",
+      "site": "tools/context_tools.py:30",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/context_tools.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/context_tools.py:32",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/context_tools.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/context_tools.py:335",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#DEFAULT_HOST",
+      "family": "export",
+      "name": "DEFAULT_HOST",
+      "site": "tools/egress_proxy.py:80",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/egress_proxy.py#DEFAULT_PORT",
+      "family": "export",
+      "name": "DEFAULT_PORT",
+      "site": "tools/egress_proxy.py:81",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/egress_proxy.py#EgressProxy.metrics",
+      "family": "export",
+      "name": "EgressProxy.metrics",
+      "site": "tools/egress_proxy.py:662",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#EgressProxy.start",
+      "family": "export",
+      "name": "EgressProxy.start",
+      "site": "tools/egress_proxy.py:667",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#EgressProxy.stop",
+      "family": "export",
+      "name": "EgressProxy.stop",
+      "site": "tools/egress_proxy.py:683",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#ThreadingTCPServer.allow_reuse_address",
+      "family": "export",
+      "name": "ThreadingTCPServer.allow_reuse_address",
+      "site": "tools/egress_proxy.py:530",
+      "unit": "tools/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/egress_proxy.py#ThreadingTCPServer.daemon_threads",
+      "family": "export",
+      "name": "ThreadingTCPServer.daemon_threads",
+      "site": "tools/egress_proxy.py:531",
+      "unit": "tools/",
+      "detail": "class attribute"
+    },
+    {
+      "id": "export:tools/egress_proxy.py#ThreadingTCPServer.metrics",
+      "family": "export",
+      "name": "ThreadingTCPServer.metrics",
+      "site": "tools/egress_proxy.py:555",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#ThreadingTCPServer.process_request",
+      "family": "export",
+      "name": "ThreadingTCPServer.process_request",
+      "site": "tools/egress_proxy.py:593",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#ThreadingTCPServer.process_request_thread",
+      "family": "export",
+      "name": "ThreadingTCPServer.process_request_thread",
+      "site": "tools/egress_proxy.py:620",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/egress_proxy.py#validate_destination",
+      "family": "export",
+      "name": "validate_destination",
+      "site": "tools/egress_proxy.py:109",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/files_ext.py#IMAGE_MIME_MAP",
+      "family": "export",
+      "name": "IMAGE_MIME_MAP",
+      "site": "tools/files_ext.py:13",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/files_ext.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/files_ext.py:22",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/files_ext.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/files_ext.py:23",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/files_ext.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/files_ext.py:26",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/git_tools.py#CREATE_NO_WINDOW",
+      "family": "export",
+      "name": "CREATE_NO_WINDOW",
+      "site": "tools/git_tools.py:13",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/git_tools.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/git_tools.py:14",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/git_tools.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/git_tools.py:15",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/git_tools.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/git_tools.py:36",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/jobs.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/jobs.py:17",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/jobs.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/jobs.py:18",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/jobs.py#get_job_detail",
+      "family": "export",
+      "name": "get_job_detail",
+      "site": "tools/jobs.py:47",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/jobs.py#list_all_jobs",
+      "family": "export",
+      "name": "list_all_jobs",
+      "site": "tools/jobs.py:43",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/jobs.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/jobs.py:58",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/jobs.py#start_background_job",
+      "family": "export",
+      "name": "start_background_job",
+      "site": "tools/jobs.py:21",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/jobs.py#stop_background_job",
+      "family": "export",
+      "name": "stop_background_job",
+      "site": "tools/jobs.py:51",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "tools/mcp_bridge.py:35",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#MCP_SERVERS_FILE",
+      "family": "export",
+      "name": "MCP_SERVERS_FILE",
+      "site": "tools/mcp_bridge.py:36",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#call_external_tool",
+      "family": "export",
+      "name": "call_external_tool",
+      "site": "tools/mcp_bridge.py:208",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#discover_server_tools",
+      "family": "export",
+      "name": "discover_server_tools",
+      "site": "tools/mcp_bridge.py:134",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#list_external_tools",
+      "family": "export",
+      "name": "list_external_tools",
+      "site": "tools/mcp_bridge.py:165",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#load_servers",
+      "family": "export",
+      "name": "load_servers",
+      "site": "tools/mcp_bridge.py:50",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#parse_external_tool_name",
+      "family": "export",
+      "name": "parse_external_tool_name",
+      "site": "tools/mcp_bridge.py:196",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#sanitize_server_id",
+      "family": "export",
+      "name": "sanitize_server_id",
+      "site": "tools/mcp_bridge.py:45",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#save_servers",
+      "family": "export",
+      "name": "save_servers",
+      "site": "tools/mcp_bridge.py:57",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#test_server_connection",
+      "family": "export",
+      "name": "test_server_connection",
+      "site": "tools/mcp_bridge.py:237",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/mcp_bridge.py#validate_server_entry",
+      "family": "export",
+      "name": "validate_server_entry",
+      "site": "tools/mcp_bridge.py:64",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/obsidian.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/obsidian.py:19",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/obsidian.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/obsidian.py:20",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/obsidian.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/obsidian.py:148",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/power_sys.py#ES_CONTINUOUS",
+      "family": "export",
+      "name": "ES_CONTINUOUS",
+      "site": "tools/power_sys.py:19",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#ES_DISPLAY_REQUIRED",
+      "family": "export",
+      "name": "ES_DISPLAY_REQUIRED",
+      "site": "tools/power_sys.py:21",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#ES_SYSTEM_REQUIRED",
+      "family": "export",
+      "name": "ES_SYSTEM_REQUIRED",
+      "site": "tools/power_sys.py:20",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#KEYEVENTF_KEYUP",
+      "family": "export",
+      "name": "KEYEVENTF_KEYUP",
+      "site": "tools/power_sys.py:26",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/power_sys.py:16",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/power_sys.py:17",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#VK_VOLUME_DOWN",
+      "family": "export",
+      "name": "VK_VOLUME_DOWN",
+      "site": "tools/power_sys.py:24",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#VK_VOLUME_MUTE",
+      "family": "export",
+      "name": "VK_VOLUME_MUTE",
+      "site": "tools/power_sys.py:23",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#VK_VOLUME_UP",
+      "family": "export",
+      "name": "VK_VOLUME_UP",
+      "site": "tools/power_sys.py:25",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/power_sys.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/power_sys.py:49",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/productivity.py#BASE_DIR",
+      "family": "export",
+      "name": "BASE_DIR",
+      "site": "tools/productivity.py:22",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#CLIP_HISTORY_FILE",
+      "family": "export",
+      "name": "CLIP_HISTORY_FILE",
+      "site": "tools/productivity.py:25",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#CREATE_NO_WINDOW",
+      "family": "export",
+      "name": "CREATE_NO_WINDOW",
+      "site": "tools/productivity.py:26",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#LOGS_DIR",
+      "family": "export",
+      "name": "LOGS_DIR",
+      "site": "tools/productivity.py:23",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/productivity.py:28",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/productivity.py:29",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#SHOTS_DIR",
+      "family": "export",
+      "name": "SHOTS_DIR",
+      "site": "tools/productivity.py:24",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/productivity.py#record_clipboard_entry",
+      "family": "export",
+      "name": "record_clipboard_entry",
+      "site": "tools/productivity.py:48",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/productivity.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/productivity.py:142",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/productivity.py#send_linux_notification",
+      "family": "export",
+      "name": "send_linux_notification",
+      "site": "tools/productivity.py:97",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/productivity.py#send_notification",
+      "family": "export",
+      "name": "send_notification",
+      "site": "tools/productivity.py:113",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/productivity.py#send_windows_toast",
+      "family": "export",
+      "name": "send_windows_toast",
+      "site": "tools/productivity.py:71",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/uia.py#CREATE_NO_WINDOW",
+      "family": "export",
+      "name": "CREATE_NO_WINDOW",
+      "site": "tools/uia.py:23",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/uia.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/uia.py:24",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/uia.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/uia.py:25",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/uia.py#pyautogui",
+      "family": "export",
+      "name": "pyautogui",
+      "site": "tools/uia.py:21",
+      "unit": "tools/",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:tools/uia.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/uia.py:140",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:tools/window_ext.py#RO",
+      "family": "export",
+      "name": "RO",
+      "site": "tools/window_ext.py:18",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/window_ext.py#RW",
+      "family": "export",
+      "name": "RW",
+      "site": "tools/window_ext.py:19",
+      "unit": "tools/",
+      "detail": "value"
+    },
+    {
+      "id": "export:tools/window_ext.py#pyautogui",
+      "family": "export",
+      "name": "pyautogui",
+      "site": "tools/window_ext.py:16",
+      "unit": "tools/",
+      "detail": "conditional value"
+    },
+    {
+      "id": "export:tools/window_ext.py#register",
+      "family": "export",
+      "name": "register",
+      "site": "tools/window_ext.py:44",
+      "unit": "tools/",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#BASE",
+      "family": "export",
+      "name": "BASE",
+      "site": "watchdog.py:40",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#CLOUDFLARED_FALLBACKS",
+      "family": "export",
+      "name": "CLOUDFLARED_FALLBACKS",
+      "site": "watchdog.py:58",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#DEFAULT_PORT",
+      "family": "export",
+      "name": "DEFAULT_PORT",
+      "site": "watchdog.py:51",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#HEALTH_FAIL_RESTART_THRESHOLD",
+      "family": "export",
+      "name": "HEALTH_FAIL_RESTART_THRESHOLD",
+      "site": "watchdog.py:55",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#HEARTBEAT",
+      "family": "export",
+      "name": "HEARTBEAT",
+      "site": "watchdog.py:47",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#HEARTBEAT_INTERVAL",
+      "family": "export",
+      "name": "HEARTBEAT_INTERVAL",
+      "site": "watchdog.py:53",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#LOGS",
+      "family": "export",
+      "name": "LOGS",
+      "site": "watchdog.py:41",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#LOG_FILE",
+      "family": "export",
+      "name": "LOG_FILE",
+      "site": "watchdog.py:46",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#PORT",
+      "family": "export",
+      "name": "PORT",
+      "site": "watchdog.py:61",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#RESTART_DELAY",
+      "family": "export",
+      "name": "RESTART_DELAY",
+      "site": "watchdog.py:52",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#RUNTIME",
+      "family": "export",
+      "name": "RUNTIME",
+      "site": "watchdog.py:49",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#SERVER_STARTUP_GRACE_SEC",
+      "family": "export",
+      "name": "SERVER_STARTUP_GRACE_SEC",
+      "site": "watchdog.py:54",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#SHOTS",
+      "family": "export",
+      "name": "SHOTS",
+      "site": "watchdog.py:42",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#STATE",
+      "family": "export",
+      "name": "STATE",
+      "site": "watchdog.py:48",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#TAILSCALE_FALLBACKS",
+      "family": "export",
+      "name": "TAILSCALE_FALLBACKS",
+      "site": "watchdog.py:57",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#TASKS_FILE",
+      "family": "export",
+      "name": "TASKS_FILE",
+      "site": "watchdog.py:43",
+      "unit": "watchdog.py",
+      "detail": "value"
+    },
+    {
+      "id": "export:watchdog.py#evaluate_server_health",
+      "family": "export",
+      "name": "evaluate_server_health",
+      "site": "watchdog.py:298",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#execute_task_with_security",
+      "family": "export",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:609",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#graceful_stop_process",
+      "family": "export",
+      "name": "graceful_stop_process",
+      "site": "watchdog.py:318",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#http_health_alive",
+      "family": "export",
+      "name": "http_health_alive",
+      "site": "watchdog.py:285",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#ignore_console_signals",
+      "family": "export",
+      "name": "ignore_console_signals",
+      "site": "watchdog.py:242",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#log",
+      "family": "export",
+      "name": "log",
+      "site": "watchdog.py:268",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#main",
+      "family": "export",
+      "name": "main",
+      "site": "watchdog.py:807",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#port_alive",
+      "family": "export",
+      "name": "port_alive",
+      "site": "watchdog.py:277",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#read_runtime",
+      "family": "export",
+      "name": "read_runtime",
+      "site": "watchdog.py:381",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#read_state",
+      "family": "export",
+      "name": "read_state",
+      "site": "watchdog.py:365",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#run_due_scheduled_tasks",
+      "family": "export",
+      "name": "run_due_scheduled_tasks",
+      "site": "watchdog.py:740",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#run_maintenance",
+      "family": "export",
+      "name": "run_maintenance",
+      "site": "watchdog.py:570",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#spawn_admin",
+      "family": "export",
+      "name": "spawn_admin",
+      "site": "watchdog.py:471",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#spawn_server",
+      "family": "export",
+      "name": "spawn_server",
+      "site": "watchdog.py:451",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#spawn_tunnel",
+      "family": "export",
+      "name": "spawn_tunnel",
+      "site": "watchdog.py:492",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#sync_runtime_from_config",
+      "family": "export",
+      "name": "sync_runtime_from_config",
+      "site": "watchdog.py:413",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#tailscale_funnel_configured",
+      "family": "export",
+      "name": "tailscale_funnel_configured",
+      "site": "watchdog.py:549",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#write_heartbeat",
+      "family": "export",
+      "name": "write_heartbeat",
+      "site": "watchdog.py:785",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "export:watchdog.py#write_state",
+      "family": "export",
+      "name": "write_state",
+      "site": "watchdog.py:372",
+      "unit": "watchdog.py",
+      "detail": null
+    },
+    {
+      "id": "flag:doctor.py#--base-dir",
+      "family": "flag",
+      "name": "--base-dir",
+      "site": "doctor.py:919",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "flag:doctor.py#--bundle",
+      "family": "flag",
+      "name": "--bundle",
+      "site": "doctor.py:921",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "flag:doctor.py#--json",
+      "family": "flag",
+      "name": "--json",
+      "site": "doctor.py:920",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "flag:doctor.py#--output",
+      "family": "flag",
+      "name": "--output",
+      "site": "doctor.py:926",
+      "unit": "doctor.py",
+      "detail": null
+    },
+    {
+      "id": "flag:release_gate.py#--base-dir",
+      "family": "flag",
+      "name": "--base-dir",
+      "site": "release_gate.py:160",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "flag:release_gate.py#--json",
+      "family": "flag",
+      "name": "--json",
+      "site": "release_gate.py:162",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "flag:release_gate.py#--tag",
+      "family": "flag",
+      "name": "--tag",
+      "site": "release_gate.py:161",
+      "unit": "release_gate.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--apply",
+      "family": "flag",
+      "name": "--apply",
+      "site": "tailscale_manager.py:574",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--expose",
+      "family": "flag",
+      "name": "--expose",
+      "site": "tailscale_manager.py:580",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--force-overwrite",
+      "family": "flag",
+      "name": "--force-overwrite",
+      "site": "tailscale_manager.py:581",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--https-port",
+      "family": "flag",
+      "name": "--https-port",
+      "site": "tailscale_manager.py:578",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--inspect",
+      "family": "flag",
+      "name": "--inspect",
+      "site": "tailscale_manager.py:573",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--public-url",
+      "family": "flag",
+      "name": "--public-url",
+      "site": "tailscale_manager.py:576",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--target-port",
+      "family": "flag",
+      "name": "--target-port",
+      "site": "tailscale_manager.py:579",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--teardown",
+      "family": "flag",
+      "name": "--teardown",
+      "site": "tailscale_manager.py:575",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "flag:tailscale_manager.py#--ts-bin",
+      "family": "flag",
+      "name": "--ts-bin",
+      "site": "tailscale_manager.py:582",
+      "unit": "tailscale_manager.py",
+      "detail": null
+    },
+    {
+      "id": "route:admin.py#DELETE /api/mcp-servers/{server_id:str}",
+      "family": "route",
+      "name": "DELETE /api/mcp-servers/{server_id:str}",
+      "site": "admin.py:2041",
+      "unit": "admin.py",
+      "detail": "handler api_mcp_servers_delete"
+    },
+    {
+      "id": "route:admin.py#DELETE /api/profiles/{profile_id:str}",
+      "family": "route",
+      "name": "DELETE /api/profiles/{profile_id:str}",
+      "site": "admin.py:2038",
+      "unit": "admin.py",
+      "detail": "handler api_profiles_delete"
+    },
+    {
+      "id": "route:admin.py#DELETE /api/prompts/{prompt_id:str}",
+      "family": "route",
+      "name": "DELETE /api/prompts/{prompt_id:str}",
+      "site": "admin.py:2013",
+      "unit": "admin.py",
+      "detail": "handler api_prompts_delete"
+    },
+    {
+      "id": "route:admin.py#DELETE /api/shots/{filename:str}",
+      "family": "route",
+      "name": "DELETE /api/shots/{filename:str}",
+      "site": "admin.py:2016",
+      "unit": "admin.py",
+      "detail": "handler api_shots_delete"
+    },
+    {
+      "id": "route:admin.py#DELETE /api/tasks/{task_id:str}",
+      "family": "route",
+      "name": "DELETE /api/tasks/{task_id:str}",
+      "site": "admin.py:2019",
+      "unit": "admin.py",
+      "detail": "handler api_tasks_delete"
+    },
+    {
+      "id": "route:admin.py#DELETE /api/templates/{tpl_id:str}",
+      "family": "route",
+      "name": "DELETE /api/templates/{tpl_id:str}",
+      "site": "admin.py:2006",
+      "unit": "admin.py",
+      "detail": "handler api_templates_delete"
+    },
+    {
+      "id": "route:admin.py#GET /",
+      "family": "route",
+      "name": "GET /",
+      "site": "admin.py:1981",
+      "unit": "admin.py",
+      "detail": "handler index"
+    },
+    {
+      "id": "route:admin.py#GET /api/agent-rules",
+      "family": "route",
+      "name": "GET /api/agent-rules",
+      "site": "admin.py:2026",
+      "unit": "admin.py",
+      "detail": "handler api_agent_rules_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/approvals",
+      "family": "route",
+      "name": "GET /api/approvals",
+      "site": "admin.py:1998",
+      "unit": "admin.py",
+      "detail": "handler api_approvals_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/apps/open",
+      "family": "route",
+      "name": "GET /api/apps/open",
+      "site": "admin.py:2034",
+      "unit": "admin.py",
+      "detail": "handler api_apps_open"
+    },
+    {
+      "id": "route:admin.py#GET /api/auth/info",
+      "family": "route",
+      "name": "GET /api/auth/info",
+      "site": "admin.py:1983",
+      "unit": "admin.py",
+      "detail": "handler api_auth_info"
+    },
+    {
+      "id": "route:admin.py#GET /api/autostart",
+      "family": "route",
+      "name": "GET /api/autostart",
+      "site": "admin.py:2032",
+      "unit": "admin.py",
+      "detail": "handler api_autostart_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/commands/recent",
+      "family": "route",
+      "name": "GET /api/commands/recent",
+      "site": "admin.py:2029",
+      "unit": "admin.py",
+      "detail": "handler api_commands_recent"
+    },
+    {
+      "id": "route:admin.py#GET /api/config",
+      "family": "route",
+      "name": "GET /api/config",
+      "site": "admin.py:1991",
+      "unit": "admin.py",
+      "detail": "handler api_config_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/config/migration/status",
+      "family": "route",
+      "name": "GET /api/config/migration/status",
+      "site": "admin.py:1994",
+      "unit": "admin.py",
+      "detail": "handler api_migration_status"
+    },
+    {
+      "id": "route:admin.py#GET /api/events",
+      "family": "route",
+      "name": "GET /api/events",
+      "site": "admin.py:2048",
+      "unit": "admin.py",
+      "detail": "handler api_events"
+    },
+    {
+      "id": "route:admin.py#GET /api/jobs",
+      "family": "route",
+      "name": "GET /api/jobs",
+      "site": "admin.py:2021",
+      "unit": "admin.py",
+      "detail": "handler api_jobs_list"
+    },
+    {
+      "id": "route:admin.py#GET /api/jobs/{job_id:str}",
+      "family": "route",
+      "name": "GET /api/jobs/{job_id:str}",
+      "site": "admin.py:2022",
+      "unit": "admin.py",
+      "detail": "handler api_jobs_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/logs/audit",
+      "family": "route",
+      "name": "GET /api/logs/audit",
+      "site": "admin.py:2044",
+      "unit": "admin.py",
+      "detail": "handler api_logs_audit"
+    },
+    {
+      "id": "route:admin.py#GET /api/logs/{name:str}",
+      "family": "route",
+      "name": "GET /api/logs/{name:str}",
+      "site": "admin.py:2045",
+      "unit": "admin.py",
+      "detail": "handler api_logs_file"
+    },
+    {
+      "id": "route:admin.py#GET /api/mcp-servers",
+      "family": "route",
+      "name": "GET /api/mcp-servers",
+      "site": "admin.py:2039",
+      "unit": "admin.py",
+      "detail": "handler api_mcp_servers_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/me",
+      "family": "route",
+      "name": "GET /api/me",
+      "site": "admin.py:1986",
+      "unit": "admin.py",
+      "detail": "handler api_me"
+    },
+    {
+      "id": "route:admin.py#GET /api/memory",
+      "family": "route",
+      "name": "GET /api/memory",
+      "site": "admin.py:2024",
+      "unit": "admin.py",
+      "detail": "handler api_memory_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/profiles",
+      "family": "route",
+      "name": "GET /api/profiles",
+      "site": "admin.py:2035",
+      "unit": "admin.py",
+      "detail": "handler api_profiles_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/prompts",
+      "family": "route",
+      "name": "GET /api/prompts",
+      "site": "admin.py:2011",
+      "unit": "admin.py",
+      "detail": "handler api_prompts_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/shots",
+      "family": "route",
+      "name": "GET /api/shots",
+      "site": "admin.py:2014",
+      "unit": "admin.py",
+      "detail": "handler api_shots_list"
+    },
+    {
+      "id": "route:admin.py#GET /api/shots/{filename:str}",
+      "family": "route",
+      "name": "GET /api/shots/{filename:str}",
+      "site": "admin.py:2015",
+      "unit": "admin.py",
+      "detail": "handler api_shots_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/stats/tools",
+      "family": "route",
+      "name": "GET /api/stats/tools",
+      "site": "admin.py:2003",
+      "unit": "admin.py",
+      "detail": "handler api_stats_tools"
+    },
+    {
+      "id": "route:admin.py#GET /api/status",
+      "family": "route",
+      "name": "GET /api/status",
+      "site": "admin.py:1987",
+      "unit": "admin.py",
+      "detail": "handler api_status"
+    },
+    {
+      "id": "route:admin.py#GET /api/system",
+      "family": "route",
+      "name": "GET /api/system",
+      "site": "admin.py:1990",
+      "unit": "admin.py",
+      "detail": "handler api_system"
+    },
+    {
+      "id": "route:admin.py#GET /api/tasks",
+      "family": "route",
+      "name": "GET /api/tasks",
+      "site": "admin.py:2017",
+      "unit": "admin.py",
+      "detail": "handler api_tasks_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/templates",
+      "family": "route",
+      "name": "GET /api/templates",
+      "site": "admin.py:2004",
+      "unit": "admin.py",
+      "detail": "handler api_templates_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/tools",
+      "family": "route",
+      "name": "GET /api/tools",
+      "site": "admin.py:1996",
+      "unit": "admin.py",
+      "detail": "handler api_tools_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/tunnel/status",
+      "family": "route",
+      "name": "GET /api/tunnel/status",
+      "site": "admin.py:1988",
+      "unit": "admin.py",
+      "detail": "handler api_tunnel_status"
+    },
+    {
+      "id": "route:admin.py#GET /api/undo",
+      "family": "route",
+      "name": "GET /api/undo",
+      "site": "admin.py:2000",
+      "unit": "admin.py",
+      "detail": "handler api_undo_get"
+    },
+    {
+      "id": "route:admin.py#GET /api/undo/{snap_id:str}/diff",
+      "family": "route",
+      "name": "GET /api/undo/{snap_id:str}/diff",
+      "site": "admin.py:2002",
+      "unit": "admin.py",
+      "detail": "handler api_undo_diff"
+    },
+    {
+      "id": "route:admin.py#GET /api/update/check",
+      "family": "route",
+      "name": "GET /api/update/check",
+      "site": "admin.py:1989",
+      "unit": "admin.py",
+      "detail": "handler api_update_check"
+    },
+    {
+      "id": "route:admin.py#GET /health",
+      "family": "route",
+      "name": "GET /health",
+      "site": "admin.py:1982",
+      "unit": "admin.py",
+      "detail": "handler health"
+    },
+    {
+      "id": "route:admin.py#POST /api/agent-rules/preset",
+      "family": "route",
+      "name": "POST /api/agent-rules/preset",
+      "site": "admin.py:2028",
+      "unit": "admin.py",
+      "detail": "handler api_agent_rules_preset"
+    },
+    {
+      "id": "route:admin.py#POST /api/approvals/{approval_id:str}",
+      "family": "route",
+      "name": "POST /api/approvals/{approval_id:str}",
+      "site": "admin.py:1999",
+      "unit": "admin.py",
+      "detail": "handler api_approvals_decide"
+    },
+    {
+      "id": "route:admin.py#POST /api/autostart",
+      "family": "route",
+      "name": "POST /api/autostart",
+      "site": "admin.py:2033",
+      "unit": "admin.py",
+      "detail": "handler api_autostart_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/commands/rerun",
+      "family": "route",
+      "name": "POST /api/commands/rerun",
+      "site": "admin.py:2030",
+      "unit": "admin.py",
+      "detail": "handler api_commands_rerun"
+    },
+    {
+      "id": "route:admin.py#POST /api/config/migration/consent",
+      "family": "route",
+      "name": "POST /api/config/migration/consent",
+      "site": "admin.py:1995",
+      "unit": "admin.py",
+      "detail": "handler api_migration_consent"
+    },
+    {
+      "id": "route:admin.py#POST /api/config/reset",
+      "family": "route",
+      "name": "POST /api/config/reset",
+      "site": "admin.py:1993",
+      "unit": "admin.py",
+      "detail": "handler api_config_reset"
+    },
+    {
+      "id": "route:admin.py#POST /api/control/emergency",
+      "family": "route",
+      "name": "POST /api/control/emergency",
+      "site": "admin.py:2046",
+      "unit": "admin.py",
+      "detail": "handler api_control_emergency"
+    },
+    {
+      "id": "route:admin.py#POST /api/control/{action:str}",
+      "family": "route",
+      "name": "POST /api/control/{action:str}",
+      "site": "admin.py:2047",
+      "unit": "admin.py",
+      "detail": "handler api_control"
+    },
+    {
+      "id": "route:admin.py#POST /api/export/obsidian",
+      "family": "route",
+      "name": "POST /api/export/obsidian",
+      "site": "admin.py:2031",
+      "unit": "admin.py",
+      "detail": "handler api_export_obsidian"
+    },
+    {
+      "id": "route:admin.py#POST /api/jobs/{job_id:str}/stop",
+      "family": "route",
+      "name": "POST /api/jobs/{job_id:str}/stop",
+      "site": "admin.py:2023",
+      "unit": "admin.py",
+      "detail": "handler api_jobs_stop"
+    },
+    {
+      "id": "route:admin.py#POST /api/login",
+      "family": "route",
+      "name": "POST /api/login",
+      "site": "admin.py:1984",
+      "unit": "admin.py",
+      "detail": "handler api_login"
+    },
+    {
+      "id": "route:admin.py#POST /api/logout",
+      "family": "route",
+      "name": "POST /api/logout",
+      "site": "admin.py:1985",
+      "unit": "admin.py",
+      "detail": "handler api_logout"
+    },
+    {
+      "id": "route:admin.py#POST /api/mcp-servers",
+      "family": "route",
+      "name": "POST /api/mcp-servers",
+      "site": "admin.py:2040",
+      "unit": "admin.py",
+      "detail": "handler api_mcp_servers_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/mcp-servers/{server_id:str}/test",
+      "family": "route",
+      "name": "POST /api/mcp-servers/{server_id:str}/test",
+      "site": "admin.py:2043",
+      "unit": "admin.py",
+      "detail": "handler api_mcp_servers_test"
+    },
+    {
+      "id": "route:admin.py#POST /api/mcp-servers/{server_id:str}/toggle",
+      "family": "route",
+      "name": "POST /api/mcp-servers/{server_id:str}/toggle",
+      "site": "admin.py:2042",
+      "unit": "admin.py",
+      "detail": "handler api_mcp_servers_toggle"
+    },
+    {
+      "id": "route:admin.py#POST /api/profiles",
+      "family": "route",
+      "name": "POST /api/profiles",
+      "site": "admin.py:2036",
+      "unit": "admin.py",
+      "detail": "handler api_profiles_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/profiles/{profile_id:str}/apply",
+      "family": "route",
+      "name": "POST /api/profiles/{profile_id:str}/apply",
+      "site": "admin.py:2037",
+      "unit": "admin.py",
+      "detail": "handler api_profiles_apply"
+    },
+    {
+      "id": "route:admin.py#POST /api/prompts",
+      "family": "route",
+      "name": "POST /api/prompts",
+      "site": "admin.py:2012",
+      "unit": "admin.py",
+      "detail": "handler api_prompts_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/tasks",
+      "family": "route",
+      "name": "POST /api/tasks",
+      "site": "admin.py:2018",
+      "unit": "admin.py",
+      "detail": "handler api_tasks_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/tasks/{task_id:str}/run",
+      "family": "route",
+      "name": "POST /api/tasks/{task_id:str}/run",
+      "site": "admin.py:2020",
+      "unit": "admin.py",
+      "detail": "handler api_tasks_run"
+    },
+    {
+      "id": "route:admin.py#POST /api/templates",
+      "family": "route",
+      "name": "POST /api/templates",
+      "site": "admin.py:2005",
+      "unit": "admin.py",
+      "detail": "handler api_templates_post"
+    },
+    {
+      "id": "route:admin.py#POST /api/templates/{tpl_id:str}/run",
+      "family": "route",
+      "name": "POST /api/templates/{tpl_id:str}/run",
+      "site": "admin.py:2007",
+      "unit": "admin.py",
+      "detail": "handler api_templates_run"
+    },
+    {
+      "id": "route:admin.py#POST /api/totp/disable",
+      "family": "route",
+      "name": "POST /api/totp/disable",
+      "site": "admin.py:2010",
+      "unit": "admin.py",
+      "detail": "handler api_totp_disable"
+    },
+    {
+      "id": "route:admin.py#POST /api/totp/enable",
+      "family": "route",
+      "name": "POST /api/totp/enable",
+      "site": "admin.py:2009",
+      "unit": "admin.py",
+      "detail": "handler api_totp_enable"
+    },
+    {
+      "id": "route:admin.py#POST /api/totp/setup",
+      "family": "route",
+      "name": "POST /api/totp/setup",
+      "site": "admin.py:2008",
+      "unit": "admin.py",
+      "detail": "handler api_totp_setup"
+    },
+    {
+      "id": "route:admin.py#POST /api/undo/{snap_id:str}",
+      "family": "route",
+      "name": "POST /api/undo/{snap_id:str}",
+      "site": "admin.py:2001",
+      "unit": "admin.py",
+      "detail": "handler api_undo_restore"
+    },
+    {
+      "id": "route:admin.py#PUT /api/agent-rules",
+      "family": "route",
+      "name": "PUT /api/agent-rules",
+      "site": "admin.py:2027",
+      "unit": "admin.py",
+      "detail": "handler api_agent_rules_put"
+    },
+    {
+      "id": "route:admin.py#PUT /api/config",
+      "family": "route",
+      "name": "PUT /api/config",
+      "site": "admin.py:1992",
+      "unit": "admin.py",
+      "detail": "handler api_config_put"
+    },
+    {
+      "id": "route:admin.py#PUT /api/memory",
+      "family": "route",
+      "name": "PUT /api/memory",
+      "site": "admin.py:2025",
+      "unit": "admin.py",
+      "detail": "handler api_memory_put"
+    },
+    {
+      "id": "route:admin.py#PUT /api/tools/policy",
+      "family": "route",
+      "name": "PUT /api/tools/policy",
+      "site": "admin.py:1997",
+      "unit": "admin.py",
+      "detail": "handler api_tools_policy_put"
+    },
+    {
+      "id": "route:server.py#GET /health",
+      "family": "route",
+      "name": "GET /health",
+      "site": "server.py:1509",
+      "unit": "server.py",
+      "detail": "handler health"
+    },
+    {
+      "id": "env:APPDATA",
+      "family": "env",
+      "name": "APPDATA",
+      "site": "platform_os.py:988",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:DISPLAY",
+      "family": "env",
+      "name": "DISPLAY",
+      "site": "platform_os.py:157",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:GEMINI_AGENT_HOST",
+      "family": "env",
+      "name": "GEMINI_AGENT_HOST",
+      "site": "server.py:76",
+      "unit": "server.py",
+      "detail": "default \"127.0.0.1\""
+    },
+    {
+      "id": "env:GEMINI_AGENT_PORT",
+      "family": "env",
+      "name": "GEMINI_AGENT_PORT",
+      "site": "server.py:77",
+      "unit": "server.py",
+      "detail": "default \"8767\""
+    },
+    {
+      "id": "env:GEMINI_AGENT_TOKEN",
+      "family": "env",
+      "name": "GEMINI_AGENT_TOKEN",
+      "site": "doctor.py:116",
+      "unit": "doctor.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:HOME",
+      "family": "env",
+      "name": "HOME",
+      "site": "platform_os.py:195",
+      "unit": "platform_os.py",
+      "detail": "read by pathlib.Path.home"
+    },
+    {
+      "id": "env:PATH",
+      "family": "env",
+      "name": "PATH",
+      "site": "platform_os.py:219",
+      "unit": "platform_os.py",
+      "detail": "read by shutil.which"
+    },
+    {
+      "id": "env:PATHEXT",
+      "family": "env",
+      "name": "PATHEXT",
+      "site": "platform_os.py:219",
+      "unit": "platform_os.py",
+      "detail": "read by shutil.which on Windows"
+    },
+    {
+      "id": "env:SESSIONNAME",
+      "family": "env",
+      "name": "SESSIONNAME",
+      "site": "server.py:424",
+      "unit": "server.py",
+      "detail": null
+    },
+    {
+      "id": "env:TEMP",
+      "family": "env",
+      "name": "TEMP",
+      "site": "doctor.py:905",
+      "unit": "doctor.py",
+      "detail": "read by tempfile.gettempdir"
+    },
+    {
+      "id": "env:TMP",
+      "family": "env",
+      "name": "TMP",
+      "site": "doctor.py:905",
+      "unit": "doctor.py",
+      "detail": "read by tempfile.gettempdir"
+    },
+    {
+      "id": "env:TMPDIR",
+      "family": "env",
+      "name": "TMPDIR",
+      "site": "doctor.py:905",
+      "unit": "doctor.py",
+      "detail": "read by tempfile.gettempdir"
+    },
+    {
+      "id": "env:USER",
+      "family": "env",
+      "name": "USER",
+      "site": "platform_os.py:1086",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:USERNAME",
+      "family": "env",
+      "name": "USERNAME",
+      "site": "platform_os.py:263",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:USERPROFILE",
+      "family": "env",
+      "name": "USERPROFILE",
+      "site": "platform_os.py:195",
+      "unit": "platform_os.py",
+      "detail": "read by pathlib.Path.home on Windows"
+    },
+    {
+      "id": "env:WAYLAND_DISPLAY",
+      "family": "env",
+      "name": "WAYLAND_DISPLAY",
+      "site": "platform_os.py:156",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "env:XAUTHORITY",
+      "family": "env",
+      "name": "XAUTHORITY",
+      "site": "platform_os.py:210",
+      "unit": "platform_os.py",
+      "detail": null
+    },
+    {
+      "id": "env:XDG_SESSION_TYPE",
+      "family": "env",
+      "name": "XDG_SESSION_TYPE",
+      "site": "platform_os.py:158",
+      "unit": "platform_os.py",
+      "detail": "default \"\""
+    },
+    {
+      "id": "error:admin.py#(module):raise SystemExit(f\"REFUSED: admin port ({port}) must not equ",
+      "family": "error-path",
+      "name": "(module)",
+      "site": "admin.py:2061",
+      "unit": "admin.py",
+      "detail": "raise SystemExit(f\"REFUSED: admin port ({port}) must not equal MCP server port ({mcp_port})\")"
+    },
+    {
+      "id": "error:agent_brain.py#apply_persona_preset:raise ValueError(f\"Unknown persona preset: {preset_id!r}\")",
+      "family": "error-path",
+      "name": "apply_persona_preset",
+      "site": "agent_brain.py:138",
+      "unit": "agent_brain.py",
+      "detail": "raise ValueError(f\"Unknown persona preset: {preset_id!r}\")"
+    },
+    {
+      "id": "error:agent_brain.py#save_rules:raise ValueError(f\"Unknown persona preset: {persona!r}\")",
+      "family": "error-path",
+      "name": "save_rules",
+      "site": "agent_brain.py:127",
+      "unit": "agent_brain.py",
+      "detail": "raise ValueError(f\"Unknown persona preset: {persona!r}\")"
+    },
+    {
+      "id": "error:config.py#_validate:raise ValueError( f\"admin.port ({admin_port}) cannot equal s",
+      "family": "error-path",
+      "name": "_validate",
+      "site": "config.py:167",
+      "unit": "config.py",
+      "detail": "raise ValueError( f\"admin.port ({admin_port}) cannot equal server.port ({server_port}) \" f\"or tunnel.target_port ({target_port})\" )"
+    },
+    {
+      "id": "error:config.py#_validate:raise ValueError(\"tunnel.https_port must be one of 443, 8443",
+      "family": "error-path",
+      "name": "_validate",
+      "site": "config.py:211",
+      "unit": "config.py",
+      "detail": "raise ValueError(\"tunnel.https_port must be one of 443, 8443, 10000\")"
+    },
+    {
+      "id": "error:config.py#_validate:raise ValueError(f\"tunnel.https_port must be one of 443, 844",
+      "family": "error-path",
+      "name": "_validate",
+      "site": "config.py:215",
+      "unit": "config.py",
+      "detail": "raise ValueError(f\"tunnel.https_port must be one of 443, 8443, 10000 (got {raw_https!r})\") from exc"
+    },
+    {
+      "id": "error:config.py#_validate:raise ValueError(f\"tunnel.https_port must be one of 443, 844~2",
+      "family": "error-path",
+      "name": "_validate",
+      "site": "config.py:217",
+      "unit": "config.py",
+      "detail": "raise ValueError(f\"tunnel.https_port must be one of 443, 8443, 10000 (got {https_port})\")"
+    },
+    {
+      "id": "error:doctor.py#(module):raise SystemExit(main())",
+      "family": "error-path",
+      "name": "(module)",
+      "site": "doctor.py:946",
+      "unit": "doctor.py",
+      "detail": "raise SystemExit(main())"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_bytes:raise FileNotFoundError(f\"Parent directory does not exist: {",
+      "family": "error-path",
+      "name": "atomic_write_bytes",
+      "site": "file_io.py:116",
+      "unit": "file_io.py",
+      "detail": "raise FileNotFoundError(f\"Parent directory does not exist: {p.parent}\")"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_bytes:raise IsADirectoryError(f\"Target path is a directory: {p}\")",
+      "family": "error-path",
+      "name": "atomic_write_bytes",
+      "site": "file_io.py:109",
+      "unit": "file_io.py",
+      "detail": "raise IsADirectoryError(f\"Target path is a directory: {p}\")"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_bytes:raise ValueError(f\"Write size ({len(data)} bytes) exceeds ma",
+      "family": "error-path",
+      "name": "atomic_write_bytes",
+      "site": "file_io.py:111",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"Write size ({len(data)} bytes) exceeds max_write_bytes limit ({max_bytes} bytes).\")"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_bytes:raise last_err",
+      "family": "error-path",
+      "name": "atomic_write_bytes",
+      "site": "file_io.py:151",
+      "unit": "file_io.py",
+      "detail": "raise last_err"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_text:raise IsADirectoryError(f\"Target path is a directory: {p}\")",
+      "family": "error-path",
+      "name": "atomic_write_text",
+      "site": "file_io.py:176",
+      "unit": "file_io.py",
+      "detail": "raise IsADirectoryError(f\"Target path is a directory: {p}\")"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_text:raise ValueError( f\"Combined append size ({cur_size + len(ne",
+      "family": "error-path",
+      "name": "atomic_write_text",
+      "site": "file_io.py:193",
+      "unit": "file_io.py",
+      "detail": "raise ValueError( f\"Combined append size ({cur_size + len(new_bytes)} bytes) exceeds max_write_bytes limit ({limit} bytes).\" )"
+    },
+    {
+      "id": "error:file_io.py#atomic_write_text:raise ValueError( f\"Combined append size ({len(existing) + l",
+      "family": "error-path",
+      "name": "atomic_write_text",
+      "site": "file_io.py:198",
+      "unit": "file_io.py",
+      "detail": "raise ValueError( f\"Combined append size ({len(existing) + len(new_bytes)} bytes) exceeds max_write_bytes limit ({limit} bytes).\" )"
+    },
+    {
+      "id": "error:file_io.py#read_text_preserve_newlines:raise ValueError(f\"File size ({len(raw)} bytes) exceeds limi",
+      "family": "error-path",
+      "name": "read_text_preserve_newlines",
+      "site": "file_io.py:224",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"File size ({len(raw)} bytes) exceeds limit ({max_bytes} bytes).\")"
+    },
+    {
+      "id": "error:file_io.py#read_text_preserve_newlines:raise ValueError(f\"File size ({sz} bytes) exceeds limit ({ma",
+      "family": "error-path",
+      "name": "read_text_preserve_newlines",
+      "site": "file_io.py:221",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"File size ({sz} bytes) exceeds limit ({max_bytes} bytes).\")"
+    },
+    {
+      "id": "error:file_io.py#read_text_preserve_newlines:raise ValueError(f\"Refusing to edit binary file (NUL bytes d",
+      "family": "error-path",
+      "name": "read_text_preserve_newlines",
+      "site": "file_io.py:226",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"Refusing to edit binary file (NUL bytes detected): {p}\")"
+    },
+    {
+      "id": "error:file_io.py#render_template_strict:raise ValueError( f\"Unknown template placeholder(s): {', '.j",
+      "family": "error-path",
+      "name": "render_template_strict",
+      "site": "file_io.py:367",
+      "unit": "file_io.py",
+      "detail": "raise ValueError( f\"Unknown template placeholder(s): {', '.join(sorted(set(unknown)))}. \" f\"Allowed placeholders: {', '.join(sorted(allowed.keys()))}\" )"
+    },
+    {
+      "id": "error:file_io.py#render_template_strict:raise ValueError(\"Blocked/unavailable template placeholder(s",
+      "family": "error-path",
+      "name": "render_template_strict",
+      "site": "file_io.py:365",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(\"Blocked/unavailable template placeholder(s): \" + \", \".join(blocked))"
+    },
+    {
+      "id": "error:file_io.py#render_template_strict:raise ValueError(\"Template must be a string.\")",
+      "family": "error-path",
+      "name": "render_template_strict",
+      "site": "file_io.py:339",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(\"Template must be a string.\")"
+    },
+    {
+      "id": "error:file_io.py#validate_text_encoding:raise ValueError(\"Unsupported or disallowed non-text encodin",
+      "family": "error-path",
+      "name": "validate_text_encoding",
+      "site": "file_io.py:70",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(\"Unsupported or disallowed non-text encoding: empty encoding\")"
+    },
+    {
+      "id": "error:file_io.py#validate_text_encoding:raise ValueError(f\"Unsupported or disallowed non-text encodi",
+      "family": "error-path",
+      "name": "validate_text_encoding",
+      "site": "file_io.py:73",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"Unsupported or disallowed non-text encoding: {encoding!r}\")"
+    },
+    {
+      "id": "error:file_io.py#validate_text_encoding:raise ValueError(f\"Unsupported or disallowed non-text encodi~2",
+      "family": "error-path",
+      "name": "validate_text_encoding",
+      "site": "file_io.py:77",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"Unsupported or disallowed non-text encoding: {encoding!r}\") from exc"
+    },
+    {
+      "id": "error:file_io.py#validate_text_encoding:raise ValueError(f\"Unsupported or disallowed non-text encodi~3",
+      "family": "error-path",
+      "name": "validate_text_encoding",
+      "site": "file_io.py:80",
+      "unit": "file_io.py",
+      "detail": "raise ValueError(f\"Unsupported or disallowed non-text encoding: {encoding!r}\")"
+    },
+    {
+      "id": "error:platform_os.py#take_screenshot_pil:raise RuntimeError(\"No graphical display (X11/Wayland) avail",
+      "family": "error-path",
+      "name": "take_screenshot_pil",
+      "site": "platform_os.py:925",
+      "unit": "platform_os.py",
+      "detail": "raise RuntimeError(\"No graphical display (X11/Wayland) available for screenshot capture.\")"
+    },
+    {
+      "id": "error:platform_os.py#take_screenshot_pil:raise RuntimeError(f\"Failed to capture Linux screenshot (tri",
+      "family": "error-path",
+      "name": "take_screenshot_pil",
+      "site": "platform_os.py:979",
+      "unit": "platform_os.py",
+      "detail": "raise RuntimeError(f\"Failed to capture Linux screenshot (tried grim/scrot/ImageGrab/pyautogui): {exc}\") from exc"
+    },
+    {
+      "id": "error:process_supervisor.py#ProcessSupervisor.start_job:raise ValueError(f\"Working directory does not exist: {workdi",
+      "family": "error-path",
+      "name": "ProcessSupervisor.start_job",
+      "site": "process_supervisor.py:513",
+      "unit": "process_supervisor.py",
+      "detail": "raise ValueError(f\"Working directory does not exist: {workdir}\")"
+    },
+    {
+      "id": "error:process_supervisor.py#ProcessSupervisor.start_job:raise ValueError(reason)",
+      "family": "error-path",
+      "name": "ProcessSupervisor.start_job",
+      "site": "process_supervisor.py:509",
+      "unit": "process_supervisor.py",
+      "detail": "raise ValueError(reason)"
+    },
+    {
+      "id": "error:profiles.py#apply_profile:raise KeyError(f\"Profile not found: {pid}\")",
+      "family": "error-path",
+      "name": "apply_profile",
+      "site": "profiles.py:134",
+      "unit": "profiles.py",
+      "detail": "raise KeyError(f\"Profile not found: {pid}\")"
+    },
+    {
+      "id": "error:profiles.py#save_custom_profile:raise ValueError(\"Profile name is required.\")",
+      "family": "error-path",
+      "name": "save_custom_profile",
+      "site": "profiles.py:105",
+      "unit": "profiles.py",
+      "detail": "raise ValueError(\"Profile name is required.\")"
+    },
+    {
+      "id": "error:release_gate.py#(module):raise SystemExit(main())",
+      "family": "error-path",
+      "name": "(module)",
+      "site": "release_gate.py:177",
+      "unit": "release_gate.py",
+      "detail": "raise SystemExit(main())"
+    },
+    {
+      "id": "error:security.py#_write_json_atomic:raise last_err",
+      "family": "error-path",
+      "name": "_write_json_atomic",
+      "site": "security.py:189",
+      "unit": "security.py",
+      "detail": "raise last_err"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(f\"ERROR (external MCP '{name}'): {exc}\") fro",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:235",
+      "unit": "server.py",
+      "detail": "raise ToolError(f\"ERROR (external MCP '{name}'): {exc}\") from exc"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(f\"ERROR: Tool '{name}' is blocked by securit",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:155",
+      "unit": "server.py",
+      "detail": "raise ToolError(f\"ERROR: Tool '{name}' is blocked by security policy (deny).\")"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(f\"ERROR: {reason_cap}\")",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:161",
+      "unit": "server.py",
+      "detail": "raise ToolError(f\"ERROR: {reason_cap}\")"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_apr)",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:214",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_apr)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_cmd)",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:194",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_cmd)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_p)",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:175",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_p)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_p)~2",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:179",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_p)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_p)~3",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:184",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_p)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_p)~4",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:188",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_p)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_rl)",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:149",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_rl)"
+    },
+    {
+      "id": "error:server.py#PolicyFastMCP.call_tool:raise ToolError(reason_sc)",
+      "family": "error-path",
+      "name": "PolicyFastMCP.call_tool",
+      "site": "server.py:166",
+      "unit": "server.py",
+      "detail": "raise ToolError(reason_sc)"
+    },
+    {
+      "id": "error:server.py#_require_pyautogui:raise RuntimeError( \"GUI automation (pyautogui) is unavailab",
+      "family": "error-path",
+      "name": "_require_pyautogui",
+      "site": "server.py:286",
+      "unit": "server.py",
+      "detail": "raise RuntimeError( \"GUI automation (pyautogui) is unavailable in this session \" \"(ensure X11/Wayland display or python3-tk/xauth is configured).\" )"
+    },
+    {
+      "id": "error:server.py#_require_session:raise RuntimeError( f\"No interactive desktop available for G",
+      "family": "error-path",
+      "name": "_require_session",
+      "site": "server.py:326",
+      "unit": "server.py",
+      "detail": "raise RuntimeError( f\"No interactive desktop available for GUI control: {exc}. \" f\"Start the server from a logged-in Windows session.\" ) from exc"
+    },
+    {
+      "id": "error:server.py#_require_session:raise RuntimeError( f\"This MCP server runs in Windows sessio",
+      "family": "error-path",
+      "name": "_require_session",
+      "site": "server.py:316",
+      "unit": "server.py",
+      "detail": "raise RuntimeError( f\"This MCP server runs in Windows session {session_id.value} but the active \" f\"console session is {console_session}. GUI control needs the server to run \" f\"inside the logged-in desktop session.\" )"
+    },
+    {
+      "id": "error:server.py#_require_session:raise RuntimeError(\"Could not determine the Windows session ",
+      "family": "error-path",
+      "name": "_require_session",
+      "site": "server.py:306",
+      "unit": "server.py",
+      "detail": "raise RuntimeError(\"Could not determine the Windows session id for this process.\")"
+    },
+    {
+      "id": "error:server.py#_require_session:raise RuntimeError(\"No graphical display (X11/Wayland) avail",
+      "family": "error-path",
+      "name": "_require_session",
+      "site": "server.py:298",
+      "unit": "server.py",
+      "detail": "raise RuntimeError(\"No graphical display (X11/Wayland) available for GUI control.\")"
+    },
+    {
+      "id": "error:server.py#take_screenshot:raise ValueError(\"region must be 'x,y,w,h'\")",
+      "family": "error-path",
+      "name": "take_screenshot",
+      "site": "server.py:804",
+      "unit": "server.py",
+      "detail": "raise ValueError(\"region must be 'x,y,w,h'\")"
+    },
+    {
+      "id": "error:server.py#take_screenshot:raise ValueError(f\"Monitor {monitor} not found (available: 1",
+      "family": "error-path",
+      "name": "take_screenshot",
+      "site": "server.py:815",
+      "unit": "server.py",
+      "detail": "raise ValueError(f\"Monitor {monitor} not found (available: 1..{len(mons)})\")"
+    },
+    {
+      "id": "error:server.py#take_screenshot:raise ValueError(f\"No window matching {window_title!r}\")",
+      "family": "error-path",
+      "name": "take_screenshot",
+      "site": "server.py:792",
+      "unit": "server.py",
+      "detail": "raise ValueError(f\"No window matching {window_title!r}\")"
+    },
+    {
+      "id": "error:tailscale_manager.py#(module):sys.exit(main())",
+      "family": "error-path",
+      "name": "(module)",
+      "site": "tailscale_manager.py:647",
+      "unit": "tailscale_manager.py",
+      "detail": "sys.exit(main())"
+    },
+    {
+      "id": "error:tailscale_manager.py#validate_expose:raise ValueError(f\"tunnel.expose must be one of {ALLOWED_EXP",
+      "family": "error-path",
+      "name": "validate_expose",
+      "site": "tailscale_manager.py:47",
+      "unit": "tailscale_manager.py",
+      "detail": "raise ValueError(f\"tunnel.expose must be one of {ALLOWED_EXPOSE_MODES}, got {expose!r}\")"
+    },
+    {
+      "id": "error:tailscale_manager.py#validate_https_port:raise ValueError(f\"tunnel.https_port must be one of {ALLOWED",
+      "family": "error-path",
+      "name": "validate_https_port",
+      "site": "tailscale_manager.py:33",
+      "unit": "tailscale_manager.py",
+      "detail": "raise ValueError(f\"tunnel.https_port must be one of {ALLOWED_HTTPS_PORTS}, got {port!r}\")"
+    },
+    {
+      "id": "error:tailscale_manager.py#validate_https_port:raise ValueError(f\"tunnel.https_port must be one of {ALLOWED~2",
+      "family": "error-path",
+      "name": "validate_https_port",
+      "site": "tailscale_manager.py:37",
+      "unit": "tailscale_manager.py",
+      "detail": "raise ValueError(f\"tunnel.https_port must be one of {ALLOWED_HTTPS_PORTS}, got {port!r}\") from exc"
+    },
+    {
+      "id": "error:tailscale_manager.py#validate_https_port:raise ValueError(f\"tunnel.https_port must be one of {ALLOWED~3",
+      "family": "error-path",
+      "name": "validate_https_port",
+      "site": "tailscale_manager.py:39",
+      "unit": "tailscale_manager.py",
+      "detail": "raise ValueError(f\"tunnel.https_port must be one of {ALLOWED_HTTPS_PORTS}, got {p}\")"
+    },
+    {
+      "id": "error:tools/browser.py#_do:raise RuntimeError(\"No open browser page. Call browser_open ",
+      "family": "error-path",
+      "name": "_do",
+      "site": "tools/browser.py:1126",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"No open browser page. Call browser_open first.\")"
+    },
+    {
+      "id": "error:tools/browser.py#_ensure_egress_proxy:raise RuntimeError(\"egress proxy failed to allocate a port\")",
+      "family": "error-path",
+      "name": "_ensure_egress_proxy",
+      "site": "tools/browser.py:58",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"egress proxy failed to allocate a port\")"
+    },
+    {
+      "id": "error:tools/browser.py#_fetch_via_proxy:raise RuntimeError(\"egress proxy has no port\")",
+      "family": "error-path",
+      "name": "_fetch_via_proxy",
+      "site": "tools/browser.py:573",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"egress proxy has no port\")"
+    },
+    {
+      "id": "error:tools/browser.py#_fetch_via_proxy:raise RuntimeError(f\"CONNECT failed: {connect_line!r}\")",
+      "family": "error-path",
+      "name": "_fetch_via_proxy",
+      "site": "tools/browser.py:592",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(f\"CONNECT failed: {connect_line!r}\")"
+    },
+    {
+      "id": "error:tools/browser.py#_fetch_via_proxy:raise ValueError(\"URL has no host\")",
+      "family": "error-path",
+      "name": "_fetch_via_proxy",
+      "site": "tools/browser.py:554",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"URL has no host\")"
+    },
+    {
+      "id": "error:tools/browser.py#_resolve_chain:raise _NavigationBlocked(\"redirect response without Location",
+      "family": "error-path",
+      "name": "_resolve_chain",
+      "site": "tools/browser.py:678",
+      "unit": "tools/",
+      "detail": "raise _NavigationBlocked(\"redirect response without Location header\")"
+    },
+    {
+      "id": "error:tools/browser.py#_resolve_chain:raise _NavigationBlocked(f\"Maximum redirect hops ({_MAX_REDI",
+      "family": "error-path",
+      "name": "_resolve_chain",
+      "site": "tools/browser.py:695",
+      "unit": "tools/",
+      "detail": "raise _NavigationBlocked(f\"Maximum redirect hops ({_MAX_REDIRECT_HOPS}) exceeded\")"
+    },
+    {
+      "id": "error:tools/browser.py#_resolve_chain:raise _NavigationBlocked(f\"Redirect blocked - {target_verdic",
+      "family": "error-path",
+      "name": "_resolve_chain",
+      "site": "tools/browser.py:686",
+      "unit": "tools/",
+      "detail": "raise _NavigationBlocked(f\"Redirect blocked - {target_verdict.reason}\")"
+    },
+    {
+      "id": "error:tools/browser.py#_resolve_chain:raise _NavigationBlocked(f\"preflight request failed: {exc}\")",
+      "family": "error-path",
+      "name": "_resolve_chain",
+      "site": "tools/browser.py:671",
+      "unit": "tools/",
+      "detail": "raise _NavigationBlocked(f\"preflight request failed: {exc}\")"
+    },
+    {
+      "id": "error:tools/browser.py#_resolve_chain:raise _NavigationBlocked(verdict.reason)",
+      "family": "error-path",
+      "name": "_resolve_chain",
+      "site": "tools/browser.py:665",
+      "unit": "tools/",
+      "detail": "raise _NavigationBlocked(verdict.reason)"
+    },
+    {
+      "id": "error:tools/egress_proxy.py#_parse_authority:raise ValueError(\"malformed IPv6 authority\")",
+      "family": "error-path",
+      "name": "_parse_authority",
+      "site": "tools/egress_proxy.py:178",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"malformed IPv6 authority\")"
+    },
+    {
+      "id": "error:tools/files_ext.py#read_image:raise FileNotFoundError(f\"Image file not found: {p}\")",
+      "family": "error-path",
+      "name": "read_image",
+      "site": "tools/files_ext.py:167",
+      "unit": "tools/",
+      "detail": "raise FileNotFoundError(f\"Image file not found: {p}\")"
+    },
+    {
+      "id": "error:tools/files_ext.py#read_image:raise ValueError(\"Image exceeds 15 MB limit.\")",
+      "family": "error-path",
+      "name": "read_image",
+      "site": "tools/files_ext.py:172",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Image exceeds 15 MB limit.\")"
+    },
+    {
+      "id": "error:tools/files_ext.py#read_image:raise ValueError(f\"Unsupported image extension '{p.suffix}'.",
+      "family": "error-path",
+      "name": "read_image",
+      "site": "tools/files_ext.py:170",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Unsupported image extension '{p.suffix}'. Supported: {', '.join(IMAGE_MIME_MAP)}\")"
+    },
+    {
+      "id": "error:tools/mcp_bridge.py#_open_session:raise ValueError(f\"Unsupported transport: {transport}\")",
+      "family": "error-path",
+      "name": "_open_session",
+      "site": "tools/mcp_bridge.py:131",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Unsupported transport: {transport}\")"
+    },
+    {
+      "id": "error:tools/mcp_bridge.py#call_external_tool:raise ValueError(f\"External MCP server '{sid}' is not enable",
+      "family": "error-path",
+      "name": "call_external_tool",
+      "site": "tools/mcp_bridge.py:215",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"External MCP server '{sid}' is not enabled.\")"
+    },
+    {
+      "id": "error:tools/mcp_bridge.py#call_external_tool:raise ValueError(f\"External MCP server for tool '{prefixed_n",
+      "family": "error-path",
+      "name": "call_external_tool",
+      "site": "tools/mcp_bridge.py:211",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"External MCP server for tool '{prefixed_name}' not found or disabled.\")"
+    },
+    {
+      "id": "error:tools/mcp_bridge.py#call_external_tool:raise ValueError(scope_msg)",
+      "family": "error-path",
+      "name": "call_external_tool",
+      "site": "tools/mcp_bridge.py:220",
+      "unit": "tools/",
+      "detail": "raise ValueError(scope_msg)"
+    },
+    {
+      "id": "error:tools/obsidian.py#_get_vault_root:raise ValueError( \"Obsidian vault directory is not configure",
+      "family": "error-path",
+      "name": "_get_vault_root",
+      "site": "tools/obsidian.py:37",
+      "unit": "tools/",
+      "detail": "raise ValueError( \"Obsidian vault directory is not configured. Set features.obsidian_vault_dir in Dashboard Settings.\" )"
+    },
+    {
+      "id": "error:tools/obsidian.py#_get_vault_root:raise ValueError(f\"Configured Obsidian vault directory does ",
+      "family": "error-path",
+      "name": "_get_vault_root",
+      "site": "tools/obsidian.py:42",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Configured Obsidian vault directory does not exist: {root}\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_note:raise FileNotFoundError(f\"Note not found in vault: {note_pat",
+      "family": "error-path",
+      "name": "_resolve_vault_note",
+      "site": "tools/obsidian.py:113",
+      "unit": "tools/",
+      "detail": "raise FileNotFoundError(f\"Note not found in vault: {note_path}\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_note:raise ValueError(\"Path escapes the configured Obsidian vault",
+      "family": "error-path",
+      "name": "_resolve_vault_note",
+      "site": "tools/obsidian.py:107",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Path escapes the configured Obsidian vault.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_note:raise ValueError(\"Target must be a note file inside the vaul",
+      "family": "error-path",
+      "name": "_resolve_vault_note",
+      "site": "tools/obsidian.py:109",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Target must be a note file inside the vault, not the vault root.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_note:raise ValueError(f\"Only Markdown (.md) notes can be written ",
+      "family": "error-path",
+      "name": "_resolve_vault_note",
+      "site": "tools/obsidian.py:95",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Only Markdown (.md) notes can be written in the vault (got '{suffix}').\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_subdir:raise ValueError(\"Subdirectory escapes the configured Obsidi",
+      "family": "error-path",
+      "name": "_resolve_vault_subdir",
+      "site": "tools/obsidian.py:79",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Subdirectory escapes the configured Obsidian vault.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_resolve_vault_subdir:raise ValueError(f\"Vault subdirectory not found: {subdir or ",
+      "family": "error-path",
+      "name": "_resolve_vault_subdir",
+      "site": "tools/obsidian.py:81",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Vault subdirectory not found: {subdir or '.'}\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(\"Absolute or drive-prefixed paths are not a",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:55",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Absolute or drive-prefixed paths are not allowed; use a vault-relative path.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(\"Invalid path: NUL byte is not allowed.\")",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:48",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Invalid path: NUL byte is not allowed.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(\"Note path must not be empty.\")",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:53",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Note path must not be empty.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(\"Note path must not be empty.\")~2",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:62",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Note path must not be empty.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(\"Path traversal segments ('.' or '..') are ",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:66",
+      "unit": "tools/",
+      "detail": "raise ValueError(\"Path traversal segments ('.' or '..') are not allowed.\")"
+    },
+    {
+      "id": "error:tools/obsidian.py#_validate_rel_parts:raise ValueError(f\"Access to protected path segment '{seg}' ",
+      "family": "error-path",
+      "name": "_validate_rel_parts",
+      "site": "tools/obsidian.py:69",
+      "unit": "tools/",
+      "detail": "raise ValueError(f\"Access to protected path segment '{seg}' is blocked.\")"
+    },
+    {
+      "id": "error:tools/productivity.py#clipboard_image:raise RuntimeError(\"Install xclip (X11) or wl-clipboard (Way",
+      "family": "error-path",
+      "name": "clipboard_image",
+      "site": "tools/productivity.py:221",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"Install xclip (X11) or wl-clipboard (Wayland) to capture clipboard images on Linux.\")"
+    },
+    {
+      "id": "error:tools/productivity.py#clipboard_image:raise RuntimeError(\"No PNG image currently on the Linux clip",
+      "family": "error-path",
+      "name": "clipboard_image",
+      "site": "tools/productivity.py:224",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"No PNG image currently on the Linux clipboard.\")"
+    },
+    {
+      "id": "error:tools/productivity.py#clipboard_image:raise RuntimeError(\"No bitmap image currently on the Windows",
+      "family": "error-path",
+      "name": "clipboard_image",
+      "site": "tools/productivity.py:205",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"No bitmap image currently on the Windows clipboard.\")"
+    },
+    {
+      "id": "error:tools/productivity.py#clipboard_image:raise RuntimeError(\"clipboard_image requires an active X11 o",
+      "family": "error-path",
+      "name": "clipboard_image",
+      "site": "tools/productivity.py:212",
+      "unit": "tools/",
+      "detail": "raise RuntimeError(\"clipboard_image requires an active X11 or Wayland display.\")"
+    },
+    {
+      "id": "error:watchdog.py#(module):sys.exit(main())",
+      "family": "error-path",
+      "name": "(module)",
+      "site": "watchdog.py:982",
+      "unit": "watchdog.py",
+      "detail": "sys.exit(main())"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(\"Empty command\")",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:630",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(\"Empty command\")"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(\"Execution blocked: read_only mode active\")",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:644",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(\"Execution blocked: read_only mode active\")"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(\"HMAC verification failed\")",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:636",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(\"HMAC verification failed\")"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(reason_cmd)",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:651",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(reason_cmd)"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(reason_path)",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:658",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(reason_path)"
+    },
+    {
+      "id": "error:watchdog.py#execute_task_with_security:raise ValueError(scope_msg)",
+      "family": "error-path",
+      "name": "execute_task_with_security",
+      "site": "watchdog.py:665",
+      "unit": "watchdog.py",
+      "detail": "raise ValueError(scope_msg)"
+    }
+  ],
+  "unresolved": [
+    {
+      "family": "export",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "export",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    },
+    {
+      "family": "command",
+      "site": "admin.py:44",
+      "reason": "package uvicorn is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 2 files)"
+    },
+    {
+      "family": "command",
+      "site": "admin.py:45",
+      "reason": "package sse_starlette is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "command",
+      "site": "admin.py:2057",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "command",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "command",
+      "site": "platform_os.py:579",
+      "reason": "package pygetwindow is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "command",
+      "site": "platform_os.py:974",
+      "reason": "package pyautogui is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 4 files)"
+    },
+    {
+      "family": "command",
+      "site": "server.py:48",
+      "reason": "package anyio is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "command",
+      "site": "server.py:51",
+      "reason": "package mcp is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 12 files)"
+    },
+    {
+      "family": "command",
+      "site": "server.py:81",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "command",
+      "site": "server.py:309",
+      "reason": "package win32ts is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "command",
+      "site": "watchdog.py:979",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "command",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    },
+    {
+      "family": "flag",
+      "site": "admin.py:44",
+      "reason": "package uvicorn is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 2 files)"
+    },
+    {
+      "family": "flag",
+      "site": "admin.py:45",
+      "reason": "package sse_starlette is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "flag",
+      "site": "admin.py:2057",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "flag",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "flag",
+      "site": "platform_os.py:579",
+      "reason": "package pygetwindow is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "flag",
+      "site": "platform_os.py:974",
+      "reason": "package pyautogui is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 4 files)"
+    },
+    {
+      "family": "flag",
+      "site": "server.py:48",
+      "reason": "package anyio is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "flag",
+      "site": "server.py:51",
+      "reason": "package mcp is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 12 files)"
+    },
+    {
+      "family": "flag",
+      "site": "server.py:81",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "flag",
+      "site": "server.py:309",
+      "reason": "package win32ts is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "flag",
+      "site": "watchdog.py:979",
+      "reason": "sys.argv is read directly"
+    },
+    {
+      "family": "flag",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    },
+    {
+      "family": "route",
+      "site": "admin.py:44",
+      "reason": "package uvicorn is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 2 files)"
+    },
+    {
+      "family": "route",
+      "site": "admin.py:45",
+      "reason": "package sse_starlette is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "route",
+      "site": "admin.py:436",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "admin.py:2049",
+      "reason": "routes of StaticFiles(directory=str(WEB_DIR)), which are not read here, are mounted under a prefix (Mount(\"/static\")); listed paths under it are relative"
+    },
+    {
+      "family": "route",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "route",
+      "site": "platform_os.py:579",
+      "reason": "package pygetwindow is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "route",
+      "site": "platform_os.py:974",
+      "reason": "package pyautogui is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 4 files)"
+    },
+    {
+      "family": "route",
+      "site": "server.py:48",
+      "reason": "package anyio is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "route",
+      "site": "server.py:51",
+      "reason": "package mcp is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 12 files)"
+    },
+    {
+      "family": "route",
+      "site": "server.py:309",
+      "reason": "package win32ts is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "route",
+      "site": "server.py:1307",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "server.py:1346",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "server.py:1403",
+      "reason": "the path is matched by hand"
+    },
+    {
+      "family": "route",
+      "site": "tools/egress_proxy.py:288",
+      "reason": "requests are handled by a raw http server; routes cannot be enumerated"
+    },
+    {
+      "family": "route",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    },
+    {
+      "family": "env",
+      "site": "admin.py:44",
+      "reason": "package uvicorn is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 2 files)"
+    },
+    {
+      "family": "env",
+      "site": "admin.py:45",
+      "reason": "package sse_starlette is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "env",
+      "site": "admin.py:1505",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "admin.py:1770",
+      "reason": "a command run by a shell is not a string literal; the environment variables it expands are not enumerated"
+    },
+    {
+      "family": "env",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "env",
+      "site": "platform_os.py:110",
+      "reason": "the whole environment is read, not named variables"
+    },
+    {
+      "family": "env",
+      "site": "platform_os.py:579",
+      "reason": "package pygetwindow is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "env",
+      "site": "platform_os.py:974",
+      "reason": "package pyautogui is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 4 files)"
+    },
+    {
+      "family": "env",
+      "site": "security.py:553",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:833",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:851",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:878",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:1097",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:1122",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:1128",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:1334",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "security.py:1335",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:48",
+      "reason": "package anyio is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "env",
+      "site": "server.py:51",
+      "reason": "package mcp is not one rust-anything knows: it may declare commands, flags or routes, or read the environment (imported by 12 files)"
+    },
+    {
+      "family": "env",
+      "site": "server.py:309",
+      "reason": "package win32ts is not one rust-anything knows: it may declare commands, flags or routes, or read the environment"
+    },
+    {
+      "family": "env",
+      "site": "server.py:521",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:578",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:604",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:647",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:701",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:723",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "server.py:724",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/context_tools.py:272",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/files_ext.py:44",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/files_ext.py:130",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/files_ext.py:165",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/git_tools.py:19",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "tools/obsidian.py:40",
+      "reason": "a path is expanded with expanduser; whether it reads the home directory variable is not known"
+    },
+    {
+      "family": "env",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    },
+    {
+      "family": "error-path",
+      "site": "install-autostart.ps1:1",
+      "reason": "6 PowerShell files are not read by the Python scan (install-autostart.ps1, install-shortcuts.ps1, install.ps1, and 3 more)"
+    },
+    {
+      "family": "error-path",
+      "site": "web/app.js:1",
+      "reason": "2 TypeScript/JavaScript files are not read by the Python scan (web/app.js, web/i18n.js)"
+    }
+  ]
+}

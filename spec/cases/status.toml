@@ -1,0 +1,4 @@
+bin.name = "gemini-omni"
+args = ["status", "--json"]
+status.code = 0
+fs.sandbox = true

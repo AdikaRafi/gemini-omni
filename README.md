@@ -7,6 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-orange?style=flat-square" alt="Rust Edition 2024">
   <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Version 0.6.1">
+  <img src="https://img.shields.io/badge/platform-windows--first-0078D4?style=flat-square" alt="Windows-first">
 </p>
 
 <p align="center">
@@ -17,13 +18,28 @@
   <a href="README.es.md">Español</a>
 </p>
 
-**Gemini Omni** is a single low-RAM Rust daemon (`~17 MB` idle RSS) that combines a Gemini Web2API Gateway (`:8081`), a hardened PC MCP Server (`:8767`) with Tailscale/Cloudflare tunneling, a local Admin SPA (`:8768`), and SQLite FTS5 `SKILL.md` discovery.
+**Gemini Omni** is a single low-RAM Rust daemon (`~17 MB` idle RSS) combining a multi-account Gemini Web2API Gateway (`:8081`), a hardened PC MCP Server (`:8767`) with Tailscale/Cloudflare tunneling, an offline-first Admin SPA (`:8768`), and SQLite FTS5 `SKILL.md` discovery.
 
-> **Platform & Terms Notice:** Gemini Omni is **Windows-first** (`win32job`, `uiautomation`, PowerShell lifecycle scripts). The Web2API gateway uses browser session cookies; use it responsibly and at your own risk regarding upstream Terms of Service.
+> **Platform & Terms Notice:** Gemini Omni is **Windows-first** (`win32job`, `uiautomation`, PowerShell lifecycle scripts). The Web2API gateway relies on browser session cookies; use it responsibly and at your own risk regarding upstream Terms of Service.
+
+## Dashboard Preview
+
+<p align="center">
+  <img src="assets/readme/dashboard.png" alt="Gemini Omni local Admin SPA dashboard (sanitized demo data)" width="100%">
+</p>
+
+<sub>Rendered offline against sanitized demo telemetry in dark mode — multi-account pool cards, 24h traffic chart, live RAM/CPU/skills KPIs, and tunnel status.</sub>
+
+## Highlights
+
+- **68 built-in local PC tools** across 14 categories (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, and `Skills`).
+- **Multi-account pooling & failover** with tier labels, priority routing, 429/401 cooldown recovery, soft hourly/daily limits, and 1-click browser cookie sync.
+- **External MCP plugin hub** with progressive `SKILL.md` discovery backed by SQLite FTS5 (`porter unicode61` + `trigram`).
+- **Fail-closed security posture** by default in `v0.6.1`: scoped HMAC TTL tokens (`omni1.*`), rightmost `X-Forwarded-For` extraction, protected OS/secret paths, approval queue, undo snapshots, and live `SecretScrubber` redaction.
 
 ## Quickstart
 
-Requires Rust toolchain (`cargo`) on Windows.
+Requires the Rust toolchain (`cargo`) on Windows.
 
 ```powershell
 # 1. Build release binary
@@ -40,21 +56,37 @@ cargo build --release
 .\target\release\gemini-omni.exe doctor --json
 ```
 
-Open the local dashboard at `http://127.0.0.1:8768/` and sign in with the token in `admin-token.txt` (auto-generated on first run).
+Open `http://127.0.0.1:8768/` and sign in with the token in `admin-token.txt` (auto-generated on first run).
 
 ## Services & Ports
 
 | Service | Address | Purpose |
 | :--- | :--- | :--- |
-| **LLM Gateway** | `http://127.0.0.1:8081` | OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`), and Google (`/v1beta/models`) compatible endpoints with multi-account pooling, 429/401 failover, and up to 6 image attachments per request. |
+| **LLM Gateway** | `http://127.0.0.1:8081` | OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`), and Google (`/v1beta/models`) endpoints with multi-account pooling, 429/401 failover, and up to 6 image attachments per request. |
 | **PC MCP Server** | `http://127.0.0.1:8767` | Streamable HTTP (`/{token}/mcp`), SSE (`/{token}/sse`), and minimal `/health` for local PC tools and external MCP plugins. |
-| **Admin SPA & Agent** | `http://127.0.0.1:8768` | Localhost-only web dashboard for account routing, usage limits, plugins, skills, access scope, approvals, undo snapshots, and local autonomous agent chat. |
+| **Admin SPA & Agent** | `http://127.0.0.1:8768` | Localhost-only dashboard for routing, usage limits, plugins, skills, access scope, approvals, undo snapshots, and local agent chat. |
 
 ## Architecture
 
 <p align="center">
   <img src="assets/readme/architecture.svg" alt="Gemini Omni 7-Crate Workspace Architecture" width="100%">
 </p>
+
+The workspace is organized into 7 crates: `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills`, and `omni-tools`.
+
+## CLI Commands
+
+| Command | Summary |
+| :--- | :--- |
+| `serve` | Start unified Gateway (`:8081`), MCP (`:8767`), and Admin (`:8768`) daemon |
+| `doctor` / `status` | Check runtime readiness, SQLite FTS5, local skill roots, and daemon version |
+| `skills` / `plugins` | Query indexed agent skills and manage external MCP plugins |
+| `models` | Inspect or sync dynamic per-account Gemini Web models |
+| `tunnel` | Inspect or stop the Tailscale / Cloudflare MCP tunnel |
+| `mcp-token` | Mint a short-lived stateless HMAC TTL token (`omni1.*`) for MCP access |
+| `cdp-login` | Open a one-time Chromium login window to save cookies via CDP |
+| `connect` | Generate, write, or remove client configs (`claude`, `opencode`, `codex`, `cursor`) |
+| `launch` / `relay` | Run isolated Claude Code / Antigravity sessions or install tier-aware relay agents |
 
 ## API Gateway Usage (`:8081`)
 
@@ -95,7 +127,8 @@ For Gemini-style clients, point the base URL to `http://127.0.0.1:8081` and call
 
 ## Security & Maintenance
 
-- **Zero-Trust MCP:** Supports scoped HMAC-SHA256 TTL tokens (`omni1.*`, `readonly` or `full`, optional IP binding), rightmost `X-Forwarded-For` extraction on loopback proxies, strict Host/Origin CORS, and `Fail2BanStore`.
+- **Zero-Trust MCP:** Scoped HMAC-SHA256 TTL tokens (`omni1.*`, `readonly` or `full`, optional IP binding), rightmost `X-Forwarded-For` extraction on loopback proxies, strict Host/Origin CORS, and `Fail2BanStore`.
+- **Fail-Closed Auth & Atomic Rotation:** Admin TOTP refuses login (`503`) if enabled with a missing/empty secret; emergency rotation atomically rewrites tokens and refreshes `SecretScrubber` live.
 - **Execution Guardrails:** Protected OS directories and secret files are blocked; destructive tools require approval and create undo snapshots; `SecretScrubber` redacts tokens in logs and tool outputs.
 - **Storage Hygiene:** SQLite runs in WAL mode with `PRAGMA auto_vacuum = INCREMENTAL`. Trigger compaction and full freelist reclamation on demand:
 

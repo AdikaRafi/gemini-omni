@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Gemini Omni 7-Crate Workspace Architecture">
+  <rect width="1200" height="300" rx="12" fill="#0d1117"/>
+  <rect x="1" y="1" width="1198" height="298" rx="11" fill="none" stroke="#30363d" stroke-width="1.5"/>
+
+  <text x="40" y="42" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Workspace Architecture (7-Crate DAG)</text>
+  <text x="40" y="64" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Single binary: gemini-omni.exe  -&gt;  omni-server  -&gt;  domain crates</text>
+
+  <!-- Row 1: omni-server -->
+  <rect x="40" y="88" width="1120" height="58" rx="8" fill="#161b22" stroke="#58a6ff" stroke-width="1.5"/>
+  <text x="64" y="114" fill="#58a6ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">omni-server</text>
+  <text x="64" y="135" fill="#c9d1d9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Gateway (:8081 OpenAI/Anthropic/Google)  |  Hardened MCP (:8767 Fail2Ban + omni1.*)  |  Admin SPA (:8768)  |  Tunnel &amp; Agent Loop</text>
+
+  <!-- Row 2: 4 mid crates -->
+  <rect x="40" y="168" width="265" height="54" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  <text x="58" y="191" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-gemini</text>
+  <text x="58" y="210" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">GraphQL chat, pool, CDP cookies</text>
+
+  <rect x="325" y="168" width="265" height="54" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  <text x="343" y="191" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-tools</text>
+  <text x="343" y="210" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">FS/Git/GUI/MCP hub, SecretScrubber</text>
+
+  <rect x="610" y="168" width="265" height="54" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  <text x="628" y="191" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-proc</text>
+  <text x="628" y="210" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">Win32 Job Objects, log pruning</text>
+
+  <rect x="895" y="168" width="265" height="54" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+  <text x="913" y="191" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-skills</text>
+  <text x="913" y="210" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">SQLite FTS5 + trigram SKILL.md</text>
+
+  <!-- Row 3: 2 foundation crates -->
+  <rect x="40" y="240" width="550" height="42" rx="8" fill="#161b22" stroke="#d29922" stroke-width="1.2"/>
+  <text x="60" y="266" fill="#d29922" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-core</text>
+  <text x="160" y="266" fill="#c9d1d9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">OmniDb (WAL + auto_vacuum), OmniConfig, TOTP, Fail2Ban, HMAC</text>
+
+  <rect x="610" y="240" width="550" height="42" rx="8" fill="#161b22" stroke="#d29922" stroke-width="1.2"/>
+  <text x="630" y="266" fill="#d29922" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700">omni-egress</text>
+  <text x="745" y="266" fill="#c9d1d9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">DNS-pinned HTTP/CONNECT proxy, 300s timeout, SSRF guard</text>
+</svg>

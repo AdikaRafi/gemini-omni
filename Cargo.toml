@@ -1,7 +1,11 @@
 [package]
 name = "gemini-omni"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2024"
+description = "Unified Rust daemon for Gemini Web2API Gateway, hardened PC MCP Server, Local Admin SPA, and SQLite FTS5 skills."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/AdikaRafi/gemini-omni"
 
 [workspace]
 members = [
@@ -15,14 +19,14 @@ members = [
 ]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.6.1"
 edition = "2024"
 
 [workspace.dependencies]
 aho-corasick = "1"
 arboard = "3"
 axum = "0.8"
-base64 = "0.22"
+base64 = "0.23"
 bytes = "1"
 clap = { version = "4", features = ["derive"] }
 enigo = "0.6"
@@ -43,7 +47,7 @@ sha2 = "0.10"
 subtle = "2"
 sysinfo = "0.40"
 thiserror = "2"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "process", "signal"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "process", "signal", "fs"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-tungstenite = "0.30"
 tray-icon = "0.28"

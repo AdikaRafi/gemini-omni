@@ -90,11 +90,10 @@ fn extract_client_ip(headers: &HeaderMap, peer: MaybePeerIp) -> String {
     let is_loopback_peer = peer_ip.map(|ip| ip.is_loopback()).unwrap_or(false);
     if is_loopback_peer
         && let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok())
-        && let Some(first) = xff.split(',').next().map(str::trim)
-        && !first.is_empty()
-        && first.parse::<IpAddr>().is_ok()
+        && let Some(rightmost) = xff.rsplit(',').map(str::trim).find(|s| !s.is_empty())
+        && rightmost.parse::<IpAddr>().is_ok()
     {
-        return first.to_owned();
+        return rightmost.to_owned();
     }
     peer_ip
         .map(|ip| ip.to_string())
@@ -158,7 +157,7 @@ fn validate_host_header(headers: &HeaderMap, state: &AppState) -> bool {
     if is_loopback_host(&host_only) {
         return true;
     }
-    let cfg = state.config.read().expect("cfg").clone();
+    let cfg = state.config_snapshot();
     if !cfg.server.host.trim().is_empty()
         && host_only.eq_ignore_ascii_case(cfg.server.host.trim())
     {
@@ -213,7 +212,7 @@ fn validate_origin_header(
     {
         return Ok(Some(HeaderValue::from_str(raw).map_err(|_| ())?));
     }
-    let cfg = state.config.read().expect("cfg").clone();
+    let cfg = state.config_snapshot();
     for entry in &cfg.server.mcp_allowed_origins {
         let e = entry.trim();
         if e == "*" || e.eq_ignore_ascii_case(raw) {
@@ -359,7 +358,7 @@ fn guard_and_authenticate(
         }
     };
 
-    let expected = state.mcp_token.read().expect("mcp_token").clone();
+    let expected = state.mcp_token_value();
     if expected.is_empty() {
         state.tunnel.touch_activity();
         return AuthDecision::Allowed {
@@ -369,9 +368,7 @@ fn guard_and_authenticate(
     }
 
     let allow_legacy_query_master = state
-        .config
-        .read()
-        .expect("cfg")
+        .config_snapshot()
         .server
         .mcp_allow_legacy_query_master_token;
 
@@ -417,6 +414,25 @@ fn guard_and_authenticate(
     AuthDecision::Rejected(with_cors(unauthorized(), origin))
 }
 
+fn has_valid_health_auth(state: &AppState, headers: &HeaderMap, client_ip: &str) -> bool {
+    let expected = state.mcp_token_value();
+    if expected.is_empty() {
+        return true;
+    }
+    if let Some(auth) = headers.get("authorization").and_then(|v| v.to_str().ok())
+        && let Some(tok) = auth.strip_prefix("Bearer ")
+        && verify_candidate_token(&expected, tok, true, client_ip).is_some()
+    {
+        return true;
+    }
+    if let Some(x) = headers.get("x-api-key").and_then(|v| v.to_str().ok())
+        && verify_candidate_token(&expected, x, true, client_ip).is_some()
+    {
+        return true;
+    }
+    false
+}
+
 async fn health(
     State(state): State<Arc<AppState>>,
     peer: MaybePeerIp,
@@ -432,7 +448,17 @@ async fn health(
     let Ok(origin) = validate_origin_header(&headers, &state) else {
         return forbidden_empty();
     };
-    let cfg = state.config.read().expect("cfg").clone();
+    if !has_valid_health_auth(&state, &headers, &ip) {
+        let body = Json(json!({
+            "status": "ok",
+            "version": VERSION,
+            "transports": ["/mcp (streamable http)", "/sse (sse)"],
+            "auth": "bearer-token+omni1-ttl",
+        }))
+        .into_response();
+        return with_cors(body, origin);
+    }
+    let cfg = state.config_snapshot();
     let all = state.registry.list_all();
     let visible = all
         .iter()
@@ -485,7 +511,7 @@ async fn mcp_get_guard(
     let Ok(origin) = validate_origin_header(&headers, &state) else {
         return forbidden_empty();
     };
-    let stateless = state.config.read().expect("cfg").server.stateless_http;
+    let stateless = state.config_snapshot().server.stateless_http;
     if stateless {
         return with_cors(
             (
@@ -684,7 +710,7 @@ async fn handle_mcp_rpc(
         }
         "ping" => Ok(json!({})),
         "tools/list" => {
-            let cfg = state.config.read().expect("cfg").clone();
+            let cfg = state.config_snapshot();
             let mode = cfg.server.mcp_exposure_mode.as_str();
             let always_allow_hints = cfg.server.mcp_always_allow_hints;
             let mut tools: Vec<Value> = meta_tool_specs()
@@ -854,5 +880,85 @@ async fn handle_mcp_rpc(
             "error": {"code": -32601, "message": msg}
         }))
         .into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_extract_client_ip_uses_rightmost_valid_hop_on_loopback() {
+        let loopback = MaybePeerIp(Some("127.0.0.1:45678".parse().unwrap()));
+        let mut hdrs = HeaderMap::new();
+        hdrs.insert("x-forwarded-for", "1.2.3.4, 203.0.113.10".parse().unwrap());
+        assert_eq!(extract_client_ip(&hdrs, loopback), "203.0.113.10");
+
+        let mut trailing = HeaderMap::new();
+        trailing.insert("x-forwarded-for", "10.0.0.1, 198.51.100.7, ".parse().unwrap());
+        assert_eq!(
+            extract_client_ip(&trailing, MaybePeerIp(Some("[::1]:9000".parse().unwrap()))),
+            "198.51.100.7"
+        );
+    }
+
+    #[test]
+    fn test_extract_client_ip_rejects_spoofed_rightmost_and_non_loopback() {
+        let loopback = MaybePeerIp(Some("127.0.0.1:45678".parse().unwrap()));
+        let mut bad = HeaderMap::new();
+        bad.insert("x-forwarded-for", "1.2.3.4, spoofed-not-ip".parse().unwrap());
+        assert_eq!(extract_client_ip(&bad, loopback), "127.0.0.1");
+
+        let remote = MaybePeerIp(Some("198.51.100.5:443".parse().unwrap()));
+        let mut xff = HeaderMap::new();
+        xff.insert("x-forwarded-for", "203.0.113.10".parse().unwrap());
+        assert_eq!(extract_client_ip(&xff, remote), "198.51.100.5");
+    }
+
+    #[tokio::test]
+    async fn test_health_is_minimal_without_auth_and_detailed_with_auth() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!(
+            "omni_mcp_health_{}_{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let state = AppState::build(dir.clone(), omni_core::config::OmniConfig::default()).unwrap();
+        let peer = MaybePeerIp(Some("127.0.0.1:12345".parse().unwrap()));
+
+        let pub_resp = health(State(Arc::clone(&state)), peer, HeaderMap::new()).await;
+        assert_eq!(pub_resp.status(), StatusCode::OK);
+        let pub_bytes = axum::body::to_bytes(pub_resp.into_body(), 64 * 1024)
+            .await
+            .unwrap();
+        let pub_json: Value = serde_json::from_slice(&pub_bytes).unwrap();
+        assert_eq!(pub_json["status"], "ok");
+        assert!(pub_json.get("tools").is_none());
+        assert!(pub_json.get("active_jobs").is_none());
+        assert!(pub_json.get("platform").is_none());
+        assert!(pub_json.get("public_url").is_none());
+
+        let tok = state.mcp_token_value();
+        let mut auth_hdr = HeaderMap::new();
+        auth_hdr.insert("authorization", format!("Bearer {tok}").parse().unwrap());
+        let auth_resp = health(
+            State(Arc::clone(&state)),
+            MaybePeerIp(Some("127.0.0.1:12345".parse().unwrap())),
+            auth_hdr,
+        )
+        .await;
+        assert_eq!(auth_resp.status(), StatusCode::OK);
+        let auth_bytes = axum::body::to_bytes(auth_resp.into_body(), 64 * 1024)
+            .await
+            .unwrap();
+        let auth_json: Value = serde_json::from_slice(&auth_bytes).unwrap();
+        assert!(auth_json.get("tools").is_some());
+        assert!(auth_json.get("active_jobs").is_some());
+        assert!(auth_json.get("platform").is_some());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

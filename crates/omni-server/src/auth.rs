@@ -58,7 +58,7 @@ pub fn jwt_signing_key(admin_token: &str) -> [u8; 32] {
     h.finalize().into()
 }
 
-pub fn issue_jwt(admin_token: &str, ttl_secs: u64) -> (String, AdminClaims) {
+pub fn issue_jwt(admin_token: &str, ttl_secs: u64) -> Result<(String, AdminClaims), String> {
     let claims = AdminClaims {
         sub: "admin".to_owned(),
         jti: Uuid::new_v4().simple().to_string(),
@@ -66,13 +66,15 @@ pub fn issue_jwt(admin_token: &str, ttl_secs: u64) -> (String, AdminClaims) {
         exp: unix_now() + ttl_secs.max(60),
     };
     let header_b64 = URL_SAFE_NO_PAD.encode(br#"{"alg":"HS256","typ":"JWT"}"#);
-    let payload_b64 = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&claims).unwrap());
+    let payload_bytes = serde_json::to_vec(&claims).map_err(|e| e.to_string())?;
+    let payload_b64 = URL_SAFE_NO_PAD.encode(payload_bytes);
     let signing_input = format!("{header_b64}.{payload_b64}");
 
-    let mut mac = HmacSha256::new_from_slice(&jwt_signing_key(admin_token)).unwrap();
+    let mut mac =
+        HmacSha256::new_from_slice(&jwt_signing_key(admin_token)).map_err(|e| e.to_string())?;
     mac.update(signing_input.as_bytes());
     let sig_b64 = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
-    (format!("{signing_input}.{sig_b64}"), claims)
+    Ok((format!("{signing_input}.{sig_b64}"), claims))
 }
 
 pub fn verify_jwt(token: &str, admin_token: &str, db: &Mutex<OmniDb>) -> Option<AdminClaims> {
@@ -125,6 +127,9 @@ pub fn is_jti_revoked(db: &Mutex<OmniDb>, jti: &str) -> bool {
         .is_ok()
 }
 
+const LOGIN_WINDOW_SECS: u64 = 300;
+const MAX_TRACKED_KEYS: usize = 1024;
+
 pub struct LoginLimiter {
     fails: Mutex<HashMap<String, Vec<Instant>>>,
 }
@@ -138,19 +143,37 @@ impl Default for LoginLimiter {
 }
 
 impl LoginLimiter {
+    fn prune_expired(map: &mut HashMap<String, Vec<Instant>>, cutoff: Instant) {
+        map.retain(|_, list| {
+            list.retain(|&t| t >= cutoff);
+            !list.is_empty()
+        });
+    }
+
     pub fn is_locked(&self, ip: &str) -> bool {
         let Ok(mut guard) = self.fails.lock() else {
             return false;
         };
-        let cutoff = Instant::now() - Duration::from_secs(300);
-        let list = guard.entry(ip.to_owned()).or_default();
-        list.retain(|&t| t >= cutoff);
-        list.len() >= 5
+        let cutoff = Instant::now() - Duration::from_secs(LOGIN_WINDOW_SECS);
+        Self::prune_expired(&mut guard, cutoff);
+        guard.get(ip).map(|list| list.len() >= 5).unwrap_or(false)
     }
 
     pub fn record_fail(&self, ip: &str) {
         if let Ok(mut guard) = self.fails.lock() {
-            guard.entry(ip.to_owned()).or_default().push(Instant::now());
+            let now = Instant::now();
+            let cutoff = now - Duration::from_secs(LOGIN_WINDOW_SECS);
+            Self::prune_expired(&mut guard, cutoff);
+            if !guard.contains_key(ip)
+                && guard.len() >= MAX_TRACKED_KEYS
+                && let Some(oldest_key) = guard
+                    .iter()
+                    .min_by_key(|(_, v)| v.iter().copied().max())
+                    .map(|(k, _)| k.clone())
+            {
+                guard.remove(&oldest_key);
+            }
+            guard.entry(ip.to_owned()).or_default().push(now);
         }
     }
 
@@ -158,5 +181,39 @@ impl LoginLimiter {
         if let Ok(mut guard) = self.fails.lock() {
             guard.remove(ip);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_jwt_issue_verify_and_revoke() {
+        let db = Mutex::new(OmniDb::open_in_memory().unwrap());
+        let (tok, claims) = issue_jwt("admin-secret-123456", 300).unwrap();
+        let verified = verify_jwt(&tok, "admin-secret-123456", &db).expect("valid jwt");
+        assert_eq!(verified.jti, claims.jti);
+        assert!(verify_jwt(&tok, "wrong-secret", &db).is_none());
+
+        revoke_jti(&db, &claims.jti);
+        assert!(verify_jwt(&tok, "admin-secret-123456", &db).is_none());
+    }
+
+    #[test]
+    fn test_login_limiter_lock_clear_and_bounded_keys() {
+        let lim = LoginLimiter::default();
+        for _ in 0..5 {
+            lim.record_fail("10.0.0.1");
+        }
+        assert!(lim.is_locked("10.0.0.1"));
+        lim.clear("10.0.0.1");
+        assert!(!lim.is_locked("10.0.0.1"));
+
+        for i in 0..(MAX_TRACKED_KEYS + 50) {
+            lim.record_fail(&format!("192.0.2.{}", i));
+        }
+        let guard = lim.fails.lock().unwrap();
+        assert!(guard.len() <= MAX_TRACKED_KEYS);
     }
 }

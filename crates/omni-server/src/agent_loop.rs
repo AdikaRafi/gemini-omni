@@ -179,7 +179,8 @@ pub async fn run_local_agent_loop_with_attachments(
 
     if !attachments.is_empty() {
         let upload_dir = state.base_dir.join("uploads").join("agent");
-        std::fs::create_dir_all(&upload_dir)
+        tokio::fs::create_dir_all(&upload_dir)
+            .await
             .map_err(|e| format!("failed to prepare uploads dir: {e}"))?;
 
         for att in attachments {
@@ -197,7 +198,8 @@ pub async fn run_local_agent_loop_with_attachments(
             let short_id = &Uuid::new_v4().simple().to_string()[..8];
             let disk_name = format!("{short_id}_{safe_name}");
             let local_path = upload_dir.join(&disk_name);
-            std::fs::write(&local_path, &bytes)
+            tokio::fs::write(&local_path, &bytes)
+                .await
                 .map_err(|e| format!("failed to save attachment '{}': {e}", safe_name))?;
             let rel_path = format!("uploads/agent/{disk_name}");
 

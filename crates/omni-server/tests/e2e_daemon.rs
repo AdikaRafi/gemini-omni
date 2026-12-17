@@ -485,7 +485,7 @@ async fn e2e_v05_ram_mb_changelog_and_agent_file_attachments() {
     let adm_tok = state.admin_token.read().unwrap().clone();
     let base_url = format!("http://127.0.0.1:{adm_port}");
 
-    // 1. Version bumped to 0.6.0
+    // 1. Version bumped to 0.6.1
     let st: Value = client
         .get(format!("{base_url}/api/status"))
         .header("x-admin-token", &adm_tok)
@@ -495,7 +495,7 @@ async fn e2e_v05_ram_mb_changelog_and_agent_file_attachments() {
         .json()
         .await
         .unwrap();
-    assert_eq!(st["version"], "0.6.0");
+    assert_eq!(st["version"], "0.6.1");
 
     // 2. /api/system includes both system RAM in MB and daemon RSS in MB
     let sys: Value = client
@@ -512,7 +512,7 @@ async fn e2e_v05_ram_mb_changelog_and_agent_file_attachments() {
     assert!(sys.get("ram_free_mb").and_then(Value::as_u64).is_some());
     assert!(sys.get("daemon_rss_mb").and_then(Value::as_f64).is_some());
 
-    // 3. /api/changelog exposes embedded changelog with v0.6.0
+    // 3. /api/changelog exposes embedded changelog with v0.6.1
     let cl: Value = client
         .get(format!("{base_url}/api/changelog"))
         .header("x-admin-token", &adm_tok)
@@ -522,8 +522,8 @@ async fn e2e_v05_ram_mb_changelog_and_agent_file_attachments() {
         .json()
         .await
         .unwrap();
-    assert_eq!(cl["version"], "0.6.0");
-    assert!(cl["changelog"].as_str().unwrap_or("").contains("0.6.0"));
+    assert_eq!(cl["version"], "0.6.1");
+    assert!(cl["changelog"].as_str().unwrap_or("").contains("0.6.1"));
 
     // 4. /api/agent/chat accepts PDF, PPTX, and TXT attachments
     let pdf_b64 = B64.encode(b"%PDF-1.7\n%mock pdf");

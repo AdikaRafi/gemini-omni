@@ -17,6 +17,7 @@ const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_HTTP_BODY_BYTES: usize = 16 * 1024 * 1024;
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(15);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const CONNECT_TUNNEL_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_REDIRECT_HOPS: usize = 5;
 
 pub struct EgressProxy {
@@ -26,6 +27,13 @@ pub struct EgressProxy {
 
 impl EgressProxy {
     pub async fn start(policy: Arc<EgressPolicy>) -> Result<Self, EgressError> {
+        Self::start_with_tunnel_timeout(policy, CONNECT_TUNNEL_TIMEOUT).await
+    }
+
+    pub async fn start_with_tunnel_timeout(
+        policy: Arc<EgressPolicy>,
+        tunnel_timeout: Duration,
+    ) -> Result<Self, EgressError> {
         let listener = TcpListener::bind("127.0.0.1:0")
             .await
             .map_err(|e| EgressError::Network(format!("bind proxy failed: {e}")))?;
@@ -49,7 +57,7 @@ impl EgressProxy {
                         let pol = Arc::clone(&policy);
                         tokio::spawn(async move {
                             let _permit = permit;
-                            let _ = handle_client(stream, pol).await;
+                            let _ = handle_client(stream, pol, tunnel_timeout).await;
                         });
                     }
                 }
@@ -167,7 +175,11 @@ fn parse_host_port(authority: &str, default_port: u16) -> Result<(String, u16), 
     Ok((trimmed.to_owned(), default_port))
 }
 
-async fn handle_client(stream: TcpStream, policy: Arc<EgressPolicy>) -> Result<(), EgressError> {
+async fn handle_client(
+    stream: TcpStream,
+    policy: Arc<EgressPolicy>,
+    tunnel_timeout: Duration,
+) -> Result<(), EgressError> {
     let mut reader = BufReader::new(stream);
     let lines = read_head(&mut reader).await?;
     let Some(req_line) = lines.first() else {
@@ -254,7 +266,17 @@ async fn handle_client(stream: TcpStream, policy: Arc<EgressPolicy>) -> Result<(
         let _ = client
             .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
             .await;
-        let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+        let _ = tokio::time::timeout(
+            tunnel_timeout,
+            tokio::io::copy_bidirectional(&mut client, &mut upstream),
+        )
+        .await;
+        return Ok(());
+    }
+
+    if has_te {
+        let mut inner = reader.into_inner();
+        send_error(&mut inner, 501, "Transfer-Encoding is not supported").await;
         return Ok(());
     }
 
@@ -516,5 +538,78 @@ mod tests {
         )
         .await;
         assert!(matches!(res, Err(EgressError::Blocked(_))));
+    }
+
+    #[tokio::test]
+    async fn test_proxy_rejects_chunked_and_times_out_idle_connect() {
+        let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let up_port = upstream.local_addr().unwrap().port();
+        let _server = tokio::spawn(async move {
+            loop {
+                if let Ok((s, _)) = upstream.accept().await {
+                    tokio::spawn(async move {
+                        let _keep = s;
+                        tokio::time::sleep(Duration::from_secs(10)).await;
+                    });
+                }
+            }
+        });
+
+        let mut policy = EgressPolicy::default();
+        policy
+            .loopback_allowlist
+            .push(crate::policy::LoopbackAllowRule {
+                scheme: "http".to_owned(),
+                host: "127.0.0.1".to_owned(),
+                port: up_port,
+                allowed_path_prefixes: vec!["/".to_owned()],
+                requires_auth: false,
+            });
+        policy
+            .loopback_allowlist
+            .push(crate::policy::LoopbackAllowRule {
+                scheme: "https".to_owned(),
+                host: "127.0.0.1".to_owned(),
+                port: up_port,
+                allowed_path_prefixes: vec!["/".to_owned()],
+                requires_auth: false,
+            });
+
+        let proxy =
+            EgressProxy::start_with_tunnel_timeout(Arc::new(policy), Duration::from_millis(120))
+                .await
+                .unwrap();
+
+        // 1. Transfer-Encoding: chunked on plain HTTP proxy gets 501
+        let mut c1 = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], proxy.port())))
+            .await
+            .unwrap();
+        let req = format!(
+            "POST http://127.0.0.1:{up_port}/upload HTTP/1.1\r\nHost: 127.0.0.1:{up_port}\r\nTransfer-Encoding: chunked\r\n\r\n"
+        );
+        c1.write_all(req.as_bytes()).await.unwrap();
+        let mut buf = [0u8; 256];
+        let n = c1.read(&mut buf).await.unwrap();
+        let head = String::from_utf8_lossy(&buf[..n]);
+        assert!(head.starts_with("HTTP/1.1 501"), "got: {head}");
+
+        // 2. Idle CONNECT tunnel closes at tunnel_timeout
+        let mut c2 = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], proxy.port())))
+            .await
+            .unwrap();
+        let creq = format!(
+            "CONNECT 127.0.0.1:{up_port} HTTP/1.1\r\nHost: 127.0.0.1:{up_port}\r\n\r\n"
+        );
+        c2.write_all(creq.as_bytes()).await.unwrap();
+        let n2 = c2.read(&mut buf).await.unwrap();
+        let established = String::from_utf8_lossy(&buf[..n2]);
+        assert!(established.contains("200 Connection Established"));
+
+        let mut eof_buf = [0u8; 64];
+        let eof_res = tokio::time::timeout(Duration::from_secs(2), c2.read(&mut eof_buf))
+            .await
+            .expect("tunnel should close before 2s")
+            .unwrap();
+        assert_eq!(eof_res, 0);
     }
 }

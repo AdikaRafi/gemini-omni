@@ -276,7 +276,7 @@ pub fn split_model_and_effort_suffix<'a>(
     (trimmed, None)
 }
 
-use crate::catalog::AccountCatalog;
+use crate::types::{AccountCatalog, AccountModel};
 
 pub fn resolve_model(model_name: &str, default: &str) -> Result<ResolvedModel, ModelError> {
     resolve_model_with_catalog(model_name, default, None)
@@ -285,7 +285,7 @@ pub fn resolve_model(model_name: &str, default: &str) -> Result<ResolvedModel, M
 fn find_catalog_model<'a>(
     catalog: &'a AccountCatalog,
     name: &str,
-) -> Option<&'a crate::catalog::AccountModel> {
+) -> Option<&'a AccountModel> {
     let norm = name.trim().to_ascii_lowercase();
     if norm.is_empty() {
         return None;

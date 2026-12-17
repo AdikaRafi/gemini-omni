@@ -1,7 +1,7 @@
 # PRD & MVP Roadmap: Gemini Omni `v0.6.0` — Tri-Protocol Gateway, Zero-Trust MCP & Autonomous Resilience
 
 **Target Rilis:** `gemini-omni v0.6.0` (upgrade dari `v0.5.0`)  
-**Workspace:** `E:\Test\gemini-omni` (Rust Edition 2024 — 7 crate workspace + Web Dashboard + Extension v3.0.0)  
+**Workspace:** `<workspace>` (Rust Edition 2024 — 7 crate workspace + Web Dashboard + Extension v3.0.0)  
 **Objektif Utama:** Mengadopsi seluruh keunggulan arsitektur hasil audit REA terhadap `xsser/agx` tanpa mengorbankan keunggulan native Rust, SQLite WAL, 62+ tool PC lokal, dan jejak RAM rendah milik `gemini-omni`.
 
 ---

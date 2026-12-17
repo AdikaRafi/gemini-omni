@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::RwLock;
+use std::sync::{OnceLock, RwLock};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -187,14 +187,22 @@ impl TunnelManager {
     }
 
     pub fn status(&self) -> TunnelStatus {
-        let mut s = self.status.read().expect("tunnel status").clone();
+        let mut s = self.read_status().clone();
         s.tailscale_available = find_tailscale_bin().is_some();
         s.cloudflared_available = find_cloudflared_bin().is_some();
         s
     }
 
+    fn read_status(&self) -> std::sync::RwLockReadGuard<'_, TunnelStatus> {
+        self.status.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn write_status(&self) -> std::sync::RwLockWriteGuard<'_, TunnelStatus> {
+        self.status.write().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn refresh_urls_for_token(&self, mcp_token: &str, data_dir: &Path) {
-        let mut guard = self.status.write().expect("tunnel status");
+        let mut guard = self.write_status();
         if guard.active
             && let Some(ref pub_url) = guard.public_url.clone()
         {
@@ -243,7 +251,7 @@ impl TunnelManager {
                 cloudflared_available: find_cloudflared_bin().is_some(),
                 tailscale_dns: None,
             };
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
 
@@ -274,7 +282,7 @@ impl TunnelManager {
             cloudflared_available: find_cloudflared_bin().is_some(),
             tailscale_dns: None,
         };
-        *self.status.write().expect("tunnel status") = st.clone();
+        *self.write_status() = st.clone();
         st
     }
 
@@ -305,18 +313,18 @@ impl TunnelManager {
 
         if let Err(e) = validate_https_port(https_port) {
             st.error = Some(e);
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
         if !matches!(expose, "private" | "public") {
             st.error = Some(format!("tunnel.expose must be 'private' or 'public', got '{expose}'"));
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
 
         let Some(ts_bin) = find_tailscale_bin() else {
             st.error = Some("Tailscale binary not found on PATH or C:\\Program Files\\Tailscale\\tailscale.exe".to_owned());
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         };
         st.tailscale_available = true;
@@ -325,13 +333,13 @@ impl TunnelManager {
             Ok(v) => v,
             Err(e) => {
                 st.error = Some(e);
-                *self.status.write().expect("tunnel status") = st.clone();
+                *self.write_status() = st.clone();
                 return st;
             }
         };
         if code != 0 {
             st.error = Some(format!("tailscale status failed: {}", stderr.trim()));
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
         let status_json: Value = serde_json::from_str(&stdout).unwrap_or(Value::Null);
@@ -341,7 +349,7 @@ impl TunnelManager {
             .unwrap_or("");
         if backend_state != "Running" {
             st.error = Some(format!("Tailscale BackendState is '{backend_state}' (expected 'Running')"));
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
         let dns_name = status_json
@@ -353,7 +361,7 @@ impl TunnelManager {
             .to_owned();
         if dns_name.is_empty() {
             st.error = Some("Tailscale MagicDNS name is empty; enable MagicDNS in tailnet".to_owned());
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         }
         st.tailscale_dns = Some(dns_name.clone());
@@ -371,7 +379,7 @@ impl TunnelManager {
         match check_mapping_conflict(&serve_json, &funnel_merged, https_port, mcp_port, expose, force_overwrite) {
             MappingDecision::ConflictRefused(msg) | MappingDecision::ForeignPrivateNoEscalate(msg) => {
                 st.error = Some(msg);
-                *self.status.write().expect("tunnel status") = st.clone();
+                *self.write_status() = st.clone();
                 return st;
             }
             MappingDecision::Owned => {}
@@ -382,12 +390,12 @@ impl TunnelManager {
                 match run_cli(&ts_bin, &[sub, "--bg", &https_arg, &target_arg]).await {
                     Ok((c, _so, se)) if c != 0 => {
                         st.error = Some(format!("tailscale {sub} failed: {}", se.trim()));
-                        *self.status.write().expect("tunnel status") = st.clone();
+                        *self.write_status() = st.clone();
                         return st;
                     }
                     Err(e) => {
                         st.error = Some(e);
-                        *self.status.write().expect("tunnel status") = st.clone();
+                        *self.write_status() = st.clone();
                         return st;
                     }
                     _ => {}
@@ -403,7 +411,7 @@ impl TunnelManager {
         st.mcp_url = Some(mcp_url);
         st.sse_url = Some(sse_url);
         st.health_url = Some(health_url);
-        *self.status.write().expect("tunnel status") = st.clone();
+        *self.write_status() = st.clone();
         st
     }
 
@@ -433,7 +441,7 @@ impl TunnelManager {
 
         let Some(cf_bin) = find_cloudflared_bin() else {
             st.error = Some("cloudflared binary not found on PATH or standard install dirs".to_owned());
-            *self.status.write().expect("tunnel status") = st.clone();
+            *self.write_status() = st.clone();
             return st;
         };
         st.cloudflared_available = true;
@@ -456,14 +464,17 @@ impl TunnelManager {
             Ok(c) => c,
             Err(e) => {
                 st.error = Some(format!("failed to spawn cloudflared: {e}"));
-                *self.status.write().expect("tunnel status") = st.clone();
+                *self.write_status() = st.clone();
                 return st;
             }
         };
 
         let (tx, rx) = oneshot::channel::<String>();
         let tx_shared = std::sync::Arc::new(std::sync::Mutex::new(Some(tx)));
-        let url_re = Regex::new(r"https://[a-z0-9-]+\.trycloudflare\.com").expect("cf regex");
+        static CF_URL_RE: OnceLock<Option<Regex>> = OnceLock::new();
+        let url_re = CF_URL_RE
+            .get_or_init(|| Regex::new(r"https://[a-z0-9-]+\.trycloudflare\.com").ok())
+            .clone();
 
         if let Some(stdout) = child.stdout.take() {
             let tx_c = std::sync::Arc::clone(&tx_shared);
@@ -471,7 +482,8 @@ impl TunnelManager {
             tokio::spawn(async move {
                 let mut lines = BufReader::new(stdout).lines();
                 while let Ok(Some(line)) = lines.next_line().await {
-                    if let Some(m) = re_c.find(&line)
+                    if let Some(re) = re_c.as_ref()
+                        && let Some(m) = re.find(&line)
                         && let Ok(mut g) = tx_c.lock()
                         && let Some(sender) = g.take()
                     {
@@ -486,7 +498,8 @@ impl TunnelManager {
             tokio::spawn(async move {
                 let mut lines = BufReader::new(stderr).lines();
                 while let Ok(Some(line)) = lines.next_line().await {
-                    if let Some(m) = re_c.find(&line)
+                    if let Some(re) = re_c.as_ref()
+                        && let Some(m) = re.find(&line)
                         && let Ok(mut g) = tx_c.lock()
                         && let Some(sender) = g.take()
                     {
@@ -513,7 +526,7 @@ impl TunnelManager {
             }
         }
 
-        *self.status.write().expect("tunnel status") = st.clone();
+        *self.write_status() = st.clone();
         st
     }
 
@@ -525,7 +538,7 @@ impl TunnelManager {
             }
         }
 
-        let cur = self.status.read().expect("tunnel status").clone();
+        let cur = self.read_status().clone();
         if teardown_tailscale
             && cur.mode == "tailscale"
             && let Some(ts_bin) = find_tailscale_bin()
@@ -557,7 +570,7 @@ impl TunnelManager {
             }
         }
 
-        let mut guard = self.status.write().expect("tunnel status");
+        let mut guard = self.write_status();
         guard.active = false;
         guard.public_url = None;
         guard.mcp_url = None;

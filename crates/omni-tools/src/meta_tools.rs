@@ -628,7 +628,7 @@ mod tests {
         let db = Arc::new(Mutex::new(OmniDb::open_in_memory().unwrap()));
         let reg = Arc::new(ToolRegistry::new());
         let sup = Arc::new(ProcessSupervisor::new(dir.join("logs")));
-        let scr = Arc::new(SecretScrubber::new(&[]));
+        let scr = Arc::new(RwLock::new(Arc::new(SecretScrubber::new(&[]))));
         let eg = Arc::new(EgressPolicy::default());
         let waiters = Arc::new(AsyncMutex::new(HashMap::new()));
         ToolExecutor::new(

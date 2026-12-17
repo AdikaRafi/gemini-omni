@@ -5,7 +5,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use rand::Rng;
 use sha1::{Digest, Sha1};
 
-use crate::catalog::AccountCatalog;
+pub use crate::types::{AccountCatalog, PageTokens};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoutingStrategy {
@@ -68,13 +68,7 @@ pub fn compute_initials(label: &str) -> String {
     }
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct PageTokens {
-    pub xsrf_token: Option<String>,
-    pub gemini_bl: Option<String>,
-    pub push_id: Option<String>,
-    pub pctx: Option<String>,
-}
+// PageTokens moved to crate::types
 
 #[derive(Debug, Clone)]
 pub struct AccountSession {

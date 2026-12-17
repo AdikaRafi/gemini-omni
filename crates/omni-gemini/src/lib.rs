@@ -8,6 +8,7 @@ pub mod multimodal;
 pub mod protocol;
 pub mod provider;
 pub mod tools_codec;
+pub mod types;
 
 pub use catalog::{
     AccountCatalog, AccountModel, CATALOG_TTL_SECS, DEFAULT_BOOTSTRAP_QUERY_SIG,

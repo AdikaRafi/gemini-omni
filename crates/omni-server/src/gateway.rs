@@ -49,42 +49,45 @@ pub fn gateway_router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-fn check_api_key(state: &AppState, headers: &HeaderMap, q: &ApiKeyQuery) -> bool {
-    let cfg = state.config.read().expect("cfg");
-    if cfg.gateway.api_keys.is_empty() {
-        return true;
-    }
+fn extract_candidate_api_key(headers: &HeaderMap, q: &ApiKeyQuery) -> Option<String> {
     if let Some(auth) = headers.get("authorization").and_then(|v| v.to_str().ok())
         && let Some(tok) = auth.strip_prefix("Bearer ")
-        && cfg
-            .gateway
-            .api_keys
-            .iter()
-            .any(|k| constant_time_eq(k, tok.trim()))
     {
-        return true;
+        return Some(tok.trim().to_owned());
     }
     for hname in ["x-api-key", "x-goog-api-key"] {
-        if let Some(val) = headers.get(hname).and_then(|v| v.to_str().ok())
-            && cfg
-                .gateway
-                .api_keys
-                .iter()
-                .any(|k| constant_time_eq(k, val.trim()))
-        {
-            return true;
+        if let Some(val) = headers.get(hname).and_then(|v| v.to_str().ok()) {
+            return Some(val.trim().to_owned());
         }
     }
-    if let Some(ref kq) = q.key
-        && cfg
-            .gateway
-            .api_keys
-            .iter()
-            .any(|k| constant_time_eq(k, kq.trim()))
-    {
+    q.key.as_ref().map(|k| k.trim().to_owned())
+}
+
+fn check_api_key(state: &AppState, headers: &HeaderMap, q: &ApiKeyQuery) -> bool {
+    let cfg = state.config_snapshot();
+    let candidate = extract_candidate_api_key(headers, q);
+    if !cfg.gateway.api_keys.is_empty() {
+        return candidate
+            .as_deref()
+            .map(|c| {
+                cfg.gateway
+                    .api_keys
+                    .iter()
+                    .any(|k| constant_time_eq(k, c))
+            })
+            .unwrap_or(false);
+    }
+    if cfg.gateway.allow_unauthenticated_localhost {
         return true;
     }
-    false
+    let mcp_tok = state.mcp_token_value();
+    if mcp_tok.is_empty() {
+        return false;
+    }
+    candidate
+        .as_deref()
+        .map(|c| constant_time_eq(&mcp_tok, c))
+        .unwrap_or(false)
 }
 
 fn unauthorized() -> Response {
@@ -252,7 +255,7 @@ async fn chat_completions(
     if !check_api_key(&state, &headers, &q) {
         return unauthorized();
     }
-    let configured_default = state.config.read().expect("cfg").gateway.default_model.clone();
+    let configured_default = state.config_snapshot().gateway.default_model;
     let default_model = state
         .model_catalog
         .snapshot()
@@ -331,7 +334,7 @@ async fn chat_completions(
         Ok(refs) => refs,
         Err(resp) => return resp,
     };
-    let router = state.router.read().expect("router").clone();
+    let router = state.router_snapshot();
     let cid = format!("chatcmpl-{}", &Uuid::new_v4().simple().to_string()[..12]);
 
     if stream {
@@ -633,7 +636,7 @@ async fn anthropic_messages(
     if !check_api_key(&state, &headers, &q) {
         return unauthorized();
     }
-    let configured_default = state.config.read().expect("cfg").gateway.default_model.clone();
+    let configured_default = state.config_snapshot().gateway.default_model;
     let default_model = state
         .model_catalog
         .snapshot()
@@ -695,7 +698,7 @@ async fn anthropic_messages(
         Err(resp) => return resp,
     };
 
-    let router = state.router.read().expect("router").clone();
+    let router = state.router_snapshot();
     let msg_id = format!("msg_{}", &Uuid::new_v4().simple().to_string()[..20]);
     let has_tools = payload.has_tools;
     let prompt = payload.prompt;
@@ -1157,7 +1160,7 @@ async fn responses_api(
     if !check_api_key(&state, &headers, &q) {
         return unauthorized();
     }
-    let configured_default = state.config.read().expect("cfg").gateway.default_model.clone();
+    let configured_default = state.config_snapshot().gateway.default_model;
     let default_model = state
         .model_catalog
         .snapshot()
@@ -1188,7 +1191,7 @@ async fn responses_api(
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned)
         });
-    let router = state.router.read().expect("router").clone();
+    let router = state.router_snapshot();
     let text = match router
         .generate_with_telemetry_for(&model, &prompt, account_id)
         .await
@@ -1230,7 +1233,7 @@ async fn google_generate(
     if !check_api_key(&state, &headers, &q) {
         return unauthorized();
     }
-    let configured_default = state.config.read().expect("cfg").gateway.default_model.clone();
+    let configured_default = state.config_snapshot().gateway.default_model;
     let default_model = state
         .model_catalog
         .snapshot()
@@ -1258,7 +1261,7 @@ async fn google_generate(
         Ok(refs) => refs,
         Err(resp) => return resp,
     };
-    let router = state.router.read().expect("router").clone();
+    let router = state.router_snapshot();
     let gen_res = match router
         .generate_detailed_with_files(&model, &prompt, file_refs, account_id)
         .await
@@ -1306,7 +1309,7 @@ async fn agent_run(
     if !check_api_key(&state, &headers, &q) {
         return unauthorized();
     }
-    let configured_default = state.config.read().expect("cfg").gateway.default_model.clone();
+    let configured_default = state.config_snapshot().gateway.default_model;
     let default_model = state
         .model_catalog
         .snapshot()
@@ -1358,5 +1361,70 @@ async fn agent_run(
     {
         Ok(res) => Json(json!(res)).into_response(),
         Err(e) => (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))).into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_check_api_key_fail_closed_when_api_keys_empty() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!(
+            "omni_gw_auth_{}_{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let state = AppState::build(dir.clone(), omni_core::config::OmniConfig::default()).unwrap();
+        let mcp_tok = state.mcp_token_value();
+        let empty_q = ApiKeyQuery { key: None };
+
+        // Default: api_keys empty + allow_unauthenticated_localhost = false -> unauthenticated rejected
+        assert!(!check_api_key(&state, &HeaderMap::new(), &empty_q));
+
+        let mut wrong_hdr = HeaderMap::new();
+        wrong_hdr.insert("authorization", "Bearer wrong-key".parse().unwrap());
+        assert!(!check_api_key(&state, &wrong_hdr, &empty_q));
+
+        // Matching secret-token (mcp_token) accepted via Bearer, x-api-key, x-goog-api-key, or ?key=
+        let mut bearer_hdr = HeaderMap::new();
+        bearer_hdr.insert(
+            "authorization",
+            format!("Bearer {mcp_tok}").parse().unwrap(),
+        );
+        assert!(check_api_key(&state, &bearer_hdr, &empty_q));
+
+        let mut xapi_hdr = HeaderMap::new();
+        xapi_hdr.insert("x-api-key", mcp_tok.parse().unwrap());
+        assert!(check_api_key(&state, &xapi_hdr, &empty_q));
+
+        assert!(check_api_key(
+            &state,
+            &HeaderMap::new(),
+            &ApiKeyQuery {
+                key: Some(mcp_tok.clone())
+            }
+        ));
+
+        // Opt-in allow_unauthenticated_localhost = true allows empty headers
+        state.config_write().gateway.allow_unauthenticated_localhost = true;
+        assert!(check_api_key(&state, &HeaderMap::new(), &empty_q));
+
+        // Explicit api_keys override fallback
+        {
+            let mut cfg = state.config_write();
+            cfg.gateway.allow_unauthenticated_localhost = false;
+            cfg.gateway.api_keys = vec!["sk-explicit-only".to_owned()];
+        }
+        assert!(!check_api_key(&state, &bearer_hdr, &empty_q));
+        let mut exp_hdr = HeaderMap::new();
+        exp_hdr.insert("authorization", "Bearer sk-explicit-only".parse().unwrap());
+        assert!(check_api_key(&state, &exp_hdr, &empty_q));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

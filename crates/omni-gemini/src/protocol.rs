@@ -2,23 +2,11 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 use url::form_urlencoded;
 use uuid::Uuid;
 
 use crate::models::ResolvedModel;
-
-#[derive(Debug, Error)]
-pub enum GeminiError {
-    #[error("Gemini upstream rejected request: BardErrorInfo [{0}]")]
-    BardError(String),
-    #[error("HTTP error {status}: {body}")]
-    Http { status: u16, body: String },
-    #[error("transport error: {0}")]
-    Transport(String),
-    #[error("invalid request: {0}")]
-    InvalidRequest(String),
-}
+pub use crate::types::GeminiError;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConversationCursor {

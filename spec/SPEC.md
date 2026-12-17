@@ -34,10 +34,10 @@
 
 - No Electron/Tauri WebView shell; the Admin UI is an offline-first embedded SPA served over localhost HTTP.
 - No bundled neural embedding / ONNX runtime in the default build; discovery uses SQLite FTS5 BM25 + trigram to stay under 35 MB idle RSS.
-- Reference directories `e:\Test\gemini-web2api-main` and `e:\Test\gemini-pc-agent-main` are read-only oracles and are never modified.
+- Reference directories `./gemini-web2api-main` and `./gemini-pc-agent-main` are read-only oracles and are never modified.
 
 ## Open questions
 
-- [x] Target directory and binary name: `e:\Test\gemini-omni` (`gemini-omni`).
+- [x] Target directory and binary name: `<workspace>` (`gemini-omni`).
 - [x] Browser automation engine: direct Rust CDP (`chromiumoxide` feature flag) routed through `omni-egress`.
 - [x] Default AGY skill mounts: read-only discovery from `~/.agents/skills`, `~/.gemini/config/skills`, and workspace `.agents/skills`.

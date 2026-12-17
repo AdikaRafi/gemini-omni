@@ -167,7 +167,8 @@ impl OmniDb {
 
     fn init(conn: Connection) -> Result<Self, DbError> {
         conn.execute_batch(
-            "PRAGMA journal_mode = WAL;
+            "PRAGMA auto_vacuum = INCREMENTAL;
+             PRAGMA journal_mode = WAL;
              PRAGMA synchronous = NORMAL;
              PRAGMA foreign_keys = ON;
              PRAGMA busy_timeout = 5000;
@@ -192,10 +193,51 @@ impl OmniDb {
         Ok(deleted)
     }
 
+    pub fn auto_vacuum_mode(&self) -> Result<i64, DbError> {
+        Ok(self.conn.query_row("PRAGMA auto_vacuum", [], |r| r.get(0))?)
+    }
+
+    pub fn freelist_count(&self) -> Result<i64, DbError> {
+        Ok(self.conn.query_row("PRAGMA freelist_count", [], |r| r.get(0))?)
+    }
+
+    pub fn vacuum_to_incremental(&self) -> Result<(i64, i64), DbError> {
+        let before = self.freelist_count().unwrap_or(0);
+        self.conn.execute_batch(
+            "PRAGMA auto_vacuum = INCREMENTAL;
+             VACUUM;
+             PRAGMA wal_checkpoint(TRUNCATE);
+             PRAGMA shrink_memory;",
+        )?;
+        let after = self.freelist_count().unwrap_or(0);
+        Ok((before, after))
+    }
+
     pub fn maintenance_compact(
         &self,
         context_cutoff_ts: i64,
         max_audit_rows: usize,
+    ) -> Result<usize, DbError> {
+        let now_ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64;
+        self.maintenance_compact_with_retention(
+            context_cutoff_ts,
+            max_audit_rows,
+            now_ts - 7 * 86_400,
+            100,
+            now_ts - 86_400,
+        )
+    }
+
+    pub fn maintenance_compact_with_retention(
+        &self,
+        context_cutoff_ts: i64,
+        max_audit_rows: usize,
+        jobs_cutoff_ts: i64,
+        min_keep_jobs: usize,
+        revoked_jti_cutoff_ts: i64,
     ) -> Result<usize, DbError> {
         let mut removed = 0usize;
         let _ = self.conn.execute(
@@ -212,8 +254,22 @@ impl OmniDb {
                 params![max_audit_rows as i64],
             )?;
         }
+        removed += self.conn.execute(
+            "DELETE FROM jobs
+             WHERE status NOT IN ('queued', 'running')
+               AND updated_at < ?1
+               AND id NOT IN (SELECT id FROM jobs ORDER BY updated_at DESC LIMIT ?2)",
+            params![jobs_cutoff_ts, min_keep_jobs as i64],
+        )?;
+        removed += self.conn.execute(
+            "DELETE FROM meta
+             WHERE key LIKE 'revoked_jti:%'
+               AND CAST(value AS INTEGER) < ?1",
+            params![revoked_jti_cutoff_ts],
+        )?;
         let _ = self.conn.execute_batch(
-            "PRAGMA wal_checkpoint(PASSIVE);
+            "PRAGMA incremental_vacuum(256);
+             PRAGMA wal_checkpoint(TRUNCATE);
              PRAGMA shrink_memory;",
         );
         Ok(removed)
@@ -413,5 +469,65 @@ mod tests {
             .expect("audit");
         assert_eq!(blobs_left, 1);
         assert_eq!(audit_left, 2);
+    }
+
+    #[test]
+    fn test_auto_vacuum_incremental_and_jobs_jti_pruning() {
+        let db = OmniDb::open_in_memory().expect("open in-memory");
+        assert_eq!(db.auto_vacuum_mode().unwrap(), 2);
+
+        // Insert 4 jobs: 1 running (old), 2 terminal (old), 1 terminal (new)
+        db.conn()
+            .execute_batch(
+                "INSERT INTO jobs (id, command, cwd, status, created_at, updated_at) VALUES
+                 ('j_run', 'sleep', '.', 'running', 100, 100),
+                 ('j_old1', 'echo', '.', 'succeeded', 100, 100),
+                 ('j_old2', 'echo', '.', 'failed', 100, 200),
+                 ('j_new', 'echo', '.', 'succeeded', 5000, 5000);
+                 INSERT INTO meta (key, value) VALUES
+                 ('revoked_jti:old', '100'),
+                 ('revoked_jti:fresh', '5000');",
+            )
+            .unwrap();
+
+        let removed = db
+            .maintenance_compact_with_retention(1000, 100, 1000, 1, 1000)
+            .unwrap();
+        assert_eq!(removed, 3); // j_old1, j_old2, revoked_jti:old
+
+        let jobs_left: i64 = db
+            .conn()
+            .query_row("SELECT count(*) FROM jobs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(jobs_left, 2); // j_run + j_new
+
+        let jti_left: i64 = db
+            .conn()
+            .query_row(
+                "SELECT count(*) FROM meta WHERE key LIKE 'revoked_jti:%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(jti_left, 1);
+
+        let schema_ok: i64 = db
+            .conn()
+            .query_row(
+                "SELECT count(*) FROM meta WHERE key = 'schema_version'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(schema_ok, 1);
+
+        let mut db_path = std::env::temp_dir();
+        db_path.push(format!("omni_vacuum_test_{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&db_path);
+        let fdb = OmniDb::open(&db_path).unwrap();
+        let (_before, after) = fdb.vacuum_to_incremental().unwrap();
+        assert_eq!(after, 0);
+        drop(fdb);
+        let _ = std::fs::remove_file(&db_path);
     }
 }

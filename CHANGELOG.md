@@ -2,6 +2,26 @@
 
 Semua perubahan penting pada **Gemini Omni** dicatat di sini.
 
+## [0.6.1] - 2026-12-17
+
+### Keamanan & Stabilitas (Hardening)
+- **X-Forwarded-For Rightmost Extraction (`mcp.rs`):** Mengambil hop IP valid paling kanan saat peer TCP adalah loopback agar IP spoofing di sisi kiri tidak melewati `Fail2Ban` atau ikatan IP token `omni1.*`.
+- **Rotasi Token Atomik & Live Scrubber Refresh (`state.rs`, `executor.rs`):** `AppState.scrubber` & `ToolExecutor.scrubber` memakai `Arc<RwLock<Arc<SecretScrubber>>>` yang langsung diperbarui saat `rotate_tokens_emergency()`, dengan penulisan atomik via `atomic_write_text` dan rollback aman.
+- **Admin TOTP Fail-Closed (`admin/auth_routes.rs`):** Login dengan `admin.totp = true` kini menolak (`503 Service Unavailable`) bila `admin-totp.txt` hilang atau kosong.
+- **Gateway `:8081` Fail-Closed Default (`gateway.rs`, `config.rs`, `connect.rs`):** Saat `gateway.api_keys` kosong, request ke `:8081` memverifikasi terhadap `mcp_token` (`secret-token.txt`), kecuali `gateway.allow_unauthenticated_localhost = true` diaktifkan eksplisit.
+- **Panic-Free Request Handlers (`state.rs`, `admin/`, `mcp.rs`, `gateway.rs`, `tunnel.rs`, `auth.rs`):** Menambahkan helper lock anti-poison dan menghilangkan `.unwrap()`/`.expect()` di jalur HTTP handler utama.
+- **EgressProxy Bounds (`proxy.rs`):** Menambahkan batas durasi `CONNECT_TUNNEL_TIMEOUT` (300 detik) pada tunnel `CONNECT` dan menolak request proxy plain-HTTP dengan `Transfer-Encoding` (`501 Not Implemented`).
+- **Perbaikan Artefak `%SystemDrive%\` Windows (`supervisor.rs`):** Menambahkan `SYSTEMDRIVE` dan `PROGRAMDATA` ke `SAFE_KEYS` subproses.
+- **Minimal Public `/health` (`mcp.rs`):** `/health` tanpa autentikasi hanya mengembalikan `status`, `version`, `transports`, dan `auth`; detail inventaris hanya dikembalikan bila terautentikasi.
+- **Bounded `LoginLimiter` & Async Upload (`auth.rs`, `agent_loop.rs`):** Pemangkasan entri kedaluwarsa + batas maksimum `1024` key pada `LoginLimiter`; upload attachment memakai `tokio::fs`.
+
+### Penyimpanan & Modularitas
+- **SQLite Storage Hygiene (`db.rs`, `supervisor.rs`, `admin/system_routes.rs`):** Mengaktifkan `PRAGMA auto_vacuum = INCREMENTAL`, mendukung `POST /api/control/maintenance?vacuum=1`, memangkas baris terminal `jobs` (>7 hari, menyisakan 100 terbaru), entri `meta.revoked_jti:*` kedaluwarsa, serta file `logs/job_*.log` (>3 hari).
+- **Pemutusan Siklus & Modularisasi (`omni-gemini/src/types.rs`, `omni-server/src/admin/`):** Memindahkan tipe inti ke modul leaf `types.rs` (0 siklus modul di `omni-gemini`) dan memecah `admin.rs` menjadi 7 submodul (`<= 540` LOC per file).
+- **Deduplikasi Dependensi:** Menyelaraskan `base64` workspace ke `0.23`.
+
+---
+
 ## [0.6.0] - 2026-12-16
 
 ### Ditambahkan

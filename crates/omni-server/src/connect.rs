@@ -220,6 +220,12 @@ pub fn build_connect_context(
         .find(|k| !k.trim().is_empty())
         .map(|k| k.trim().to_owned());
 
+    let display_mcp_token = if show_secrets {
+        mcp_token.trim().to_owned()
+    } else {
+        REDACTED_SECRET.to_owned()
+    };
+
     let gateway_api_key = match configured_key {
         Some(real_key) => {
             if show_secrets {
@@ -228,13 +234,13 @@ pub fn build_connect_context(
                 REDACTED_SECRET.to_owned()
             }
         }
-        None => "omni-local".to_owned(),
-    };
-
-    let display_mcp_token = if show_secrets {
-        mcp_token.trim().to_owned()
-    } else {
-        REDACTED_SECRET.to_owned()
+        None => {
+            if cfg.gateway.allow_unauthenticated_localhost {
+                "omni-local".to_owned()
+            } else {
+                display_mcp_token.clone()
+            }
+        }
     };
 
     let default_model = catalog
@@ -1171,6 +1177,17 @@ mod tests {
         assert!(opencode_visible.snippet.contains("sk-super-secret-key"));
         assert!(opencode_visible.snippet.contains("mcp-master-secret-xyz"));
         assert!(opencode_visible.snippet.contains("http://127.0.0.1:9091/v1"));
+
+        // Empty api_keys falls back to mcp_token when fail-closed, or "omni-local" when opt-in
+        let mut empty_cfg = OmniConfig::default();
+        empty_cfg.gateway.api_keys.clear();
+        let fc_redacted = build_connect_context(&empty_cfg, None, "mcp-master-secret-xyz", None, false);
+        assert_eq!(fc_redacted.gateway_api_key, REDACTED_SECRET);
+        let fc_visible = build_connect_context(&empty_cfg, None, "mcp-master-secret-xyz", None, true);
+        assert_eq!(fc_visible.gateway_api_key, "mcp-master-secret-xyz");
+        empty_cfg.gateway.allow_unauthenticated_localhost = true;
+        let optin = build_connect_context(&empty_cfg, None, "mcp-master-secret-xyz", None, true);
+        assert_eq!(optin.gateway_api_key, "omni-local");
     }
 
     #[test]

@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "gemini-omni"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "omni-server",
 ]
@@ -2132,10 +2132,10 @@ dependencies = [
 
 [[package]]
 name = "omni-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "aho-corasick",
- "base64 0.22.1",
+ "base64 0.23.1",
  "hmac",
  "rand 0.8.8",
  "regex",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "omni-egress"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "bytes",
  "ipnet",
@@ -2165,9 +2165,9 @@ dependencies = [
 
 [[package]]
 name = "omni-gemini"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "futures-util",
  "omni-egress",
@@ -2186,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "omni-proc"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "hmac",
  "omni-core",
@@ -2203,10 +2203,10 @@ dependencies = [
 
 [[package]]
 name = "omni-server"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "futures-util",
  "hmac",
@@ -2235,7 +2235,7 @@ dependencies = [
 
 [[package]]
 name = "omni-skills"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "omni-core",
  "regex",
@@ -2249,10 +2249,10 @@ dependencies = [
 
 [[package]]
 name = "omni-tools"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "arboard",
- "base64 0.22.1",
+ "base64 0.23.1",
  "enigo",
  "futures-util",
  "image",

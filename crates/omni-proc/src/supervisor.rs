@@ -103,6 +103,8 @@ pub fn filter_subprocess_env(extra: Option<&BTreeMap<String, String>>) -> BTreeM
         "TERM",
         "PATHEXT",
         "WINDIR",
+        "SYSTEMDRIVE",
+        "PROGRAMDATA",
         "PROGRAMFILES",
         "PROGRAMFILES(X86)",
         "COMMONPROGRAMFILES",
@@ -444,6 +446,49 @@ impl ProcessSupervisor {
             Some(joined[start..].to_owned())
         }
     }
+
+    pub fn prune_old_logs(&self, max_age_secs: u64) -> usize {
+        let active_ids: std::collections::HashSet<String> = self
+            .jobs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .filter(|(_, m)| !m.record.status.is_terminal())
+            .map(|(id, _)| id.clone())
+            .collect();
+        let Ok(entries) = fs::read_dir(&self.logs_dir) else {
+            return 0;
+        };
+        let now = SystemTime::now();
+        let max_age = Duration::from_secs(max_age_secs);
+        let mut removed = 0usize;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(fname) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let Some(stem) = fname.strip_suffix(".log") else {
+                continue;
+            };
+            if !stem.starts_with("job_") || active_ids.contains(stem) {
+                continue;
+            }
+            let is_old = entry
+                .metadata()
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .and_then(|mt| now.duration_since(mt).ok())
+                .map(|age| age >= max_age)
+                .unwrap_or(false);
+            if is_old && fs::remove_file(&path).is_ok() {
+                removed += 1;
+            }
+        }
+        removed
+    }
 }
 
 async fn drain_pipe<R: tokio::io::AsyncRead + Unpin>(
@@ -589,6 +634,38 @@ mod tests {
         }
         assert_eq!(final_status, JobStatus::Cancelled);
 
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_filter_subprocess_env_preserves_windows_system_keys_and_strips_tokens() {
+        let mut extra = BTreeMap::new();
+        extra.insert("GEMINI_AGENT_TOKEN".to_owned(), "secret-agent".to_owned());
+        extra.insert("ADMIN_TOKEN".to_owned(), "secret-admin".to_owned());
+        extra.insert("CUSTOM_SAFE".to_owned(), "ok".to_owned());
+        let env = filter_subprocess_env(Some(&extra));
+        assert!(!env.contains_key("GEMINI_AGENT_TOKEN"));
+        assert!(!env.contains_key("ADMIN_TOKEN"));
+        assert_eq!(env.get("CUSTOM_SAFE").map(String::as_str), Some("ok"));
+        if cfg!(windows) {
+            let has_sysdrive = env.keys().any(|k| k.eq_ignore_ascii_case("SYSTEMDRIVE"));
+            let has_progdata = env.keys().any(|k| k.eq_ignore_ascii_case("PROGRAMDATA"));
+            assert!(has_sysdrive, "SYSTEMDRIVE missing from filtered env");
+            assert!(has_progdata, "PROGRAMDATA missing from filtered env");
+        }
+    }
+
+    #[test]
+    fn test_prune_old_logs_removes_stale_job_logs_only() {
+        let base = std::env::temp_dir().join(format!("omni_log_prune_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let sup = ProcessSupervisor::new(base.join("logs"));
+        fs::write(base.join("logs").join("job_old.log"), "old").unwrap();
+        fs::write(base.join("logs").join("keep_other.log"), "keep").unwrap();
+        let removed = sup.prune_old_logs(0);
+        assert_eq!(removed, 1);
+        assert!(!base.join("logs").join("job_old.log").exists());
+        assert!(base.join("logs").join("keep_other.log").exists());
         let _ = fs::remove_dir_all(&base);
     }
 }

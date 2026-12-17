@@ -1,6 +1,6 @@
 param(
-    [string]$SourceDir = "E:\Test\gemini-omni-update",
-    [string]$ProdDir = "E:\Test\gemini-omni",
+    [string]$SourceDir = (Split-Path -Parent $PSScriptRoot),
+    [string]$ProdDir = (Split-Path -Parent $PSScriptRoot),
     [switch]$SkipRestart,
     [switch]$WhatIf
 )

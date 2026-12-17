@@ -5,9 +5,9 @@ use omni_egress::{EgressPolicy, safe_fetch_bytes};
 use regex::Regex;
 use reqwest::Client;
 
-use crate::cookies::{AccountSession, PageTokens, make_google_auth_header, unix_now_secs};
-use crate::protocol::GeminiError;
+use crate::cookies::{AccountSession, make_google_auth_header, unix_now_secs};
 use crate::tools_codec::ImageInput;
+use crate::types::{GeminiError, PageTokens};
 
 pub const MAX_IMAGE_FETCH_BYTES: usize = 15 * 1024 * 1024;
 

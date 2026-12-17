@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Continue"
-$Root = "E:\Test\gemini-omni"
+$Root = Split-Path -Parent $PSScriptRoot
 $Log = Join-Path $Root "logs\swap-restart.log"
 function Log($m) {
     $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $m"

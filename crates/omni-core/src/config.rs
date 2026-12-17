@@ -72,6 +72,7 @@ pub struct GatewayConfig {
     pub health_check_interval_min: u64,
     pub usage_retention_days: u64,
     pub default_max_concurrency: usize,
+    pub allow_unauthenticated_localhost: bool,
 }
 
 impl Default for GatewayConfig {
@@ -96,6 +97,7 @@ impl Default for GatewayConfig {
             health_check_interval_min: 45,
             usage_retention_days: 30,
             default_max_concurrency: 2,
+            allow_unauthenticated_localhost: false,
         }
     }
 }

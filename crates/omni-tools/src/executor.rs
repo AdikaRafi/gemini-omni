@@ -53,7 +53,7 @@ pub struct ToolExecutor {
     pub db: Arc<Mutex<OmniDb>>,
     pub registry: Arc<ToolRegistry>,
     pub supervisor: Arc<ProcessSupervisor>,
-    pub scrubber: Arc<SecretScrubber>,
+    pub scrubber: Arc<RwLock<Arc<SecretScrubber>>>,
     pub rate_limiter: Arc<RateLimiter>,
     pub read_cache: Arc<Mutex<ReadCache>>,
     pub undo: Arc<UndoManager>,
@@ -71,12 +71,12 @@ impl ToolExecutor {
         db: Arc<Mutex<OmniDb>>,
         registry: Arc<ToolRegistry>,
         supervisor: Arc<ProcessSupervisor>,
-        scrubber: Arc<SecretScrubber>,
+        scrubber: Arc<RwLock<Arc<SecretScrubber>>>,
         egress_policy: Arc<EgressPolicy>,
         approval_waiters: ApprovalWaiters,
     ) -> Self {
         let (cache_bytes, undo_max) = {
-            let g = config.read().expect("config rwlock");
+            let g = config.read().unwrap_or_else(|e| e.into_inner());
             (g.server.read_cache_max_bytes, g.security.undo_max_snapshots)
         };
         Self {
@@ -96,6 +96,13 @@ impl ToolExecutor {
         }
     }
 
+    pub fn scrubber_snapshot(&self) -> Arc<SecretScrubber> {
+        self.scrubber
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
     pub async fn execute(
         &self,
         tool_name: &str,
@@ -110,7 +117,7 @@ impl ToolExecutor {
             };
         }
 
-        let cfg = self.config.read().expect("config").clone();
+        let cfg = self.config.read().unwrap_or_else(|e| e.into_inner()).clone();
         let Some(spec) = self.registry.get(tool_name) else {
             return ToolExecResult {
                 ok: false,
@@ -237,9 +244,10 @@ impl ToolExecutor {
         }
 
         let raw_res = self.dispatch(&spec, args, &cfg).await;
+        let scrubber = self.scrubber_snapshot();
         match raw_res {
             Ok(out) => {
-                let sanitized = self.scrubber.sanitize(&out);
+                let sanitized = scrubber.sanitize(&out);
                 let final_out = if cfg.features.output_compaction_threshold_bytes > 0
                     && sanitized.len() > cfg.features.output_compaction_threshold_bytes
                     && !matches!(
@@ -274,7 +282,7 @@ impl ToolExecutor {
                 }
             }
             Err(err) => {
-                let sanitized_err = self.scrubber.sanitize(&err);
+                let sanitized_err = scrubber.sanitize(&err);
                 self.audit(
                     "tool_err",
                     "tool",
@@ -295,10 +303,11 @@ impl ToolExecutor {
         args: &Value,
         cfg: &OmniConfig,
     ) -> Result<String, String> {
+        let scrubber = self.scrubber_snapshot();
         if spec.source == ToolSource::ExternalMcp {
             return self
                 .mcp_hub
-                .call_external(&spec.name, args, &self.scrubber)
+                .call_external(&spec.name, args, &scrubber)
                 .await;
         }
 
@@ -310,7 +319,7 @@ impl ToolExecutor {
                 args,
                 &self.base_dir,
                 cfg,
-                &self.scrubber,
+                &scrubber,
                 &self.undo,
                 &self.db,
             ),
@@ -338,12 +347,12 @@ impl ToolExecutor {
                         &cwd,
                         cfg.server.sync_command_soft_timeout,
                         timeout_sec,
-                        Arc::clone(&self.scrubber),
+                        Arc::clone(&scrubber),
                         Some(Arc::clone(&self.db)),
                     )
                     .await
                     .map_err(|e| format!("ERROR: {e}"))?;
-                Ok(serde_json::to_string_pretty(&res).unwrap())
+                serde_json::to_string_pretty(&res).map_err(|e| format!("ERROR: {e}"))
             }
             "start_job" => {
                 let cmd = args.get("command").and_then(Value::as_str).unwrap_or("");
@@ -359,7 +368,7 @@ impl ToolExecutor {
                         cmd,
                         &cwd,
                         900,
-                        Arc::clone(&self.scrubber),
+                        Arc::clone(&scrubber),
                         Some(Arc::clone(&self.db)),
                     )
                     .map_err(|e| format!("ERROR: {e}"))?;
@@ -377,7 +386,8 @@ impl ToolExecutor {
                     .unwrap_or_default();
                 Ok(json!({"job": rec, "output": out}).to_string())
             }
-            "list_jobs" => Ok(serde_json::to_string_pretty(&self.supervisor.list_jobs()).unwrap()),
+            "list_jobs" => serde_json::to_string_pretty(&self.supervisor.list_jobs())
+                .map_err(|e| format!("ERROR: {e}")),
             "stop_job" => {
                 let jid = args.get("job_id").and_then(Value::as_str).unwrap_or("");
                 if self.supervisor.stop_job(jid) {
@@ -399,7 +409,7 @@ impl ToolExecutor {
             "get_system_info" | "list_processes" | "kill_process" | "get_battery_info"
             | "open_application" | "set_volume" | "lock_screen" | "prevent_sleep"
             | "notify_user" | "memory_read" | "memory_write" | "prompt_list" | "prompt_get" => {
-                handle_sys_tool(&spec.name, args, &self.base_dir, cfg, &self.scrubber, 0)
+                handle_sys_tool(&spec.name, args, &self.base_dir, cfg, &scrubber, 0)
             }
             "agent_bootstrap" => {
                 let count = self
@@ -414,7 +424,7 @@ impl ToolExecutor {
                             .ok()
                     })
                     .unwrap_or(0) as usize;
-                handle_sys_tool(&spec.name, args, &self.base_dir, cfg, &self.scrubber, count)
+                handle_sys_tool(&spec.name, args, &self.base_dir, cfg, &scrubber, count)
             }
 
             // GUI / UIA (blocking desktop operations run in spawn_blocking)
@@ -426,7 +436,7 @@ impl ToolExecutor {
                 let tname = spec.name.clone();
                 let a = args.clone();
                 let shots = self.base_dir.join("shots");
-                let sc = Arc::clone(&self.scrubber);
+                let sc = Arc::clone(&scrubber);
                 tokio::task::spawn_blocking(move || handle_gui_tool(&tname, &a, &shots, &sc))
                     .await
                     .map_err(|e| format!("ERROR: {e}"))?
@@ -443,14 +453,14 @@ impl ToolExecutor {
                 let db_g = self.db.lock().map_err(|_| "db lock".to_owned())?;
                 let hits =
                     SkillIndex::search(&db_g, q, limit).map_err(|e| format!("ERROR: {e}"))?;
-                Ok(serde_json::to_string_pretty(&hits).unwrap())
+                serde_json::to_string_pretty(&hits).map_err(|e| format!("ERROR: {e}"))
             }
             "skill_load" => {
                 let name = args.get("name").and_then(Value::as_str).unwrap_or("");
                 let db_g = self.db.lock().map_err(|_| "db lock".to_owned())?;
                 let skill = SkillIndex::load(&db_g, name, cfg.skills.max_skill_bytes)
                     .map_err(|e| format!("ERROR: {e}"))?;
-                Ok(serde_json::to_string_pretty(&skill).unwrap())
+                serde_json::to_string_pretty(&skill).map_err(|e| format!("ERROR: {e}"))
             }
             "skill_read_resource" => {
                 let name = args.get("name").and_then(Value::as_str).unwrap_or("");
@@ -483,7 +493,7 @@ impl ToolExecutor {
                 let db_g = self.db.lock().map_err(|_| "db lock".to_owned())?;
                 let hits =
                     ctx_query(&db_g, ref_id, query, limit).map_err(|e| format!("ERROR: {e}"))?;
-                Ok(serde_json::to_string_pretty(&hits).unwrap())
+                serde_json::to_string_pretty(&hits).map_err(|e| format!("ERROR: {e}"))
             }
 
             other => Err(format!("ERROR: Tool '{other}' has no handler.")),
@@ -521,7 +531,7 @@ mod tests {
         let db = Arc::new(Mutex::new(OmniDb::open_in_memory().unwrap()));
         let reg = Arc::new(ToolRegistry::new());
         let sup = Arc::new(ProcessSupervisor::new(base.join("logs")));
-        let scrubber = Arc::new(SecretScrubber::new(&[]));
+        let scrubber = Arc::new(RwLock::new(Arc::new(SecretScrubber::new(&[]))));
         let waiters: ApprovalWaiters = Arc::new(AsyncMutex::new(HashMap::new()));
 
         let exec = ToolExecutor::new(

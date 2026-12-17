@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use omni_core::config::OmniConfig;
+use omni_core::file_io::{NewlineMode, atomic_write_text};
 use omni_core::security::{ApprovalStore, Fail2BanStore, SecretScrubber};
 use omni_core::{OmniDb, ToolRegistry};
 use omni_egress::EgressPolicy;
@@ -30,7 +31,7 @@ pub struct AppState {
     pub registry: Arc<ToolRegistry>,
     pub executor: Arc<ToolExecutor>,
     pub supervisor: Arc<ProcessSupervisor>,
-    pub scrubber: Arc<SecretScrubber>,
+    pub scrubber: Arc<RwLock<Arc<SecretScrubber>>>,
     pub account_pool: Arc<AccountPool>,
     pub model_catalog: Arc<ModelCatalogStore>,
     pub web_client: Arc<GeminiWebClient>,
@@ -55,7 +56,10 @@ impl AppState {
         let mcp_tok = load_or_create_token(&base_dir.join("secret-token.txt"));
         let admin_tok = load_or_create_token(&base_dir.join("admin-token.txt"));
 
-        let scrubber = Arc::new(SecretScrubber::new(&[mcp_tok.clone(), admin_tok.clone()]));
+        let scrubber = Arc::new(RwLock::new(Arc::new(SecretScrubber::new(&[
+            mcp_tok.clone(),
+            admin_tok.clone(),
+        ]))));
         let registry = Arc::new(ToolRegistry::new());
         let supervisor = Arc::new(ProcessSupervisor::new(base_dir.join("logs")));
         let approval_waiters: ApprovalWaiters = Arc::new(AsyncMutex::new(HashMap::new()));
@@ -317,32 +321,45 @@ impl AppState {
     }
 
     pub fn run_maintenance_compact(&self) -> (usize, usize) {
-        let days = self
-            .config
-            .read()
-            .map(|c| c.gateway.usage_retention_days)
-            .unwrap_or(30)
-            .clamp(1, 365);
+        let (pruned_usage, compacted_rows, _) = self.run_maintenance_compact_detailed();
+        (pruned_usage, compacted_rows)
+    }
+
+    pub fn run_maintenance_compact_detailed(&self) -> (usize, usize, usize) {
+        let cfg = self.config_snapshot();
+        let days = cfg.gateway.usage_retention_days.clamp(1, 365);
+        let jti_ttl_secs = cfg.admin.session_minutes.max(1440) as i64 * 60;
         let now = unix_now() as i64;
         let cutoff = now - (days as i64 * 86_400);
         let ctx_cutoff = now - 86_400;
+        let jobs_cutoff = now - 7 * 86_400;
+        let jti_cutoff = now - jti_ttl_secs;
         if let Ok(mut cache) = self.executor.read_cache.lock() {
             cache.clear_and_shrink();
         }
         let (pruned_usage, compacted_rows) = if let Ok(g) = self.db.lock() {
             let deleted = g.prune_old_usage_events(cutoff).unwrap_or(0);
-            let compacted = g.maintenance_compact(ctx_cutoff, 2_000).unwrap_or(0);
+            let compacted = g
+                .maintenance_compact_with_retention(ctx_cutoff, 2_000, jobs_cutoff, 100, jti_cutoff)
+                .unwrap_or(0);
             (deleted, compacted)
         } else {
             (0, 0)
         };
+        let pruned_logs = self.supervisor.prune_old_logs(3 * 86_400);
         let _ = self.sse_tx.send(json!({
             "type": "maintenance_compacted",
             "pruned_usage": pruned_usage,
             "compacted_rows": compacted_rows,
+            "pruned_logs": pruned_logs,
             "ts": now,
         }));
-        (pruned_usage, compacted_rows)
+        (pruned_usage, compacted_rows, pruned_logs)
+    }
+
+    pub fn run_full_vacuum(&self) -> Result<(i64, i64), String> {
+        let g = self.db.lock().map_err(|_| "db lock".to_owned())?;
+        g.vacuum_to_incremental().map_err(|e| e.to_string())
     }
 
     pub fn prune_usage_retention(&self) -> usize {
@@ -375,21 +392,71 @@ impl AppState {
         Ok(updated)
     }
 
-    pub fn rotate_tokens_emergency(&self) {
+    pub fn config_snapshot(&self) -> OmniConfig {
+        self.config.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn config_write(&self) -> std::sync::RwLockWriteGuard<'_, OmniConfig> {
+        self.config.write().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn admin_token_value(&self) -> String {
+        self.admin_token
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn mcp_token_value(&self) -> String {
+        self.mcp_token
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn router_snapshot(&self) -> Arc<ProviderRouter> {
+        self.router
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn scrubber_snapshot(&self) -> Arc<SecretScrubber> {
+        self.scrubber
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn rotate_tokens_emergency(&self) -> Result<(), String> {
         let new_mcp = random_hex_token(24);
         let new_adm = random_hex_token(24);
-        let _ = std::fs::write(self.base_dir.join("secret-token.txt"), &new_mcp);
-        let _ = std::fs::write(self.base_dir.join("admin-token.txt"), &new_adm);
-        if let Ok(mut g) = self.mcp_token.write() {
-            *g = new_mcp.clone();
+        let old_mcp = self
+            .mcp_token
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+
+        let mcp_path = self.base_dir.join("secret-token.txt");
+        let adm_path = self.base_dir.join("admin-token.txt");
+        atomic_write_text(&mcp_path, &new_mcp, false, true, NewlineMode::Lf, 4096)
+            .map_err(|e| format!("failed to persist secret-token.txt: {e}"))?;
+        if let Err(e) = atomic_write_text(&adm_path, &new_adm, false, true, NewlineMode::Lf, 4096)
+        {
+            let _ = atomic_write_text(&mcp_path, &old_mcp, false, true, NewlineMode::Lf, 4096);
+            return Err(format!("failed to persist admin-token.txt: {e}"));
         }
-        if let Ok(mut g) = self.admin_token.write() {
-            *g = new_adm;
-        }
+
+        *self.mcp_token.write().unwrap_or_else(|e| e.into_inner()) = new_mcp.clone();
+        *self.admin_token.write().unwrap_or_else(|e| e.into_inner()) = new_adm.clone();
+        *self.scrubber.write().unwrap_or_else(|e| e.into_inner()) =
+            Arc::new(SecretScrubber::new(&[new_mcp.clone(), new_adm]));
+
         self.tunnel.refresh_urls_for_token(&new_mcp, &self.base_dir);
         for job in self.supervisor.list_jobs() {
             self.supervisor.stop_job(&job.id);
         }
+        Ok(())
     }
 }
 
@@ -423,4 +490,92 @@ fn load_persisted_catalog(db: &Arc<Mutex<OmniDb>>) -> AccountCatalog {
         fb.query_signature = sig;
     }
     fb
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_rotate_tokens_emergency_refreshes_scrubber_and_rolls_back_on_write_error() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!(
+            "omni_state_rotate_{}_{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let state = AppState::build(dir.clone(), OmniConfig::default()).unwrap();
+        let old_mcp = state.mcp_token.read().unwrap().clone();
+        let old_adm = state.admin_token.read().unwrap().clone();
+
+        state.rotate_tokens_emergency().expect("rotate succeeds");
+        let new_mcp = state.mcp_token.read().unwrap().clone();
+        let new_adm = state.admin_token.read().unwrap().clone();
+        assert_ne!(new_mcp, old_mcp);
+        assert_ne!(new_adm, old_adm);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("secret-token.txt"))
+                .unwrap()
+                .trim(),
+            new_mcp
+        );
+        assert_eq!(
+            std::fs::read_to_string(dir.join("admin-token.txt"))
+                .unwrap()
+                .trim(),
+            new_adm
+        );
+        assert!(state.scrubber_snapshot().detect_secret_reason(&new_mcp).is_some());
+        assert!(
+            state
+                .executor
+                .scrubber_snapshot()
+                .detect_secret_reason(&new_adm)
+                .is_some()
+        );
+
+        // Replace admin-token.txt with a directory so atomic_write_text fails and rolls back
+        std::fs::remove_file(dir.join("admin-token.txt")).unwrap();
+        std::fs::create_dir_all(dir.join("admin-token.txt")).unwrap();
+        assert!(state.rotate_tokens_emergency().is_err());
+        assert_eq!(state.mcp_token.read().unwrap().as_str(), new_mcp);
+        assert_eq!(state.admin_token.read().unwrap().as_str(), new_adm);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("secret-token.txt"))
+                .unwrap()
+                .trim(),
+            new_mcp
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_poison_safe_lock_helpers_do_not_panic() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!(
+            "omni_state_poison_{}_{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let state = AppState::build(dir.clone(), OmniConfig::default()).unwrap();
+        let st_clone = Arc::clone(&state);
+        let _ = std::thread::spawn(move || {
+            let _g = st_clone.config.write().unwrap();
+            panic!("intentional lock poison");
+        })
+        .join();
+
+        assert_eq!(state.config_snapshot().gateway.port, 8081);
+        assert!(!state.admin_token_value().is_empty());
+        assert!(!state.mcp_token_value().is_empty());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

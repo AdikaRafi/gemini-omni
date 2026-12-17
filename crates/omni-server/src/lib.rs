@@ -1577,7 +1577,7 @@ fn run_serve(args: ServeArgs) -> i32 {
         println!("  Admin   : http://{adm_addr}/");
 
         if cfg.tunnel.mode != "none" {
-            let mcp_tok = state.mcp_token.read().expect("mcp_token").clone();
+            let mcp_tok = state.mcp_token_value();
             let tun = state
                 .tunnel
                 .start(&cfg.tunnel, cfg.server.port, &mcp_tok, &base_dir)

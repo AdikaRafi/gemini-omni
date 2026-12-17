@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Gemini Omni: demonio unificado en Rust para pasarela LLM, servidor MCP de PC reforzado y SPA de administración" width="100%">
+  <img src="assets/readme/hero.svg" alt="Gemini Omni: demonio Rust para pasarela Gemini Web2API, servidor MCP local de PC y Admin SPA" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="Estado de CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="Licencia MIT"></a>
+  <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-orange?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Versión 0.6.1">
+  <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Version 0.6.1">
   <img src="https://img.shields.io/badge/platform-windows--first-0078D4?style=flat-square" alt="Windows-first">
 </p>
 
@@ -18,28 +18,30 @@
   <strong>Español</strong>
 </p>
 
-**Gemini Omni** es un único demonio Rust de bajo consumo de RAM (`~17 MB` RSS en reposo) que combina una pasarela Gemini Web2API multicuenta (`:8081`), un servidor MCP de PC reforzado (`:8767`) con túneles Tailscale/Cloudflare, una SPA de administración offline-first (`:8768`) y búsqueda SQLite FTS5 de archivos `SKILL.md`.
+# Gemini Omni
 
-> **Aviso de plataforma y términos:** Gemini Omni está orientado **prioritariamente a Windows** (`win32job`, `uiautomation`, scripts de ciclo de vida en PowerShell). La pasarela Web2API utiliza cookies de sesión del navegador; úsala con responsabilidad y bajo tu propio riesgo respecto a los Términos de Servicio del proveedor.
+**Gemini Omni** se compila en un único demonio Rust que reúne una pasarela Gemini Web2API multicuenta (`:8081`), un servidor MCP local de PC (`:8767`) con túnel opcional por Tailscale o Cloudflare, una SPA de administración integrada en el binario mediante `rust-embed` (`:8768`) y búsqueda de `SKILL.md` con SQLite FTS5.
+
+> **Aviso de plataforma y términos:** Gemini Omni prioriza **Windows** (`win32job`, `uiautomation`, scripts PowerShell). La pasarela Web2API envía solicitudes con cookies de sesión del navegador; úsala con responsabilidad y bajo tu propio riesgo respecto a los Términos de Servicio del proveedor.
 
 ## Vista previa del panel
 
 <p align="center">
-  <img src="assets/readme/dashboard.png" alt="Panel SPA de administración local de Gemini Omni (datos de demostración depurados)" width="100%">
+  <img src="assets/readme/dashboard.png" alt="Panel Admin SPA local de Gemini Omni (datos de demostración depurados)" width="100%">
 </p>
 
-<sub>Renderizado sin conexión con telemetría de demostración depurada en modo oscuro — tarjetas del grupo multicuenta, gráfico de tráfico de 24 h, KPIs de RAM/CPU/skills en vivo y estado del túnel.</sub>
+<sub>Captura estática renderizada con telemetría de demostración depurada en modo oscuro: tarjetas del pool multicuenta, tráfico de 24h, KPI de RAM/CPU/habilidades y estado del túnel.</sub>
 
-## Aspectos destacados
+## Capacidades
 
 - **68 herramientas locales de PC integradas** en 14 categorías (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` y `Skills`).
-- **Agrupación multicuenta y failover** con etiquetas de nivel, enrutamiento por prioridad, recuperación de cooldown 429/401, límites suaves por hora/día y sincronización de cookies del navegador en 1 clic.
-- **Hub de plugins MCP externos** con descubrimiento progresivo de `SKILL.md` respaldado por SQLite FTS5 (`porter unicode61` + `trigram`).
-- **Seguridad fail-closed por defecto** en `v0.6.1`: tokens TTL HMAC con alcance (`omni1.*`), extracción del `X-Forwarded-For` más a la derecha, protección de rutas del sistema y secretos, cola de aprobaciones, instantáneas de deshacer y redacción en vivo con `SecretScrubber`.
+- **Pool multicuenta y conmutación por error** con etiquetas de nivel, enrutamiento por prioridad, recuperación de cooldown 429/401, límites suaves por hora/día y sincronización de cookies mediante extensión del navegador.
+- **Centro de plugins MCP externos** con descubrimiento progresivo de `SKILL.md` respaldado por SQLite FTS5 (`porter unicode61` y `trigram`).
+- **Configuración fail-closed por defecto en `v0.6.1`:** tokens HMAC TTL con alcance limitado (`omni1.*`), lectura del salto `X-Forwarded-For` más a la derecha tras proxies loopback, bloqueo de rutas del sistema/secretos, cola de aprobación, instantáneas de reversión y censura mediante `SecretScrubber`.
 
 ## Inicio rápido
 
-Requiere el toolchain de Rust (`cargo`) en Windows.
+Requiere la toolchain de Rust (`cargo`) en Windows.
 
 ```powershell
 # 1. Compilar el binario de release
@@ -51,20 +53,23 @@ cargo build --release
 # O exponer MCP públicamente mediante Tailscale Funnel (:8443)
 .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
 
-# 3. Comprobar estado, uso de RAM y diagnósticos
+# 3. Comprobar estado, RSS del proceso y diagnósticos
 .\scripts\start.ps1 -Status
 .\target\release\gemini-omni.exe doctor --json
+
+# 4. Detener el demonio
+.\scripts\start.ps1 -Stop
 ```
 
-Abre `http://127.0.0.1:8768/` e inicia sesión con el token de `admin-token.txt` (generado automáticamente en el primer arranque).
+Por defecto, `.\scripts\start.ps1` usa la raíz del repositorio como directorio de datos (cámbialo con `-DataDir`). Abre `http://127.0.0.1:8768/` e inicia sesión con el token de `admin-token.txt` (generado en el primer arranque junto con `secret-token.txt` en el directorio de datos).
 
 ## Servicios y puertos
 
-| Servicio | Dirección | Propósito |
+| Servicio | Dirección | Función |
 | :--- | :--- | :--- |
-| **Pasarela LLM** | `http://127.0.0.1:8081` | Endpoints compatibles con OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`) y Google (`/v1beta/models`) con pool multicuenta, failover 429/401 y hasta 6 imágenes adjuntas por solicitud. |
-| **Servidor MCP PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/{token}/mcp`), SSE (`/{token}/sse`) y `/health` mínimo para herramientas locales de PC y plugins MCP externos. |
-| **SPA Admin y Agente** | `http://127.0.0.1:8768` | Panel exclusivo en localhost para enrutamiento de cuentas, límites de uso, plugins, skills, alcance de acceso, aprobaciones, instantáneas de deshacer y chat con agente local. |
+| **Pasarela LLM** | `http://127.0.0.1:8081` | Endpoints OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`, `/v1/messages/count_tokens`), Google (`/v1beta/models`) y `/v1/agent/run` con pool multicuenta, failover 429/401 y hasta 6 imágenes adjuntas por solicitud. |
+| **Servidor MCP de PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/mcp`, `/{token}/mcp`), SSE (`/sse`, `/{token}/sse`) y `/health` mínimo sin autenticación para herramientas locales de PC y plugins MCP externos. |
+| **Admin SPA y agente** | `http://127.0.0.1:8768` | Panel exclusivo para localhost (recursos integrados en el binario vía `rust-embed`) para enrutamiento, límites, plugins, habilidades, alcance de acceso, aprobaciones, instantáneas de reversión y chat del agente local. |
 
 ## Arquitectura
 
@@ -72,25 +77,28 @@ Abre `http://127.0.0.1:8768/` e inicia sesión con el token de `admin-token.txt`
   <img src="assets/readme/architecture.svg" alt="Arquitectura del workspace de 7 crates de Gemini Omni" width="100%">
 </p>
 
-El workspace está dividido en 7 crates: `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills` y `omni-tools`.
+El workspace incluye 7 crates: `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills` y `omni-tools`.
 
 ## Comandos CLI
 
 | Comando | Resumen |
 | :--- | :--- |
-| `serve` | Inicia el demonio unificado de Pasarela (`:8081`), MCP (`:8767`) y Admin (`:8768`) |
-| `doctor` / `status` | Verifica la disponibilidad del entorno, SQLite FTS5, raíces de skills y versión |
-| `skills` / `plugins` | Consulta skills de agente indexados y gestiona plugins MCP externos |
-| `models` | Inspecciona o sincroniza modelos dinámicos de Gemini Web por cuenta |
-| `tunnel` | Inspecciona o detiene el túnel MCP de Tailscale / Cloudflare |
-| `mcp-token` | Emite un token TTL HMAC sin estado de corta duración (`omni1.*`) para MCP |
-| `cdp-login` | Abre una ventana puntual de Chromium para guardar cookies mediante CDP |
-| `connect` | Genera, escribe o elimina configuraciones de clientes (`claude`, `opencode`, `codex`, `cursor`) |
-| `launch` / `relay` | Ejecuta sesiones aisladas de Claude Code / Antigravity o instala agentes relay por nivel |
+| `serve` | Inicia la pasarela (`:8081`), MCP (`:8767`) y Admin (`:8768`) en un solo demonio |
+| `doctor` | Verifica disponibilidad del entorno, SQLite FTS5 y raíces locales de habilidades AGY (`--json`, `--live-probe`) |
+| `status` | Muestra la disponibilidad y versión del demonio (`--json`) |
+| `skills` | Sincroniza y consulta habilidades AGY / Open Agent indexadas en SQLite FTS5 |
+| `plugins` | Descubre, activa, desactiva y sincroniza plugins externos (REA, rust-anything, AGY, Claude) |
+| `models` | Inspecciona o sincroniza modelos de Gemini Web por cuenta en `omni.db` |
+| `tunnel` | Inspecciona o detiene el túnel MCP de Tailscale o Cloudflare |
+| `mcp-token` | Emite un token HMAC TTL sin estado (`omni1.*`, `full` o `readonly`, `--ip` opcional) |
+| `cdp-login` | Abre una ventana aislada de Chromium mediante CDP (`--account <id>`) |
+| `connect` | Genera, escribe o elimina configuraciones de cliente (`claude`, `opencode`, `codex`, `cursor` o `all`) |
+| `launch` | Inicia `claude` o `agy` en un entorno aislado de Gemini Omni sin tocar la configuración global (`--dry-run` disponible) |
+| `relay` | Instala archivos de relevo para subagentes según nivel en `antigravity` o `claude` |
 
 ## Uso de la pasarela API (`:8081`)
 
-A partir de `v0.6.1`, `:8081` opera en modo **fail-closed por defecto**: cuando `gateway.api_keys` está vacío, los clientes deben enviar el token de `secret-token.txt` (o habilitar explícitamente `gateway.allow_unauthenticated_localhost = true` en `config.json`).
+Desde `v0.6.1`, `:8081` opera en modo **fail-closed por defecto**: si `gateway.api_keys` está vacío, `gateway.allow_unauthenticated_localhost` permanece en `false`, por lo que los clientes deben enviar el token de `secret-token.txt` (o configurar explícitamente `gateway.allow_unauthenticated_localhost = true` en `config.json`).
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -121,16 +129,16 @@ Para clientes compatibles con Gemini, apunta la URL base a `http://127.0.0.1:808
 
 ## Multicuenta y sincronización de cookies (`extension/`)
 
-1. Abre `chrome://extensions` (o `brave://extensions`) y activa el **Modo de desarrollador**.
-2. Haz clic en **Cargar descomprimida** y selecciona la carpeta `extension/`.
-3. Inicia sesión en `https://gemini.google.com/app`, abre **Gemini Omni Cookie Sync**, pega `admin-token.txt` y pulsa **1-Click Push to Gemini Omni**.
+1. Abre `chrome://extensions` (o `brave://extensions`) y activa **Developer mode**.
+2. Haz clic en **Load unpacked** y selecciona la carpeta `extension/`.
+3. Inicia sesión en `https://gemini.google.com/app`, abre la ventana emergente **Gemini Omni Sync**, pega el token de `admin-token.txt` y haz clic en **Sync to Gemini Omni**.
 
 ## Seguridad y mantenimiento
 
-- **MCP Zero-Trust:** Tokens TTL HMAC-SHA256 con alcance (`omni1.*`, `readonly` o `full`, vinculación IP opcional), extracción del `X-Forwarded-For` más a la derecha en proxies loopback, CORS Host/Origin estricto y `Fail2BanStore`.
-- **Autenticación fail-closed y rotación atómica:** TOTP de administrador rechaza el inicio de sesión (`503`) si el secreto falta o está vacío; la rotación de emergencia reescribe los tokens de forma atómica y actualiza `SecretScrubber` en vivo.
-- **Protecciones de ejecución:** Los directorios del sistema operativo y archivos secretos están bloqueados; las herramientas destructivas requieren aprobación y generan instantáneas de deshacer; `SecretScrubber` oculta tokens en logs y salidas.
-- **Higiene de almacenamiento:** SQLite funciona en modo WAL con `PRAGMA auto_vacuum = INCREMENTAL`. Ejecuta compactación y recuperación completa bajo demanda:
+- **Control de acceso MCP:** Tokens HMAC-SHA256 TTL con alcance limitado (`omni1.*`, `readonly` o `full`, enlace de IP opcional), lectura del salto `X-Forwarded-For` válido más a la derecha solo cuando el par TCP directo es loopback (`127.0.0.1` o `::1`), validación estricta de `Origin` CORS y `Fail2BanStore`.
+- **Autenticación fail-closed y rotación atómica:** Admin TOTP rechaza el acceso con HTTP `503` si está activo y `admin-totp.txt` falta o está vacío. La rotación de emergencia reescribe los tokens de forma atómica y actualiza `SecretScrubber`.
+- **Control de rutas y herramientas:** Los directorios protegidos del sistema y archivos secretos (`secret-token.txt`, `admin-token.txt`, `admin-totp.txt`) están bloqueados. Las herramientas destructivas exigen aprobación y crean instantáneas de reversión; `SecretScrubber` oculta tokens en registros y salidas.
+- **Mantenimiento de SQLite:** `omni.db` se ejecuta en modo WAL con `PRAGMA auto_vacuum = INCREMENTAL`. Ejecuta la compactación y recuperación completa de la freelist bajo demanda:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" `
@@ -139,4 +147,4 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenan
 
 ## Licencia
 
-Distribuido bajo la [Licencia MIT](LICENSE).
+Bajo la [Licencia MIT](LICENSE).

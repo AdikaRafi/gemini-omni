@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Gemini Omni: Daemon Rust Terpadu untuk LLM Gateway, Server MCP PC, dan Admin SPA" width="100%">
+  <img src="assets/readme/hero.svg" alt="Gemini Omni: Daemon Rust untuk gateway Gemini Web2API, server MCP PC lokal, dan Admin SPA" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="Status CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="Lisensi MIT"></a>
+  <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-orange?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Versi 0.6.1">
+  <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Version 0.6.1">
   <img src="https://img.shields.io/badge/platform-windows--first-0078D4?style=flat-square" alt="Windows-first">
 </p>
 
@@ -18,9 +18,11 @@
   <a href="README.es.md">Español</a>
 </p>
 
-**Gemini Omni** adalah satu daemon Rust hemat RAM (`~17 MB` idle RSS) yang menggabungkan Gemini Web2API Gateway multi-akun (`:8081`), Server MCP PC terproteksi (`:8767`) dengan tunnel Tailscale/Cloudflare, Admin SPA offline-first (`:8768`), serta pencarian `SKILL.md` berbasis SQLite FTS5.
+# Gemini Omni
 
-> **Catatan Platform & Ketentuan:** Gemini Omni bersifat **Windows-first** (`win32job`, `uiautomation`, skrip lifecycle PowerShell). Gateway Web2API memakai cookie sesi browser; gunakan secara bijak dan risiko terkait Terms of Service upstream ditanggung pengguna.
+**Gemini Omni** dikompilasi menjadi satu daemon Rust yang menjalankan gateway Gemini Web2API multi-akun (`:8081`), server MCP PC lokal (`:8767`) dengan opsi tunnel Tailscale atau Cloudflare, Admin SPA yang disematkan di binary via `rust-embed` (`:8768`), serta pencarian `SKILL.md` berbasis SQLite FTS5.
+
+> **Pemberitahuan Platform & Ketentuan:** Gemini Omni mengutamakan **Windows** (`win32job`, `uiautomation`, skrip siklus hidup PowerShell). Gateway Web2API mengirim permintaan memakai cookie sesi browser; gunakan secara bertanggung jawab dan pahami risiko terhadap Ketentuan Layanan penyedia upstream.
 
 ## Pratinjau Dashboard
 
@@ -28,18 +30,18 @@
   <img src="assets/readme/dashboard.png" alt="Dashboard Admin SPA lokal Gemini Omni (data demo tersanitasi)" width="100%">
 </p>
 
-<sub>Dirender offline menggunakan telemetri demo tersanitasi pada mode gelap — kartu pool multi-akun, grafik trafik 24 jam, KPI RAM/CPU/skill langsung, dan status tunnel.</sub>
+<sub>Tangkapan layar statis memakai telemetri demo tersanitasi dalam mode gelap: kartu pool multi-akun, grafik trafik 24 jam, KPI RAM/CPU/skill, dan status tunnel.</sub>
 
-## Sorotan Utama
+## Kemampuan Utama
 
 - **68 tool PC lokal bawaan** dalam 14 kategori (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, dan `Skills`).
-- **Pool multi-akun & failover** dengan label tier, routing prioritas, pemulihan cooldown 429/401, soft limit per jam/hari, serta sinkronisasi cookie browser 1-klik.
-- **Hub plugin MCP eksternal** dengan penemuan `SKILL.md` progresif berbasis SQLite FTS5 (`porter unicode61` + `trigram`).
-- **Postur keamanan fail-closed** secara bawaan di `v0.6.1`: token TTL HMAC ber-scope (`omni1.*`), ekstraksi `X-Forwarded-For` paling kanan, proteksi direktori OS/file rahasia, antrean approval, snapshot undo, dan sensor `SecretScrubber` langsung.
+- **Pooling multi-akun dan failover** dengan label tier, routing prioritas, pemulihan cooldown 429/401, batas lunak per jam/hari, dan sinkronisasi cookie lewat ekstensi browser.
+- **Hub plugin MCP eksternal** dengan penemuan bertahap `SKILL.md` berbasis SQLite FTS5 (`porter unicode61` dan `trigram`).
+- **Default fail-closed di `v0.6.1`:** token HMAC TTL berskope (`omni1.*`), pembacaan hop `X-Forwarded-For` paling kanan pada proxy loopback, pemblokiran path OS/rahasia, antrean persetujuan, snapshot undo, dan redaksi `SecretScrubber`.
 
 ## Mulai Cepat
 
-Membutuhkan toolchain Rust (`cargo`) di Windows.
+Memerlukan toolchain Rust (`cargo`) di Windows.
 
 ```powershell
 # 1. Build binary release
@@ -51,20 +53,23 @@ cargo build --release
 # Atau ekspos MCP ke publik lewat Tailscale Funnel (:8443)
 .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
 
-# 3. Cek status, pemakaian RAM, dan diagnostik
+# 3. Cek status, RSS proses, dan diagnostik
 .\scripts\start.ps1 -Status
 .\target\release\gemini-omni.exe doctor --json
+
+# 4. Hentikan daemon
+.\scripts\start.ps1 -Stop
 ```
 
-Buka `http://127.0.0.1:8768/` lalu masuk menggunakan token di `admin-token.txt` (dibuat otomatis saat dijalankan pertama kali).
+Secara default, `.\scripts\start.ps1` memakai root repositori sebagai direktori data (ubah dengan `-DataDir`). Buka `http://127.0.0.1:8768/` lalu masuk menggunakan token di `admin-token.txt` (dibuat otomatis saat dijalankan pertama kali di direktori data bersama `secret-token.txt`).
 
 ## Layanan & Port
 
 | Layanan | Alamat | Fungsi |
 | :--- | :--- | :--- |
-| **LLM Gateway** | `http://127.0.0.1:8081` | Endpoint kompatibel OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`), dan Google (`/v1beta/models`) dengan pool multi-akun, failover 429/401, dan hingga 6 lampiran gambar per request. |
-| **Server MCP PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/{token}/mcp`), SSE (`/{token}/sse`), dan `/health` minimal untuk tool PC lokal serta plugin MCP eksternal. |
-| **Admin SPA & Agen** | `http://127.0.0.1:8768` | Dashboard khusus localhost untuk routing akun, batas pemakaian, plugin, skill, cakupan akses, approval, snapshot undo, dan chat agen lokal. |
+| **LLM Gateway** | `http://127.0.0.1:8081` | Endpoint OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`, `/v1/messages/count_tokens`), Google (`/v1beta/models`), dan `/v1/agent/run` dengan pooling multi-akun, failover 429/401, dan maksimal 6 lampiran gambar per permintaan. |
+| **Server MCP PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/mcp`, `/{token}/mcp`), SSE (`/sse`, `/{token}/sse`), dan `/health` minimal tanpa autentikasi untuk tool PC lokal serta plugin MCP eksternal. |
+| **Admin SPA & Agen** | `http://127.0.0.1:8768` | Dashboard khusus localhost (aset dibundel ke binary via `rust-embed`) untuk routing, batas pemakaian, plugin, skill, cakupan akses, persetujuan, snapshot undo, dan chat agen lokal. |
 
 ## Arsitektur
 
@@ -72,25 +77,28 @@ Buka `http://127.0.0.1:8768/` lalu masuk menggunakan token di `admin-token.txt` 
   <img src="assets/readme/architecture.svg" alt="Arsitektur Workspace 7 Crate Gemini Omni" width="100%">
 </p>
 
-Workspace terbagi dalam 7 crate: `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills`, dan `omni-tools`.
+Workspace ini terdiri dari 7 crate: `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills`, dan `omni-tools`.
 
 ## Perintah CLI
 
 | Perintah | Ringkasan |
 | :--- | :--- |
-| `serve` | Menjalankan daemon terpadu Gateway (`:8081`), MCP (`:8767`), dan Admin (`:8768`) |
-| `doctor` / `status` | Memeriksa kesiapan runtime, SQLite FTS5, root skill lokal, dan versi daemon |
-| `skills` / `plugins` | Mencari skill agen terindeks dan mengelola plugin MCP eksternal |
-| `models` | Memeriksa atau menyinkronkan model Gemini Web dinamis per akun |
-| `tunnel` | Memeriksa atau menghentikan tunnel MCP Tailscale / Cloudflare |
-| `mcp-token` | Membuat token TTL HMAC stateless jangka pendek (`omni1.*`) untuk akses MCP |
-| `cdp-login` | Membuka jendela login Chromium sekali pakai untuk menyimpan cookie lewat CDP |
-| `connect` | Membuat, menulis, atau menghapus konfigurasi client (`claude`, `opencode`, `codex`, `cursor`) |
-| `launch` / `relay` | Menjalankan sesi Claude Code / Antigravity terisolasi atau memasang agen relay berbasis tier |
+| `serve` | Menjalankan Gateway (`:8081`), MCP (`:8767`), dan Admin (`:8768`) dalam satu daemon |
+| `doctor` | Memeriksa kesiapan runtime, SQLite FTS5, dan root skill AGY lokal (`--json`, `--live-probe`) |
+| `status` | Menampilkan kesiapan dan versi daemon (`--json`) |
+| `skills` | Menyinkronkan dan mencari AGY / Open Agent Skills di indeks SQLite FTS5 |
+| `plugins` | Mendeteksi, mengaktifkan, menonaktifkan, dan menyinkronkan plugin eksternal (REA, rust-anything, AGY, Claude) |
+| `models` | Memeriksa atau menyinkronkan model Gemini Web per akun ke `omni.db` |
+| `tunnel` | Memeriksa atau menghentikan tunnel MCP Tailscale atau Cloudflare |
+| `mcp-token` | Membuat token HMAC TTL stateless (`omni1.*`, `full` atau `readonly`, opsional `--ip`) |
+| `cdp-login` | Membuka jendela login Chromium terisolasi via CDP (`--account <id>`) |
+| `connect` | Membuat, menulis, atau menghapus konfigurasi klien (`claude`, `opencode`, `codex`, `cursor`, atau `all`) |
+| `launch` | Menjalankan `claude` atau `agy` di env Gemini Omni terisolasi tanpa mengubah pengaturan global (`--dry-run` tersedia) |
+| `relay` | Memasang file relay subagent sadar-tier untuk `antigravity` atau `claude` |
 
-## Contoh API Gateway (`:8081`)
+## Penggunaan API Gateway (`:8081`)
 
-Mulai `v0.6.1`, `:8081` bersifat **fail-closed secara bawaan**: bila `gateway.api_keys` kosong, client wajib mengirim token dari `secret-token.txt` (atau mengaktifkan `gateway.allow_unauthenticated_localhost = true` secara eksplisit di `config.json`).
+Mulai `v0.6.1`, `:8081` bersifat **fail-closed secara default**: saat `gateway.api_keys` kosong, `gateway.allow_unauthenticated_localhost` tetap `false`, sehingga klien wajib mengirim token dari `secret-token.txt` (atau mengubah `gateway.allow_unauthenticated_localhost = true` secara eksplisit di `config.json`).
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -115,22 +123,22 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)
 ```
 
-Untuk client gaya Gemini, arahkan base URL ke `http://127.0.0.1:8081` lalu panggil `/v1beta/models/{model}:generateContent` dengan header `x-goog-api-key`.
+Untuk klien bergaya Gemini, arahkan base URL ke `http://127.0.0.1:8081` lalu panggil `/v1beta/models/{model}:generateContent` dengan header `x-goog-api-key`.
 
 </details>
 
-## Sinkronisasi Cookie Multi-Akun (`extension/`)
+## Multi-Akun & Sinkronisasi Cookie (`extension/`)
 
 1. Buka `chrome://extensions` (atau `brave://extensions`) lalu aktifkan **Developer mode**.
 2. Klik **Load unpacked** dan pilih folder `extension/`.
-3. Login ke `https://gemini.google.com/app`, buka **Gemini Omni Cookie Sync**, tempel `admin-token.txt`, lalu klik **1-Click Push to Gemini Omni**.
+3. Masuk ke `https://gemini.google.com/app`, buka popup **Gemini Omni Sync**, tempel token dari `admin-token.txt`, lalu klik **Sync to Gemini Omni**.
 
-## Keamanan & Maintenance
+## Keamanan & Pemeliharaan
 
-- **Zero-Trust MCP:** Token TTL HMAC-SHA256 ber-scope (`omni1.*`, `readonly` atau `full`, opsional ikat IP), ekstraksi `X-Forwarded-For` paling kanan pada proxy loopback, CORS Host/Origin ketat, dan `Fail2BanStore`.
-- **Autentikasi Fail-Closed & Rotasi Atomik:** TOTP Admin menolak login (`503`) bila aktif dengan secret kosong/hilang; rotasi darurat menulis ulang token secara atomik dan menyegarkan `SecretScrubber` langsung.
-- **Proteksi Eksekusi:** Direktori sistem OS dan file rahasia diblokir; tool destruktif wajib approval dan membuat snapshot undo; `SecretScrubber` menyensor token di log maupun output tool.
-- **Kebersihan Storage:** SQLite berjalan dalam mode WAL dengan `PRAGMA auto_vacuum = INCREMENTAL`. Jalankan kompaksi dan pemulihan freelist penuh kapan saja:
+- **Kontrol akses MCP:** Token TTL HMAC-SHA256 berskope (`omni1.*`, `readonly` atau `full`, opsional pengikatan IP), pembacaan hop `X-Forwarded-For` valid paling kanan hanya saat peer TCP langsung berupa loopback (`127.0.0.1` atau `::1`), validasi `Origin` CORS ketat, dan `Fail2BanStore`.
+- **Autentikasi fail-closed dan rotasi atomik:** Admin TOTP menolak login dengan HTTP `503` jika diaktifkan saat `admin-totp.txt` tidak ada atau kosong. Rotasi darurat menulis ulang token secara atomik dan menyegarkan `SecretScrubber`.
+- **Kontrol path dan tool:** Direktori OS terlindungi dan file rahasia (`secret-token.txt`, `admin-token.txt`, `admin-totp.txt`) diblokir. Tool destruktif memerlukan persetujuan dan mencatat snapshot undo, sementara `SecretScrubber` menyamarkan token di log dan output tool.
+- **Pemeliharaan SQLite:** `omni.db` berjalan dalam mode WAL dengan `PRAGMA auto_vacuum = INCREMENTAL`. Jalankan pemadatan dan reklamasi penuh freelist sesuai kebutuhan:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" `
@@ -139,4 +147,4 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenan
 
 ## Lisensi
 
-Berlisensi di bawah [Lisensi MIT](LICENSE).
+Berlisensi di bawah [MIT License](LICENSE).

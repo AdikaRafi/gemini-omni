@@ -24,7 +24,7 @@ use tokio_stream::wrappers::BroadcastStream;
 
 use crate::state::AppState;
 
-const MCP_LOGO_PNG: &[u8] = include_bytes!("../../../web/logo.png");
+const MCP_LOGO_PNG: &[u8] = include_bytes!("../../../web/mcp-logo.png");
 const MUTATING_META_TOOLS: &[&str] = &["omni_call_tool", "omni_run_pipeline", "omni_job_start"];
 
 #[derive(Deserialize, Default)]

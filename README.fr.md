@@ -1,13 +1,17 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Gemini Omni : démon Rust pour passerelle Gemini Web2API, serveur MCP PC local et Admin SPA" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.svg">
+    <img src="assets/readme/hero-light.svg" alt="Gemini Omni : démon Rust pour passerelle Gemini Web2API, serveur MCP PC local et Admin SPA" width="100%">
+  </picture>
 </p>
 
 <p align="center">
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/rust-2024-orange?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-brightgreen?style=flat-square" alt="Version 0.6.1">
-  <img src="https://img.shields.io/badge/platform-windows--first-0078D4?style=flat-square" alt="Windows-first">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
+  <img src="https://img.shields.io/badge/version-0.6.1-0F766E?style=flat-square" alt="Version 0.6.1">
+  <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
 <p align="center">
@@ -65,16 +69,21 @@ Par défaut, `.\scripts\start.ps1` utilise la racine du dépôt comme répertoir
 
 ## Services et ports
 
-| Service | Adresse | Rôle |
-| :--- | :--- | :--- |
-| **Passerelle LLM** | `http://127.0.0.1:8081` | Points de terminaison OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`, `/v1/messages/count_tokens`), Google (`/v1beta/models`) et `/v1/agent/run` avec pool multi-comptes, bascule 429/401 et jusqu'à 6 images par requête. |
-| **Serveur MCP PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/mcp`, `/{token}/mcp`), SSE (`/sse`, `/{token}/sse`) et `/health` minimal sans authentification pour les outils PC locaux et les plugins MCP externes. |
-| **Admin SPA et agent** | `http://127.0.0.1:8768` | Tableau de bord localhost uniquement (ressources intégrées via `rust-embed`) pour le routage, les quotas, plugins, compétences, périmètre d'accès, approbations, instantanés d'annulation et chat d'agent local. |
+| Icône | Service | Adresse | Rôle |
+| :---: | :--- | :--- | :--- |
+| <img src="assets/brand/logo.svg" width="28" height="28" alt="Logo général Gemini Omni"> | **Passerelle LLM** | `http://127.0.0.1:8081` | Points de terminaison OpenAI (`/v1/chat/completions`, `/v1/models`, `/v1/responses`), Anthropic (`/v1/messages`, `/v1/messages/count_tokens`), Google (`/v1beta/models`) et `/v1/agent/run` avec pool multi-comptes, bascule 429/401 et jusqu'à 6 images par requête. |
+| <img src="assets/brand/mcp-logo.svg" width="28" height="28" alt="Logo du serveur MCP Gemini Omni"> | **Serveur MCP PC** | `http://127.0.0.1:8767` | Streamable HTTP (`/mcp`, `/{token}/mcp`), SSE (`/sse`, `/{token}/sse`), icône exposée (`/logo.png`) et `/health` minimal sans authentification pour les outils PC locaux et les plugins MCP externes. |
+| <img src="assets/brand/logo.svg" width="28" height="28" alt="Logo Admin SPA Gemini Omni"> | **Admin SPA et agent** | `http://127.0.0.1:8768` | Tableau de bord localhost uniquement (ressources intégrées via `rust-embed`) pour le routage, les quotas, plugins, compétences, périmètre d'accès, approbations, instantanés d'annulation et chat d'agent local. |
+| <img src="assets/brand/extension-logo.svg" width="28" height="28" alt="Logo de l'extension Cookie Sync Gemini Omni"> | **Extension Cookie Sync** | `extension/` (MV3) | Extension Chromium (`v3.0.0`) qui synchronise les cookies Google multi-comptes, les jetons XSRF et les niveaux de modèles Gemini vers `127.0.0.1:8768`. |
 
 ## Architecture
 
 <p align="center">
-  <img src="assets/readme/architecture.svg" alt="Architecture du workspace 7 crates de Gemini Omni" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/architecture-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/architecture-light.svg">
+    <img src="assets/readme/architecture-light.svg" alt="Architecture du workspace 7 crates de Gemini Omni" width="100%">
+  </picture>
 </p>
 
 Le workspace regroupe 7 crates : `omni-core`, `omni-egress`, `omni-gemini`, `omni-proc`, `omni-server`, `omni-skills` et `omni-tools`.
@@ -144,6 +153,24 @@ Pour les clients compatibles Gemini, définissez l'URL de base sur `http://127.0
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" `
   -Headers @{ "x-admin-token" = (Get-Content .\admin-token.txt -Raw).Trim() }
 ```
+
+<details>
+<summary>Ressources de marque et identité visuelle (<code>assets/brand/</code>)</summary>
+
+Toutes les icônes et bannières suivent le système de design du dépôt ([`design.md`](design.md) et [`assets/brand/DESIGN_PHILOSOPHY.md`](assets/brand/DESIGN_PHILOSOPHY.md)) : Obsidian (`#13161D`), Warm Paper (`#F4F5F7`), Terracotta (`#C2410C` / `#EA580C`), Teal (`#0F766E` / `#14B8A6`) et Amber (`#B45309` / `#F59E0B`).
+
+| Ressource | Source et export | Cibles synchronisées |
+| :--- | :--- | :--- |
+| **Logo général** | [`assets/brand/logo.svg`](assets/brand/logo.svg), [`logo.png`](assets/brand/logo.png) | `web/logo.png` (128px), `web/favicon.png` (32px) |
+| **Logo serveur MCP** | [`assets/brand/mcp-logo.svg`](assets/brand/mcp-logo.svg), [`mcp-logo.png`](assets/brand/mcp-logo.png) | `web/mcp-logo.png` (servi par `mcp.rs` sur `/logo.png`) |
+| **Logo extension** | [`assets/brand/extension-logo.svg`](assets/brand/extension-logo.svg), [`extension-logo.png`](assets/brand/extension-logo.png) | `extension/icons/icon{16,32,48,128}.png` |
+| **Bannière du dépôt** | [`assets/brand/banner.png`](assets/brand/banner.png) (1600x480) | Aperçu social GitHub et notes de version |
+
+<p align="center">
+  <img src="assets/brand/banner.png" alt="Bannière éditoriale du dépôt Gemini Omni" width="100%">
+</p>
+
+</details>
 
 ## Licence
 

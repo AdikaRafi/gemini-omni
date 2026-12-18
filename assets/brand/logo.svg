@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Gemini Omni general logo">
+  <title>Gemini Omni General Logo</title>
+  <rect x="44" y="44" width="936" height="936" rx="220" fill="#13161D"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="none" stroke="#2A3040" stroke-width="14"/>
+  <path d="M 578.29 246.14 A 274.00 274.00 0 0 1 775.39 587.52" fill="none" stroke="#F1F3F8" stroke-width="76" stroke-linecap="butt"/>
+  <path d="M 709.10 702.34 A 274.00 274.00 0 0 1 314.90 702.34" fill="none" stroke="#14B8A6" stroke-width="76" stroke-linecap="butt"/>
+  <path d="M 248.61 587.52 A 274.00 274.00 0 0 1 445.71 246.14" fill="none" stroke="#F1F3F8" stroke-width="76" stroke-linecap="butt"/>
+  <rect x="488" y="198" width="48" height="72" rx="12" fill="#EA580C"/>
+  <g transform="rotate(120 512 512)">
+    <rect x="488" y="198" width="48" height="72" rx="12" fill="#EA580C"/>
+  </g>
+  <g transform="rotate(240 512 512)">
+    <rect x="488" y="198" width="48" height="72" rx="12" fill="#EA580C"/>
+  </g>
+  <circle cx="512" cy="512" r="134" fill="#EA580C"/>
+  <circle cx="512" cy="512" r="52" fill="#13161D"/>
+</svg>

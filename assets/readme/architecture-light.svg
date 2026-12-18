@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 364" width="1200" height="364" role="img" aria-label="Gemini Omni 7-Crate Workspace Architecture">
+  <title>Gemini Omni 7-Crate Workspace Architecture (Light Theme)</title>
+
+  <rect x="0" y="0" width="1200" height="364" rx="16" fill="#F4F5F7"/>
+  <rect x="1" y="1" width="1198" height="362" rx="15" fill="none" stroke="#DFE3EB" stroke-width="2"/>
+
+  <text x="40" y="42" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Workspace Architecture (7-Crate DAG)</text>
+  <text x="40" y="68" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">Single binary: gemini-omni.exe  -&gt;  omni-server  -&gt;  4 domain crates  -&gt;  2 foundation crates</text>
+
+  <!-- Tier 1: omni-server -->
+  <rect x="40" y="88" width="1120" height="68" rx="10" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>
+  <text x="64" y="117" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700">omni-server</text>
+  <text x="210" y="117" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600">HTTP Servers, Tunnel Manager &amp; Local Agent Loop</text>
+  <text x="64" y="142" fill="#3B4252" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Gateway (:8081)  |  Local PC MCP (:8767, omni1.*, /logo.png)  |  Admin SPA (:8768, rust-embed)</text>
+
+  <!-- Connectors Tier 1 -> Tier 2 -->
+  <line x1="172" y1="156" x2="172" y2="180" stroke="#64748B" stroke-width="2"/>
+  <line x1="457" y1="156" x2="457" y2="180" stroke="#64748B" stroke-width="2"/>
+  <line x1="742" y1="156" x2="742" y2="180" stroke="#64748B" stroke-width="2"/>
+  <line x1="1027" y1="156" x2="1027" y2="180" stroke="#64748B" stroke-width="2"/>
+
+  <!-- Tier 2: 4 Domain Crates -->
+  <rect x="40" y="180" width="265" height="66" rx="10" fill="#FFFFFF" stroke="#DFE3EB" stroke-width="1.5"/>
+  <text x="60" y="208" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-gemini</text>
+  <text x="60" y="231" fill="#4B5262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">Web2API stream &amp; Scotty upload</text>
+
+  <rect x="325" y="180" width="265" height="66" rx="10" fill="#FFFFFF" stroke="#DFE3EB" stroke-width="1.5"/>
+  <text x="345" y="208" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-tools</text>
+  <text x="345" y="231" fill="#4B5262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">68 PC tools, UIA, MCP Hub</text>
+
+  <rect x="610" y="180" width="265" height="66" rx="10" fill="#FFFFFF" stroke="#DFE3EB" stroke-width="1.5"/>
+  <text x="630" y="208" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-proc</text>
+  <text x="630" y="231" fill="#4B5262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">Win32 Job Objects &amp; log pruning</text>
+
+  <rect x="895" y="180" width="265" height="66" rx="10" fill="#FFFFFF" stroke="#DFE3EB" stroke-width="1.5"/>
+  <text x="915" y="208" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-skills</text>
+  <text x="915" y="231" fill="#4B5262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">SQLite FTS5 + trigram SKILL.md</text>
+
+  <!-- Connectors Tier 2 -> Tier 3 -->
+  <line x1="315" y1="246" x2="315" y2="270" stroke="#64748B" stroke-width="2"/>
+  <line x1="885" y1="246" x2="885" y2="270" stroke="#64748B" stroke-width="2"/>
+
+  <!-- Tier 3: 2 Foundation Crates (2-line layout for generous breathing room) -->
+  <rect x="40" y="270" width="550" height="66" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="62" y="298" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-core</text>
+  <text x="62" y="321" fill="#3B4252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">OmniDb (WAL + auto_vacuum), Config, TOTP, Fail2Ban, HMAC, SecretScrubber</text>
+
+  <rect x="610" y="270" width="550" height="66" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="632" y="298" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">omni-egress</text>
+  <text x="632" y="321" fill="#3B4252" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">DNS-pinned HTTP/CONNECT proxy, 300s timeout, SSRF guard</text>
+</svg>

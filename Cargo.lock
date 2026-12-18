@@ -2210,6 +2210,7 @@ dependencies = [
  "clap",
  "futures-util",
  "hmac",
+ "image",
  "mime_guess",
  "omni-core",
  "omni-egress",

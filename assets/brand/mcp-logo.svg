@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Gemini Omni MCP server logo">
+  <title>Gemini Omni MCP Server Logo</title>
+  <rect x="44" y="44" width="936" height="936" rx="220" fill="#13161D"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="none" stroke="#2A3040" stroke-width="14"/>
+  <rect x="256" y="476" width="512" height="72" rx="16" fill="#2A3040"/>
+  <rect x="272" y="488" width="184" height="48" rx="12" fill="#F1F3F8"/>
+  <rect x="568" y="488" width="184" height="48" rx="12" fill="#14B8A6"/>
+  <path d="M 384 252 H 264 A 40 40 0 0 0 224 292 V 732 A 40 40 0 0 0 264 772 H 384"
+        fill="none" stroke="#F1F3F8" stroke-width="78" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M 640 252 H 760 A 40 40 0 0 1 800 292 V 732 A 40 40 0 0 1 760 772 H 640"
+        fill="none" stroke="#14B8A6" stroke-width="78" stroke-linecap="butt" stroke-linejoin="round"/>
+  <rect x="448" y="348" width="128" height="328" rx="64" fill="#EA580C"/>
+  <circle cx="512" cy="512" r="36" fill="#13161D"/>
+</svg>

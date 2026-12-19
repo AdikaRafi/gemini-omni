@@ -56,44 +56,45 @@ case "$OS" in
 esac
 
 ASSET_NAME="${ASSET_BASE}.tar.gz"
+
+# Use direct github.com release download URLs (avoids api.github.com 60 req/hr unauthenticated rate limit)
 if [ "$VERSION" = "latest" ]; then
-  API_URL="https://api.github.com/repos/${REPO}/releases/latest"
+  BASE_URL="https://github.com/${REPO}/releases/latest/download"
+  TAG_NAME="latest"
+  EFFECTIVE_URL="$(curl -sSL -o /dev/null -w '%{url_effective}' -H 'User-Agent: gemini-omni-installer' "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
+  case "$EFFECTIVE_URL" in
+    */releases/tag/*)
+      TAG_NAME="${EFFECTIVE_URL##*/releases/tag/}"
+      TAG_NAME="${TAG_NAME%%\?*}"
+      ;;
+  esac
 else
-  API_URL="https://api.github.com/repos/${REPO}/releases/tags/${VERSION}"
+  BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"
+  TAG_NAME="$VERSION"
 fi
 
-echo "Checking GitHub Releases for ${REPO} (${VERSION})..."
+DOWNLOAD_URL="${BASE_URL}/${ASSET_NAME}"
+SUMS_URL="${BASE_URL}/SHA256SUMS.txt"
+
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
-HTTP_CODE="$(curl -sSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/release.json" -w "%{http_code}" "$API_URL")"
+echo "Downloading ${ASSET_NAME} (${TAG_NAME})..."
+HTTP_CODE="$(curl -sSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/$ASSET_NAME" -w "%{http_code}" "$DOWNLOAD_URL")"
 if [ "$HTTP_CODE" = "404" ]; then
   echo ""
-  echo "No prebuilt GitHub Release is published yet for '${VERSION}'." >&2
+  echo "Prebuilt release asset '${ASSET_NAME}' was not found for '${VERSION}'." >&2
   echo "Fall back to building from source using README.md:" >&2
   echo "  https://github.com/${REPO}#step-by-step-manual-installation" >&2
   exit 1
 fi
 if [ "$HTTP_CODE" != "200" ]; then
-  echo "Failed to fetch release metadata (HTTP $HTTP_CODE)." >&2
+  echo "Failed to download ${ASSET_NAME} (HTTP $HTTP_CODE)." >&2
   exit 1
 fi
 
-TAG_NAME="$(grep -m1 '"tag_name"' "$TMP_DIR/release.json" | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')"
-DOWNLOAD_URL="$(grep -oE "\"browser_download_url\"[[:space:]]*:[[:space:]]*\"[^\"]*/${ASSET_NAME}\"" "$TMP_DIR/release.json" | head -n1 | sed -E 's/.*"([^"]+)"$/\1/')"
-SUMS_URL="$(grep -oE '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*/SHA256SUMS\.txt"' "$TMP_DIR/release.json" | head -n1 | sed -E 's/.*"([^"]+)"$/\1/')"
-
-if [ -z "$DOWNLOAD_URL" ]; then
-  echo "Release ${TAG_NAME:-unknown} does not include '${ASSET_NAME}'." >&2
-  echo "Fall back to building from source: https://github.com/${REPO}#step-by-step-manual-installation" >&2
-  exit 1
-fi
-
-echo "Downloading ${ASSET_NAME} (${TAG_NAME:-unknown})..."
-curl -fsSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/$ASSET_NAME" "$DOWNLOAD_URL"
-
-if [ -n "$SUMS_URL" ]; then
-  curl -fsSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/SHA256SUMS.txt" "$SUMS_URL"
+SUM_HTTP_CODE="$(curl -sSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/SHA256SUMS.txt" -w "%{http_code}" "$SUMS_URL")"
+if [ "$SUM_HTTP_CODE" = "200" ]; then
   EXPECTED_HASH="$(grep -E "[[:space:]]+\*?${ASSET_NAME}$" "$TMP_DIR/SHA256SUMS.txt" | head -n1 | awk '{print tolower($1)}')"
   if [ -z "$EXPECTED_HASH" ]; then
     echo "Error: checksum entry for '${ASSET_NAME}' not found in SHA256SUMS.txt." >&2
@@ -112,8 +113,11 @@ if [ -n "$SUMS_URL" ]; then
     exit 1
   fi
   echo "SHA256 verified."
-else
+elif [ "$SUM_HTTP_CODE" = "404" ]; then
   echo "Warning: SHA256SUMS.txt not found in release; skipping checksum verification."
+else
+  echo "Failed to download SHA256SUMS.txt (HTTP $SUM_HTTP_CODE)." >&2
+  exit 1
 fi
 
 # Stop previously running instance if omni.pid exists
@@ -144,7 +148,7 @@ if mkdir -p "$HOME/.local/bin" 2>/dev/null; then
 fi
 
 echo ""
-echo "Installed Gemini Omni ${TAG_NAME:-} to: $INSTALL_DIR"
+echo "Installed Gemini Omni (${TAG_NAME}) to: $INSTALL_DIR"
 echo "Extension folder (load unpacked in Chrome/Brave/Edge): $INSTALL_DIR/extension"
 
 if [ "$NO_START" != "1" ]; then

@@ -1,5 +1,12 @@
 param(
-    [string]$InstallDir = $(if ($env:GEMINI_OMNI_INSTALL_DIR) { $env:GEMINI_OMNI_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "GeminiOmni" }),
+    [string]$InstallDir = $(
+        if ($env:GEMINI_OMNI_INSTALL_DIR) {
+            $env:GEMINI_OMNI_INSTALL_DIR
+        } else {
+            $localApp = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath("LocalApplicationData") }
+            Join-Path $localApp "GeminiOmni"
+        }
+    ),
     [string]$Version = $(if ($env:GEMINI_OMNI_VERSION) { $env:GEMINI_OMNI_VERSION } else { "latest" }),
     [switch]$NoStart = ($env:GEMINI_OMNI_NO_START -eq "1")
 )
@@ -9,7 +16,16 @@ $Repo = "AdikaRafi/gemini-omni"
 $AssetName = "gemini-omni-windows-x86_64.zip"
 
 $arch = $env:PROCESSOR_ARCHITECTURE
-if ($arch -ne "AMD64" -and $env:PROCESSOR_ARCHITEW6432 -ne "AMD64") {
+if (-not $arch) { $arch = $env:PROCESSOR_ARCHITEW6432 }
+if (-not $arch) {
+    try {
+        $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+    } catch { }
+}
+if (-not $arch -and [Environment]::Is64BitOperatingSystem) {
+    $arch = "AMD64"
+}
+if ($arch -notin @("AMD64", "X64")) {
     Write-Host "Unsupported CPU architecture '$arch' for prebuilt Windows binary." -ForegroundColor Yellow
     Write-Host "Please build from source using README.md: https://github.com/$Repo#step-by-step-manual-installation"
     exit 1
@@ -20,50 +36,73 @@ try {
 } catch { }
 
 $Headers = @{ "User-Agent" = "gemini-omni-installer" }
-$ApiUrl = if ($Version -eq "latest") {
-    "https://api.github.com/repos/$Repo/releases/latest"
+
+# Use direct github.com release download URLs (avoids api.github.com 60 req/hr unauthenticated rate limit)
+if ($Version -eq "latest") {
+    $BaseUrl = "https://github.com/$Repo/releases/latest/download"
+    $DisplayVersion = "latest"
+    try {
+        $req = [System.Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
+        $req.Method = "HEAD"
+        $req.AllowAutoRedirect = $false
+        $req.UserAgent = "gemini-omni-installer"
+        $req.Timeout = 10000
+        $resp = $req.GetResponse()
+        $loc = $resp.Headers["Location"]
+        $resp.Close()
+        if ($loc -and $loc -match '/releases/tag/([^/?#]+)') {
+            $DisplayVersion = $Matches[1]
+        }
+    } catch { }
 } else {
-    "https://api.github.com/repos/$Repo/releases/tags/$Version"
+    $BaseUrl = "https://github.com/$Repo/releases/download/$Version"
+    $DisplayVersion = $Version
 }
 
-Write-Host "Checking GitHub Releases for $Repo ($Version)..." -ForegroundColor Cyan
-try {
-    $release = Invoke-RestMethod -Uri $ApiUrl -Headers $Headers -TimeoutSec 20
-} catch {
-    $statusCode = $null
-    if ($_.Exception.Response) {
-        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
-    }
-    if ($statusCode -eq 404) {
-        Write-Host ""
-        Write-Host "No prebuilt GitHub Release is published yet for '$Version'." -ForegroundColor Yellow
-        Write-Host "Fall back to building from source using README.md:"
-        Write-Host "  https://github.com/$Repo#step-by-step-manual-installation"
-        exit 1
-    }
-    throw
-}
-
-$zipAsset = $release.assets | Where-Object { $_.name -eq $AssetName } | Select-Object -First 1
-$sumAsset = $release.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
-
-if (-not $zipAsset) {
-    Write-Host "Release $($release.tag_name) does not include '$AssetName'." -ForegroundColor Yellow
-    Write-Host "Fall back to building from source: https://github.com/$Repo#step-by-step-manual-installation"
-    exit 1
-}
+$AssetUrl = "$BaseUrl/$AssetName"
+$SumsUrl = "$BaseUrl/SHA256SUMS.txt"
 
 $TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("gemini-omni-install-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
     $ZipPath = Join-Path $TempDir $AssetName
-    Write-Host "Downloading $AssetName ($($release.tag_name))..." -ForegroundColor Cyan
-    Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile $ZipPath -Headers $Headers -UseBasicParsing
+    Write-Host "Downloading $AssetName ($DisplayVersion)..." -ForegroundColor Cyan
+    try {
+        Invoke-WebRequest -Uri $AssetUrl -OutFile $ZipPath -Headers $Headers -UseBasicParsing
+    } catch {
+        $statusCode = $null
+        if ($_.Exception.Response) {
+            try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
+        }
+        if ($statusCode -eq 404) {
+            Write-Host ""
+            Write-Host "Prebuilt release asset '$AssetName' was not found for '$Version'." -ForegroundColor Yellow
+            Write-Host "Fall back to building from source using README.md:"
+            Write-Host "  https://github.com/$Repo#step-by-step-manual-installation"
+            exit 1
+        }
+        throw
+    }
 
-    if ($sumAsset) {
-        $SumPath = Join-Path $TempDir "SHA256SUMS.txt"
-        Invoke-WebRequest -Uri $sumAsset.browser_download_url -OutFile $SumPath -Headers $Headers -UseBasicParsing
+    $SumPath = Join-Path $TempDir "SHA256SUMS.txt"
+    $HasSums = $false
+    try {
+        Invoke-WebRequest -Uri $SumsUrl -OutFile $SumPath -Headers $Headers -UseBasicParsing
+        $HasSums = $true
+    } catch {
+        $statusCode = $null
+        if ($_.Exception.Response) {
+            try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { }
+        }
+        if ($statusCode -eq 404) {
+            Write-Host "Warning: SHA256SUMS.txt not found in release; skipping checksum check." -ForegroundColor Yellow
+        } else {
+            throw
+        }
+    }
+
+    if ($HasSums) {
         $expectedLine = Get-Content $SumPath | Where-Object { $_ -match "\s+\*?$([regex]::Escape($AssetName))$" } | Select-Object -First 1
         if (-not $expectedLine) {
             throw "Checksum entry for '$AssetName' not found in SHA256SUMS.txt."
@@ -74,8 +113,6 @@ try {
             throw "SHA256 mismatch for $AssetName! Expected $expectedHash, got $actualHash."
         }
         Write-Host "SHA256 verified." -ForegroundColor Green
-    } else {
-        Write-Host "Warning: SHA256SUMS.txt not found in release; skipping checksum check." -ForegroundColor Yellow
     }
 
     $ExistingStart = Join-Path $InstallDir "scripts\start.ps1"
@@ -89,13 +126,13 @@ try {
     Write-Host "Extracting to $InstallDir (existing omni.db/config.json/tokens are preserved)..." -ForegroundColor Cyan
     Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
 
-    # Clear Mark-of-the-Web on downloaded executable if present
+    # Clear Mark-of-the-Web on downloaded files if present
     Get-ChildItem -Path $InstallDir -Recurse -File | ForEach-Object {
         Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue
     }
 
     Write-Host ""
-    Write-Host "Installed Gemini Omni $($release.tag_name) to: $InstallDir" -ForegroundColor Green
+    Write-Host "Installed Gemini Omni ($DisplayVersion) to: $InstallDir" -ForegroundColor Green
     Write-Host "Extension folder (load unpacked in Chrome/Brave/Edge): $InstallDir\extension"
     Write-Host "Note: Because prebuilt binaries are unsigned, Windows SmartScreen may show a prompt on first launch."
 

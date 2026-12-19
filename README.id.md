@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-0F766E?style=flat-square" alt="Version 0.6.1">
+  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -91,9 +91,9 @@ Tolong pasangkan dan siapkan Gemini Omni (https://github.com/AdikaRafi/gemini-om
 Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
 1. Deteksi sistem operasi saya (Windows, macOS, Linux Desktop, atau VPS Linux tanpa GUI) dan arsitektur CPU.
 2. **Prioritaskan binary prebuilt terlebih dahulu (tanpa Rust atau C++ Build Tools, ~10 MB):**
-   - Cek https://api.github.com/repos/AdikaRafi/gemini-omni/releases/latest apakah ada release yang cocok dengan OS/arsitektur saya (verifikasi SHA256 memakai `SHA256SUMS.txt`).
-   - Windows (x86_64): jalankan `scripts/install.ps1` (mis. `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex`).
-   - macOS (arm64/x86_64) atau Linux (x86_64): jalankan `scripts/install.sh` (set `GEMINI_OMNI_HEADLESS=1` untuk VPS Linux tanpa GUI). Di macOS, hapus atribut karantina Gatekeeper (`xattr -d com.apple.quarantine`) bila diperlukan.
+   - Gunakan URL unduh langsung di https://github.com/AdikaRafi/gemini-omni/releases/latest (menghindari *rate limit* `api.github.com`) dan verifikasi SHA256 memakai `SHA256SUMS.txt`.
+   - Windows (x86_64): jalankan `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` (default terpasang di `%LOCALAPPDATA%\GeminiOmni`).
+   - macOS (arm64/x86_64) atau Linux (x86_64): jalankan `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` (untuk VPS Linux headless, pipe ke `| GEMINI_OMNI_HEADLESS=1 sh`; default di `~/.local/share/gemini-omni`). Di macOS, hapus atribut karantina Gatekeeper (`xattr -d com.apple.quarantine`) bila diperlukan.
    - Jika binary prebuilt berhasil dipasang, lewati Langkah 3.
 3. **Fallback — build dari source HANYA jika belum ada release prebuilt yang cocok (mis. HTTP 404) atau jika saya memang minta compile dari source:**
    - Cek/pasang Git, Rust/Cargo stable terbaru (`tray-icon 0.28` butuh Rust 1.92+ untuk build desktop default; minimum edition2024 adalah 1.85+), dan compiler C/C++:
@@ -105,9 +105,9 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
 4. Jalankan daemon Gemini Omni jika belum aktif:
    - Windows: `.\scripts\start.ps1` (gunakan `-ExecutionPolicy Bypass` bila skrip diblokir; skrip ini otomatis mendeteksi `gemini-omni.exe` prebuilt maupun `target\release\gemini-omni.exe`).
    - macOS / Linux: jalankan `<binary> serve --data-dir <install_dir>` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka).
-5. Tunggu hingga port 8081, 8767, dan 8768 merespons, lalu jalankan `<binary> status --json` dan `<binary> doctor --json`.
-6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (load unpacked folder `extension/` di Chrome/Brave/Edge, atau jalankan `<binary> cdp-login --account main --label "Primary"`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
-7. Setelah akun terhubung, jalankan `<binary> models sync` lalu tanyakan opsi lanjutan yang saya inginkan:
+5. `cd` ke folder instalasi (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni`, atau folder repo hasil clone), tunggu hingga port 8081, 8767, dan 8768 merespons, lalu jalankan `<binary> status --json` dan `<binary> doctor --json` dari folder tersebut (agar `doctor` memeriksa `omni.db` yang aktif).
+6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (load unpacked `<install_dir>/extension/` di Chrome/Brave/Edge, atau jalankan `<binary> cdp-login --account main --label "Primary"` di dalam `<install_dir>`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
+7. Setelah akun terhubung, jalankan `<binary> models sync` di dalam `<install_dir>` (atau sertakan `--data-dir <install_dir>`) lalu tanyakan opsi lanjutan yang saya inginkan:
    - Hubungkan klien AI (`connect claude|cursor|opencode|codex|all --write`).
    - Atur mode eksposur MCP (`compact` / `curated` / `full`) atau tambahkan server MCP eksternal / plugin (`mcp_servers.json` atau `plugins enable`).
    - Siapkan tunnel HTTPS jarak jauh lewat Tailscale (`private` Serve atau `public` Funnel — ingatkan soal MagicDNS, HTTPS Certificates, dan token TTL `omni1.*` untuk Funnel publik) atau Cloudflare Quick Tunnel.
@@ -126,7 +126,7 @@ irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
 # VPS Linux headless (terdeteksi otomatis tanpa DISPLAY/WAYLAND_DISPLAY, atau paksa langsung):
-GEMINI_OMNI_HEADLESS=1 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | GEMINI_OMNI_HEADLESS=1 sh
 ```
 
 Kedua installer memverifikasi `SHA256SUMS.txt`, mempertahankan `omni.db`, `config.json`, dan file token lama saat upgrade, mengekstrak folder `extension/` (total ~10 MB), lalu langsung menjalankan daemon (`http://127.0.0.1:8768/`). Bisa dikustom lewat `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`, atau `GEMINI_OMNI_NO_START=1`. Binary yang belum di-*sign* mungkin memicu peringatan awal Windows SmartScreen (karantina macOS dibersihkan oleh `install.sh`).

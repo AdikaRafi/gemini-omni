@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-0F766E?style=flat-square" alt="Version 0.6.1">
+  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -91,9 +91,9 @@ Please install and set up Gemini Omni (https://github.com/AdikaRafi/gemini-omni)
 Follow these steps carefully and explain what you are doing in plain language:
 1. Detect my operating system (Windows, macOS, Linux Desktop, or headless Linux VPS) and CPU architecture.
 2. **Prefer the prebuilt release first (no Rust or C++ Build Tools needed, ~10 MB):**
-   - Check https://api.github.com/repos/AdikaRafi/gemini-omni/releases/latest for a published release matching my OS/architecture (and verify SHA256 using `SHA256SUMS.txt`).
-   - Windows (x86_64): download and run `scripts/install.ps1` from the repo (e.g., `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex`).
-   - macOS (arm64/x86_64) or Linux (x86_64): download and run `scripts/install.sh` (set `GEMINI_OMNI_HEADLESS=1` on a headless Linux VPS). On macOS, clear Gatekeeper quarantine (`xattr -d com.apple.quarantine`) on the binary if needed.
+   - Use the direct release download URLs at https://github.com/AdikaRafi/gemini-omni/releases/latest (avoids `api.github.com` rate limits) and verify SHA256 using `SHA256SUMS.txt`.
+   - Windows (x86_64): run `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` (installs to `%LOCALAPPDATA%\GeminiOmni` by default).
+   - macOS (arm64/x86_64) or Linux (x86_64): run `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` (on a headless Linux VPS, pipe into `| GEMINI_OMNI_HEADLESS=1 sh`; installs to `~/.local/share/gemini-omni` by default). On macOS, clear Gatekeeper quarantine (`xattr -d com.apple.quarantine`) on the binary if needed.
    - If a matching prebuilt binary installs cleanly, skip Step 3 entirely.
 3. **Fallback — build from source ONLY if no matching prebuilt release exists yet (e.g. HTTP 404) or if I ask to build from source:**
    - Check/install Git, latest stable Rust/Cargo (`tray-icon 0.28` requires Rust 1.92+ for default desktop builds; edition2024 requires 1.85+ minimum), and required C/C++ build tools:
@@ -105,9 +105,9 @@ Follow these steps carefully and explain what you are doing in plain language:
 4. Start the Gemini Omni daemon if it is not already running:
    - Windows: `.\scripts\start.ps1` (use `-ExecutionPolicy Bypass` if scripts are blocked; it auto-detects both prebuilt `gemini-omni.exe` and `target\release\gemini-omni.exe`).
    - macOS / Linux: run `<binary> serve --data-dir <install_dir>` in the background (or tell me the exact command to keep running).
-5. Wait until ports 8081, 8767, and 8768 respond, then run `<binary> status --json` and `<binary> doctor --json`.
-6. Pause and guide me clearly on how to link my Google Gemini account (either load the `extension/` folder unpacked in Chrome/Brave/Edge, or run `<binary> cdp-login --account main --label "Primary"`). Do NOT read, print, or upload the contents of `admin-token.txt` or `secret-token.txt` anywhere outside my machine.
-7. Once I confirm my account is linked, run `<binary> models sync` and ask which optional steps I want next:
+5. `cd` into the installation directory (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni`, or the cloned repo), wait until ports 8081, 8767, and 8768 respond, then run `<binary> status --json` and `<binary> doctor --json` from that folder (so `doctor` inspects the live `omni.db`).
+6. Pause and guide me clearly on how to link my Google Gemini account (either load `<install_dir>/extension/` unpacked in Chrome/Brave/Edge, or run `<binary> cdp-login --account main --label "Primary"` inside `<install_dir>`). Do NOT read, print, or upload the contents of `admin-token.txt` or `secret-token.txt` anywhere outside my machine.
+7. Once I confirm my account is linked, run `<binary> models sync` inside `<install_dir>` (or pass `--data-dir <install_dir>`) and ask which optional steps I want next:
    - Connect AI coding clients (`connect claude|cursor|opencode|codex|all --write`).
    - Configure MCP exposure mode (`compact` / `curated` / `full`) or add external MCP servers / plugins (`mcp_servers.json` or `plugins enable`).
    - Set up a remote HTTPS tunnel via Tailscale (`private` Serve or `public` Funnel — remind me about MagicDNS, HTTPS Certificates, and `omni1.*` TTL tokens for public Funnel) or Cloudflare Quick Tunnel.
@@ -126,7 +126,7 @@ irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
 # Headless Linux VPS (auto-selected when no DISPLAY/WAYLAND_DISPLAY is set, or force explicitly):
-GEMINI_OMNI_HEADLESS=1 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | GEMINI_OMNI_HEADLESS=1 sh
 ```
 
 Both installers verify `SHA256SUMS.txt`, preserve any existing `omni.db`, `config.json`, and token files on upgrade, extract the `extension/` folder (~10 MB total), and start the daemon (`http://127.0.0.1:8768/`). Set `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`, or `GEMINI_OMNI_NO_START=1` to customize. Unsigned binaries may trigger a first-launch prompt on Windows SmartScreen (macOS quarantine is cleared by `install.sh`).

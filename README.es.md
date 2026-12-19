@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.1-0F766E?style=flat-square" alt="Version 0.6.1">
+  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -89,18 +89,18 @@ Por favor instala y configura Gemini Omni (https://github.com/AdikaRafi/gemini-o
 Sigue estos pasos con cuidado y explícame lo que haces en lenguaje sencillo:
 1. Detecta mi sistema operativo (Windows, macOS, Linux Escritorio o VPS Linux sin interfaz) y la arquitectura de CPU.
 2. **Usa primero la release precompilada (sin Rust ni C++, ~10 MB):**
-   - Comprueba https://api.github.com/repos/AdikaRafi/gemini-omni/releases/latest (verifica SHA256 con `SHA256SUMS.txt`).
-   - Windows (x86_64): `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex`.
-   - macOS / Linux (x86_64): `scripts/install.sh` (`GEMINI_OMNI_HEADLESS=1` en VPS headless; en macOS `xattr -d com.apple.quarantine` si hace falta).
+   - Usa las URLs directas en https://github.com/AdikaRafi/gemini-omni/releases/latest (evita los límites de `api.github.com`; verifica SHA256 con `SHA256SUMS.txt`).
+   - Windows (x86_64): `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` (ruta por defecto `%LOCALAPPDATA%\GeminiOmni`).
+   - macOS / Linux (x86_64): `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` (VPS headless: `| GEMINI_OMNI_HEADLESS=1 sh`; por defecto `~/.local/share/gemini-omni`; en macOS `xattr -d com.apple.quarantine` si hace falta).
    - Si se instala bien, salta el paso 3.
 3. **Alternativa — compilar SOLO si aún no hay release compatible (ej. HTTP 404) o si te lo pido:**
    - Revisa/instala Git, Rust/Cargo stable reciente (`tray-icon 0.28` requiere Rust 1.92+ para escritorio; edition2024 mín. 1.85+) y compilador C/C++ (pregunta antes de admin/sudo).
    - Paquetes Linux: `pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev`.
    - Clona el repo y ejecuta `cargo build --release` (VPS headless: `--no-default-features`).
 4. Inicia el daemon (Windows: `.\scripts\start.ps1`, detecta el binario precompilado y `target\release`; macOS/Linux: `<binary> serve --data-dir <dir>` en segundo plano).
-5. Espera a que respondan los puertos 8081, 8767 y 8768 y ejecuta `<binary> status --json` y `<binary> doctor --json`.
-6. Haz una pausa y guíame para vincular mi cuenta de Google Gemini (`extension/` o `cdp-login --account main --label "Primary"`). NO leas, imprimas ni envíes `admin-token.txt` ni `secret-token.txt` fuera de mi equipo.
-7. Cuando confirme, ejecuta `models sync` y pregúntame si quiero conectar clientes IA (`connect <client> --write`), ajustar el modo MCP / servidores externos (`mcp_servers.json`) o configurar un túnel Tailscale / Cloudflare.
+5. Haz `cd` al directorio de instalación (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni` o el repo clonado), espera a que respondan los puertos 8081, 8767 y 8768 y ejecuta allí `<binary> status --json` y `<binary> doctor --json`.
+6. Haz una pausa y guíame para vincular mi cuenta de Google Gemini (`<install_dir>/extension/` o `cdp-login --account main --label "Primary"` en `<install_dir>`). NO leas, imprimas ni envíes `admin-token.txt` ni `secret-token.txt` fuera de mi equipo.
+7. Cuando confirme, ejecuta `models sync` en `<install_dir>` (o con `--data-dir <install_dir>`) y pregúntame si quiero conectar clientes IA (`connect <client> --write`), ajustar el modo MCP / servidores externos (`mcp_servers.json`) o configurar un túnel Tailscale / Cloudflare.
 ```
 
 **Instalación rápida (precompilado, sin Rust):** Windows: `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` · macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` *(requiere un GitHub Release `v*` publicado por `.github/workflows/release.yml`)*.

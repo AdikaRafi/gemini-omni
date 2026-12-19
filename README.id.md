@@ -33,11 +33,11 @@
 - [Pratinjau Dashboard](#pratinjau-dashboard)
 - [Kemampuan Utama](#kemampuan-utama)
 - [Matriks Kompatibilitas OS](#matriks-kompatibilitas-os)
-- [Panduan Pemasangan (Dari 0 hingga Advanced)](#panduan-pemasangan-dari-0-hingga-advanced)
-  - [Level 1: Pemula (Dari 0 Banget)](#level-1-pemula-dari-0-banget)
-  - [Level 2: Intermediate (Klien AI, Multi-Akun, Tunnel, Autostart)](#level-2-intermediate-klien-ai-multi-akun-tunnel-autostart)
-  - [Level 3: Advanced (Feature Flags, Zero-Trust MCP, Env Vars, Operasional)](#level-3-advanced-feature-flags-zero-trust-mcp-env-vars-operasional)
-  - [Troubleshooting Pemasangan](#troubleshooting-pemasangan)
+- [Panduan Pemasangan (Dari 0)](#panduan-pemasangan-dari-0)
+  - [Cara Tercepat: Minta AI Agent Memasangkan](#cara-tercepat-minta-ai-agent-memasangkan)
+  - [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah)
+  - [Pengaturan Tambahan (Opsional)](#pengaturan-tambahan-opsional)
+  - [Troubleshooting](#troubleshooting)
 - [Layanan dan Port](#layanan-dan-port)
 - [Arsitektur](#arsitektur)
 - [Perintah CLI](#perintah-cli)
@@ -75,63 +75,94 @@ Sebelum memasang, cek dukungan fitur pada sistem operasi yang kamu pakai berdasa
 
 ---
 
-## Panduan Pemasangan (Dari 0 hingga Advanced)
+## Panduan Pemasangan (Dari 0)
 
-Pilih jalur yang paling sesuai dengan kondisimu saat ini:
+Kamu **tidak perlu** pengalaman Rust atau server untuk memasang Gemini Omni. Ikuti saja langkahnya urut dari atas ke bawah. Di komputer yang benar-benar baru, prosesnya sekitar **10 sampai 15 menit** (sebagian besar hanya menunggu unduhan dan kompilasi pertama).
 
-| Jalur | Untuk Siapa | Hasil Akhir |
-| :--- | :--- | :--- |
-| **[Level 1: Pemula](#level-1-pemula-dari-0-banget)** | Baru pertama kali compile Rust atau menjalankan server lokal | Toolchain terpasang, binary berhasil di-build, daemon aktif, 1 akun Google Gemini terhubung, Dashboard Admin bisa dibuka |
-| **[Level 2: Intermediate](#level-2-intermediate-klien-ai-multi-akun-tunnel-autostart)** | Pengguna harian Claude Code, Cursor, OpenCode, Codex, atau akses jarak jauh | Klien AI otomatis terkonfigurasi, pool multi-akun failover, tunnel Tailscale/Cloudflare, autostart saat login OS |
-| **[Level 3: Advanced](#level-3-advanced-feature-flags-zero-trust-mcp-env-vars-operasional)** | Power user, admin server/VPS, setup keamanan ketat | Custom build feature flags, token Zero-Trust HMAC TTL + kunci IP (`omni1.*`), env vars, upgrade bertahap, vacuum SQLite |
+### Cara Tercepat: Minta AI Agent Memasangkan
 
-### Level 1: Pemula (Dari 0 Banget)
+Kalau kamu sudah memakai AI coding agent (seperti **Claude Code**, **Cursor**, **Antigravity**, **OpenCode**, atau **Codex**), cukup salin dan tempel prompt di bawah ini ke chat agent kamu. Agent akan mengecek OS, memasang alat yang kurang, membangun Gemini Omni, lalu berhenti saat waktunya kamu login ke Google.
 
-Semua langkah di bawah mengasumsikan komputer masih benar-benar kosong tanpa Git maupun Rust.
+```text
+Tolong pasangkan dan siapkan Gemini Omni (https://github.com/AdikaRafi/gemini-omni.git) di komputer saya dari nol.
 
-#### Langkah 0: Pasang Prasyarat (Pilih OS Kamu)
+Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
+1. Deteksi sistem operasi saya (Windows, macOS, Linux Desktop, atau VPS Linux tanpa GUI) dan arsitektur CPU.
+2. Cek apakah Git, Rust/Cargo (versi 1.85.0 atau lebih baru), dan compiler C/C++ sudah terpasang:
+   - Windows: Microsoft Visual Studio C++ Build Tools (workload "Desktop development with C++").
+   - macOS: Xcode Command Line Tools (`xcode-select --install`).
+   - Linux Desktop: git, build-essential/gcc, pkg-config, GTK3, libayatana-appindicator3, libxdo-dev.
+   - Linux Headless/VPS: git dan build-essential/gcc (lewati library GUI desktop).
+   Pasang atau perbarui yang belum ada. Minta izin saya dulu sebelum menjalankan perintah yang butuh akses admin/sudo.
+3. Clone https://github.com/AdikaRafi/gemini-omni.git ke folder workspace yang rapi (sebutkan lokasi foldernya), lalu build versi release:
+   - OS Desktop: `cargo build --release`
+   - VPS Linux Headless: `cargo build --release --no-default-features`
+   Jika muncul error edition2024 atau linker, perbaiki prasyaratnya lalu coba ulang.
+4. Jalankan daemon Gemini Omni pertama kali:
+   - Windows: `.\scripts\start.ps1` (gunakan `-ExecutionPolicy Bypass` jika skrip diblokir)
+   - macOS / Linux: `./target/release/gemini-omni serve` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka)
+5. Tunggu hingga port 8081, 8767, dan 8768 aktif, lalu jalankan:
+   - `status --json`
+   - `doctor --json`
+6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (lewat ekstensi di folder `extension/` atau perintah `cdp-login --account main --label "Primary"`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
+7. Setelah akun terhubung, jalankan `models sync` dan tanyakan klien AI mana (Claude Code, Cursor, OpenCode, atau Codex) yang ingin dihubungkan memakai `connect <client> --write`.
+```
 
-Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Rust versi 1.85 atau lebih baru** (`rustc --version`).
+---
+
+### Pemasangan Manual Langkah demi Langkah
+
+Jika ingin memasang sendiri, ikuti Langkah 1 sampai 6 berikut ini.
+
+**Apa itu terminal?**
+- **Windows:** Tekan tombol `Win`, ketik `PowerShell`, lalu klik **Windows PowerShell** (atau **Terminal**).
+- **macOS:** Tekan `Cmd + Space`, ketik `Terminal`, lalu tekan `Enter`.
+- **Linux:** Buka **Terminal** dari menu aplikasi (atau tekan `Ctrl + Alt + T`).
+
+#### Langkah 1: Pasang Alat Dasar (Pilih OS Kamu)
+
+Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Git**, **compiler C/C++**, dan **Rust 1.85 atau lebih baru**.
 
 <details open>
-<summary><strong>Windows 10 / 11 (Disarankan)</strong></summary>
+<summary><strong>Windows 10 / 11 (Direkomendasikan)</strong></summary>
 
-1. Buka **PowerShell** (tekan tombol `Win`, ketik `PowerShell`, klik **Windows PowerShell** atau **Terminal**).
-2. Pasang **Git** dan **Rustup**:
+1. Buka **PowerShell**, lalu jalankan dua perintah ini satu per satu (tunggu sampai selesai):
    ```powershell
    winget install --id Git.Git -e --source winget
    winget install --id Rustlang.Rustup -e --source winget
    ```
-3. Pasang **Microsoft C++ Build Tools** (wajib untuk linker Rust di Windows agar bisa membuat file `.exe`):
-   - Unduh [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), jalankan installer, centang workload **Desktop development with C++**, lalu selesaikan instalasi.
-   - Atau pasang lewat `winget`:
+   *(Kalau muncul pertanyaan opsi saat memasang Rustup, langsung tekan `Enter` untuk pilihan default.)*
+2. Pasang **Microsoft C++ Build Tools** (wajib agar Rust bisa membuat file `.exe` di Windows):
+   - **Cara mudah (tampilan installer):** Unduh [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), jalankan installer, centang **Desktop development with C++**, lalu klik **Install**.
+   - **Cara cepat lewat perintah:**
      ```powershell
      winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
      ```
-4. **Tutup lalu buka ulang PowerShell**, kemudian pastikan semua sudah terdeteksi:
+3. **Tutup lalu buka kembali PowerShell** agar alat baru terbaca, kemudian cek versinya:
    ```powershell
    git --version
    rustc --version
    cargo --version
    ```
-   Pastikan `rustc --version` menunjukkan `1.85.0` ke atas. Jika sudah punya Rust lama, perbarui dengan `rustup update stable`.
+   Pastikan `rustc --version` menampilkan `1.85.0` atau lebih tinggi. Jika masih versi lama, jalankan `rustup update stable`.
 
 </details>
 
 <details>
 <summary><strong>macOS (Apple Silicon &amp; Intel)</strong></summary>
 
-1. Buka **Terminal** (`Cmd + Space`, ketik `Terminal`, tekan Enter).
-2. Pasang **Xcode Command Line Tools** (sudah mencakup `git` dan C linker):
+1. Buka **Terminal**, lalu pasang **Xcode Command Line Tools** (sudah termasuk `git` dan compiler):
    ```bash
    xcode-select --install
    ```
-3. Pasang **Rust** lewat `rustup`:
+   Klik **Install** di jendela pop-up dan tunggu hingga selesai.
+2. Pasang **Rust** lewat `rustup`:
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
    source "$HOME/.cargo/env"
    ```
-4. Verifikasi instalasi (`rustc` wajib `1.85.0` atau lebih baru):
+   *(Tekan `Enter` saat diminta memilih opsi default.)*
+3. Cek versinya (`rustc` minimal `1.85.0`):
    ```bash
    git --version
    rustc --version
@@ -143,7 +174,7 @@ Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Rust versi 1.85 ata
 <details>
 <summary><strong>Linux Desktop (Ubuntu/Debian, Fedora, Arch)</strong></summary>
 
-1. Pasang Git, compiler C, `pkg-config`, dan header GTK/X11 untuk fitur default `tray` serta tool GUI:
+1. Buka **Terminal**, lalu pasang Git, compiler C, `pkg-config`, dan library system tray:
    ```bash
    # Ubuntu / Debian
    sudo apt update
@@ -155,12 +186,12 @@ Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Rust versi 1.85 ata
    # Arch Linux
    sudo pacman -S --needed git base-devel pkgconf gtk3 libayatana-appindicator xdotool
    ```
-2. Pasang **Rust** lewat `rustup`:
+2. Pasang **Rust**:
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
    source "$HOME/.cargo/env"
    ```
-3. Verifikasi instalasi (`rustc` wajib `1.85.0` atau lebih baru):
+3. Cek versinya (`rustc` minimal `1.85.0`):
    ```bash
    git --version
    rustc --version
@@ -172,7 +203,7 @@ Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Rust versi 1.85 ata
 <details>
 <summary><strong>Linux Headless / VPS (Tanpa Desktop GUI)</strong></summary>
 
-1. Cukup pasang Git dan compiler C (SQLite sudah dibundel di dalam `rusqlite`, tidak perlu install paket SQLite terpisah):
+1. Cukup pasang Git dan compiler C (SQLite sudah tertanam di dalam Gemini Omni):
    ```bash
    # Ubuntu / Debian
    sudo apt update && sudo apt install -y git build-essential
@@ -188,205 +219,158 @@ Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Rust versi 1.85 ata
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
    source "$HOME/.cargo/env"
    ```
-   Pastikan kamu memakai flag `--no-default-features` pada Langkah 1 agar dependensi tray desktop tidak ikut dikompilasi.
+   Di Langkah 2 nanti, pakai flag `--no-default-features` agar dependency GUI desktop dilewati.
 
 </details>
 
-#### Langkah 1: Clone dan Kompilasi Gemini Omni
+#### Langkah 2: Unduh dan Build Gemini Omni
 
-Unduh kode sumber lalu kompilasi binary release. Kompilasi pertama membangun 7 crate Rust sekaligus menanamkan dashboard Admin ke dalam satu binary dan biasanya memakan waktu 2 sampai 5 menit tergantung CPU.
+Jalankan perintah berikut di terminal. Build pertama akan mengunduh dependency dan mengompilasi 7 crate Rust plus dashboard bawaan. Proses ini biasanya memakan waktu **2 sampai 5 menit**; munculnya banyak tulisan `Compiling ...` itu normal.
 
 **Windows (PowerShell):**
-
 ```powershell
 git clone https://github.com/AdikaRafi/gemini-omni.git
 cd gemini-omni
 cargo build --release
 ```
+Hasil file: `.\target\release\gemini-omni.exe`
 
-Lokasi binary hasil build: `.\target\release\gemini-omni.exe`
-
-**macOS / Linux Desktop (Bash / Zsh):**
-
+**macOS / Linux Desktop:**
 ```bash
 git clone https://github.com/AdikaRafi/gemini-omni.git
 cd gemini-omni
 cargo build --release
 ```
+Hasil file: `./target/release/gemini-omni`
 
-Lokasi binary hasil build: `./target/release/gemini-omni`
-
-**Linux Headless / VPS (Build minimal tanpa tray/CDP/Telegram):**
-
+**Linux Headless / VPS (build minimal):**
 ```bash
 git clone https://github.com/AdikaRafi/gemini-omni.git
 cd gemini-omni
 cargo build --release --no-default-features
 ```
+Hasil file: `./target/release/gemini-omni`
 
-Lokasi binary hasil build: `./target/release/gemini-omni`
+#### Langkah 3: Jalankan Gemini Omni
 
-#### Langkah 2: Jalankan Daemon Pertama Kali
-
-**Windows (Disarankan berjalan di latar belakang lewat `start.ps1`):**
-
+**Windows (berjalan di latar belakang):**
 ```powershell
-# Jalankan di background (mode lokal saja)
+# Jalankan Gemini Omni
 .\scripts\start.ps1
 
-# Cek status hidup/mati, PID, dan pemakaian RAM
+# Cek status jalan & pemakaian RAM
 .\scripts\start.ps1 -Status
 
-# Hentikan daemon kapan saja
+# Hentikan kapan saja
 .\scripts\start.ps1 -Stop
 ```
+> **Catatan:** Jika Windows memblokir eksekusi skrip `.ps1`, jalankan perintah ini:
+> `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1`
 
-> Jika PowerShell memblokir eksekusi skrip `.ps1`, jalankan: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1`
-
-**macOS / Linux (atau uji coba foreground di Windows):**
-
+**macOS / Linux (atau uji langsung di terminal Windows):**
 ```bash
-# Jalankan langsung di terminal (tekan Ctrl+C untuk berhenti)
+# Biarkan jendela terminal ini terbuka selama dipakai (Ctrl+C untuk berhenti)
 ./target/release/gemini-omni serve
 ```
 
-Saat pertama kali dijalankan, Gemini Omni otomatis membuat file-file berikut di direktori data (secara default adalah folder repositori):
+Saat pertama kali jalan, Gemini Omni otomatis membuat 4 file di dalam folder `gemini-omni`:
 
-| File yang Dibuat | Fungsi | Rahasia? |
+| File | Fungsi (Bahasa Sederhana) | Boleh Dibagikan? |
 | :--- | :--- | :--- |
-| `config.json` | Pengaturan port, strategi routing, allowlist/denylist keamanan, konfigurasi tunnel | Konfigurasi lokal |
-| `omni.db` | Database SQLite lokal (mode WAL): daftar akun, katalog model, indeks skill FTS5, telemetri | Ya |
-| `admin-token.txt` | Token login untuk Dashboard Admin (`http://127.0.0.1:8768/`) dan ekstensi Cookie Sync | **Ya (Rahasia)** |
-| `secret-token.txt` | Token Bearer utama untuk LLM Gateway (`:8081`) dan MCP Server (`:8767`) | **Ya (Rahasia)** |
+| `config.json` | Pengaturan port, routing, keamanan, dan tunnel | Tidak (konfigurasi lokal) |
+| `omni.db` | Database lokal berisi akun, daftar model, dan indeks pencarian skill | **Tidak (pribadi)** |
+| `admin-token.txt` | Kata sandi untuk masuk ke dashboard (`http://127.0.0.1:8768/`) dan ekstensi | **Jangan dibagikan** |
+| `secret-token.txt` | Kata sandi agar aplikasi AI bisa mengakses gateway (`:8081`) dan MCP (`:8767`) | **Jangan dibagikan** |
 
-#### Langkah 3: Hubungkan Akun Google Gemini Pertama
+#### Langkah 4: Hubungkan Akun Google Gemini Kamu
 
-Gemini Omni meneruskan permintaan API melalui sesi Google Gemini Web kamu. Pilih **Opsi A** (paling mudah untuk pengguna desktop) atau **Opsi B** (login browser otomatis lewat CLI).
+Gemini Omni butuh minimal 1 akun Google Gemini yang sudah login. Pilih salah satu cara yang paling nyaman.
 
-**Opsi A: Ekstensi Browser (`extension/`)**
+**Cara A: Ekstensi Browser (Paling Mudah untuk Pemula)**
+1. Buka Chrome (`chrome://extensions`), Brave (`brave://extensions`), atau Edge (`edge://extensions`).
+2. Aktifkan sakelar **Developer mode** / **Mode pengembang** di pojok kanan atas.
+3. Klik **Load unpacked** (Muat yang belum dipaketkan), lalu pilih folder `extension` di dalam folder `gemini-omni`.
+4. Buka [https://gemini.google.com/app](https://gemini.google.com/app) dan login ke akun Google kamu.
+5. Klik ikon **Gemini Omni Cookie Sync** di toolbar browser.
+6. Buka file `admin-token.txt` di folder `gemini-omni`, salin seluruh isinya, lalu tempel ke kolom **Admin Token** pada pop-up ekstensi.
+7. Opsional: isi label akun (misalnya `Utama`), lalu klik **Sync to Gemini Omni**. Tunggu sampai muncul status berhasil.
 
-1. Buka browser berbasis Chromium lalu ketik `chrome://extensions` (Chrome), `brave://extensions` (Brave), atau `edge://extensions` (Edge).
-2. Aktifkan **Developer mode** (tombol geser di kanan atas).
-3. Klik **Load unpacked** lalu pilih folder `extension` di dalam direktori `gemini-omni`.
-4. Buka [https://gemini.google.com/app](https://gemini.google.com/app) di tab baru dan pastikan kamu sudah login ke akun Google.
-5. Klik ikon ekstensi **Gemini Omni Cookie Sync** di toolbar browser.
-6. Buka file `admin-token.txt` dari folder `gemini-omni`, salin seluruh isinya, lalu tempel ke kolom **Admin Token** di popup ekstensi.
-7. Opsional: isi **Account Label** (misalnya `Utama`), lalu klik **Sync to Gemini Omni**. Tunggu sampai kotak status menampilkan konfirmasi sukses.
-
-**Opsi B: Login CDP Bawaan CLI (Tanpa Ekstensi)**
-
-Jalankan dari folder `gemini-omni` (membutuhkan Chrome, Brave, Edge, atau Chromium terpasang):
-
+**Cara B: Login Lewat Perintah CLI (Tanpa Ekstensi)**
+Pastikan Chrome, Brave, Edge, atau Chromium terpasang di komputer kamu:
 ```powershell
 # Windows
-.\target\release\gemini-omni.exe cdp-login --account main --label "Utama"
+.\target\release\gemini-omni.exe cdp-login --account main --label "Primary"
 ```
-
 ```bash
 # macOS / Linux
-./target/release/gemini-omni cdp-login --account main --label "Utama"
+./target/release/gemini-omni cdp-login --account main --label "Primary"
 ```
+Jendela browser terpisah akan membuka Google Gemini. Login seperti biasa; Gemini Omni otomatis menyimpan sesi dan menutup jendelanya saat selesai.
 
-Sebuah jendela browser terisolasi akan terbuka ke `https://gemini.google.com/app`. Login seperti biasa; begitu cookie sesi terdeteksi, Gemini Omni menyimpannya ke `omni.db` secara otomatis.
+#### Langkah 5: Buka Dashboard dan Pastikan Berjalan Lancar
 
-#### Langkah 4: Buka Dashboard Admin dan Verifikasi
+1. Buka [http://127.0.0.1:8768/](http://127.0.0.1:8768/) di browser.
+2. Tempel isi `admin-token.txt` untuk masuk. Kamu akan melihat akun Google yang sudah terhubung dan metrik sistem.
+3. Jalankan perintah pengecekan di terminal (di Windows, ganti `./target/release/gemini-omni` dengan `.\target\release\gemini-omni.exe`):
+   ```bash
+   ./target/release/gemini-omni status --json
+   ./target/release/gemini-omni doctor --json
+   ./target/release/gemini-omni models sync
+   ```
+   Uji kirim pesan chat langsung (opsional):
+   ```bash
+   ./target/release/gemini-omni doctor --live-probe
+   ```
 
-1. Buka `http://127.0.0.1:8768/` di browser.
-2. Tempel isi `admin-token.txt` untuk masuk. Kamu akan melihat akun yang baru disinkronkan serta metrik sistem langsung.
-3. Jalankan pemeriksaan kesiapan dan sinkronisasi daftar model Gemini akunmu:
+#### Langkah 6 (Opsional): Hubungkan Aplikasi AI Kamu
 
-```powershell
-# Windows
-.\target\release\gemini-omni.exe status --json
-.\target\release\gemini-omni.exe doctor --json
-.\target\release\gemini-omni.exe models sync
-```
+Hubungkan **Claude Code**, **Cursor**, **OpenCode**, atau **Codex** secara otomatis ke Gemini Omni lokal:
 
 ```bash
-# macOS / Linux
-./target/release/gemini-omni status --json
-./target/release/gemini-omni doctor --json
-./target/release/gemini-omni models sync
-```
-
-Untuk tes chat end-to-end langsung terhadap akun yang sudah terhubung, tambahkan `--live-probe`:
-
-```bash
-./target/release/gemini-omni doctor --live-probe
-```
-
----
-
-### Level 2: Intermediate (Klien AI, Multi-Akun, Tunnel, Autostart)
-
-Setelah daemon aktif dan minimal satu akun Google terhubung, sambungkan alat coding harian dan otomasi berjalan di latar belakang.
-
-#### 1. Hubungkan Claude Code, OpenCode, Codex, dan Cursor Otomatis (`connect`)
-
-Perintah `connect` membuat atau menggabungkan konfigurasi LLM Gateway (`:8081`) dan MCP Server (`:8767`) secara otomatis. Token disamarkan di tampilan terminal kecuali kamu menambahkan `--show-secrets`.
-
-```bash
-# Pratinjau konfigurasi untuk semua klien (aman, tidak menulis file)
+# Lihat pratinjau konfigurasi tanpa mengubah file apa pun (aman)
 ./target/release/gemini-omni connect all
 
-# Tulis langsung ke klien pilihan (claude | opencode | codex | cursor | all)
+# Hubungkan satu klien (pilih: claude | cursor | opencode | codex | all)
 ./target/release/gemini-omni connect claude --write
 ./target/release/gemini-omni connect cursor --write
 ./target/release/gemini-omni connect opencode --write
 ./target/release/gemini-omni connect codex --write
 
-# Hapus entri Gemini Omni dengan bersih jika ingin mengembalikan pengaturan
+# Hapus kembali konfigurasi Gemini Omni jika ingin batal
 ./target/release/gemini-omni connect claude --remove
 ```
 
-*(Di Windows, ganti `./target/release/gemini-omni` dengan `.\target\release\gemini-omni.exe`.)*
+*(Kalau tidak ingin mengubah config global, gunakan sesi terisolasi lewat `launch claude` atau `launch agy`.)*
 
-#### 2. Peluncuran Terisolasi dan Subagent Relay (`launch` dan `relay`)
+---
 
-Jika tidak ingin menyentuh file konfigurasi global, jalankan `claude` atau `agy` dalam environment sementara yang langsung terarah ke Gemini Omni:
+### Pengaturan Tambahan (Opsional)
 
-```bash
-# Cek variabel environment terlebih dulu tanpa menjalankan klien
-./target/release/gemini-omni launch claude --dry-run
+Kamu boleh melewati seluruh bagian ini jika pemasangan dasar di atas sudah cukup.
 
-# Jalankan Claude Code atau Antigravity terhubung ke Gemini Omni lokal
-./target/release/gemini-omni launch claude
-./target/release/gemini-omni launch agy
-```
+<details>
+<summary><strong>Tambah Banyak Akun Google (Failover Otomatis)</strong></summary>
 
-Pasang file relay subagent sadar-tier ke `~/.gemini/antigravity/skills` atau `~/.claude/agents`:
-
-```bash
-./target/release/gemini-omni relay install --target antigravity
-./target/release/gemini-omni relay install --target claude
-```
-
-#### 3. Pool Multi-Akun dan Failover
-
-Tambahkan 2 akun Google atau lebih agar Gemini Omni otomatis berpindah saat satu akun terkena batas laju (`429`) atau sesi kedaluwarsa (`401`):
-
-- **Lewat Ekstensi:** Login ke Gemini di beberapa profil/tab browser lalu klik **Sync to Gemini Omni** di masing-masing akun (atau gunakan **Sync All Tabs**).
-- **Lewat CLI:** Jalankan `cdp-login` dengan `--account` yang berbeda untuk tiap akun:
+Tambahkan 2 akun Google atau lebih agar Gemini Omni otomatis pindah saat satu akun kena batas (`429`) atau sesi habis (`401`):
+- **Ekstensi:** Login Gemini di beberapa profil/tab browser lalu klik **Sync to Gemini Omni** di masing-masing (atau **Sync All Tabs**).
+- **CLI:** Jalankan `cdp-login` dengan nama `--account` berbeda:
   ```bash
   ./target/release/gemini-omni cdp-login --account backup1 --label "Cadangan Kerja"
   ./target/release/gemini-omni models sync
   ```
-- **Atur strategi routing** di Admin SPA (`http://127.0.0.1:8768/`) atau `config.json` pada `gateway.routing_strategy`:
-  - `priority_failover` (default): Memakai akun sehat dengan prioritas tertinggi, lalu berpindah otomatis saat cooldown 429/401.
-  - `round_robin`: Memutar permintaan secara bergantian ke akun-akun sehat.
-  - `pinned`: Mengunci semua trafik ke `gateway.pinned_account_id`.
+- Atur strategi di Dashboard Admin (`http://127.0.0.1:8768/`) atau `config.json` (`gateway.routing_strategy`): `priority_failover` (default), `round_robin`, atau `pinned`.
 
-#### 4. Akses MCP Jarak Jauh lewat Tailscale atau Cloudflare Tunnel
+</details>
 
-Buka akses HTTPS aman ke server MCP lokal (`:8767`) agar klien AI cloud atau perangkat lain dapat memakai tool PC lokalmu.
+<details>
+<summary><strong>Akses MCP Jarak Jauh (Tailscale atau Cloudflare Tunnel)</strong></summary>
 
-- **Tailscale (Jaringan privat tailnet via Serve, atau HTTPS publik via Funnel pada port `443`, `8443`, atau `10000`):**
-  Membutuhkan CLI `tailscale` yang sudah terpasang dan login.
+Buka akses server MCP lokal (`:8767`) lewat HTTPS agar bisa dijangkau klien AI jarak jauh/cloud.
+
+- **Tailscale** (butuh CLI `tailscale` sudah login; port Funnel publik: `443`, `8443`, `10000`):
   ```powershell
-  # Windows: Privat (hanya perangkat dalam tailnet)
+  # Windows
   .\scripts\start.ps1 -Tunnel tailscale -Expose private
-
-  # Windows: HTTPS publik via Tailscale Funnel (:8443)
   .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
   ```
   ```bash
@@ -394,82 +378,52 @@ Buka akses HTTPS aman ke server MCP lokal (`:8767`) agar klien AI cloud atau per
   ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose private
   ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose public --tunnel-https-port 8443
   ```
-- **Cloudflare Quick Tunnel:**
-  Membutuhkan `cloudflared` di `PATH`.
+- **Cloudflare Quick Tunnel** (butuh `cloudflared` di `PATH`):
   ```bash
   ./target/release/gemini-omni serve --tunnel cloudflare
   ```
-- **Cek atau hentikan tunnel aktif:**
+- Cek atau matikan tunnel:
   ```bash
   ./target/release/gemini-omni tunnel status --json
   ./target/release/gemini-omni tunnel stop
   ```
-  Saat tunnel aktif, URL MCP lengkap ditulis ke file `public-url.txt`.
-
-#### 5. Autostart Saat Login OS (Windows, macOS, Linux)
-
-<details>
-<summary><strong>Windows: Shortcut Folder Startup (Skrip Bawaan)</strong></summary>
-
-```powershell
-# Aktifkan shortcut autostart tersembunyi (%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\GeminiOmni.lnk)
-.\scripts\install-autostart.ps1 -Enable
-
-# Hapus shortcut autostart
-.\scripts\install-autostart.ps1 -Disable
-```
+URL aktif otomatis ditulis ke `public-url.txt`.
 
 </details>
 
 <details>
-<summary><strong>macOS: launchd User Agent</strong></summary>
+<summary><strong>Otomatis Jalan Saat Login OS (Autostart)</strong></summary>
 
-Simpan konfigurasi berikut ke `~/Library/LaunchAgents/com.gemini-omni.plist` (ganti `/path/to/gemini-omni` dengan lokasi absolut folder kamu):
+**Windows:**
+```powershell
+.\scripts\install-autostart.ps1 -Enable
+# Untuk menonaktifkan:
+.\scripts\install-autostart.ps1 -Disable
+```
 
+**macOS (`launchd`):** Simpan sebagai `~/Library/LaunchAgents/com.gemini-omni.plist` (ganti `/path/to/gemini-omni`):
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key>
-  <string>com.gemini-omni</string>
+  <key>Label</key><string>com.gemini-omni</string>
   <key>ProgramArguments</key>
   <array>
     <string>/path/to/gemini-omni/target/release/gemini-omni</string>
-    <string>serve</string>
-    <string>--data-dir</string>
-    <string>/path/to/gemini-omni</string>
+    <string>serve</string><string>--data-dir</string><string>/path/to/gemini-omni</string>
   </array>
-  <key>WorkingDirectory</key>
-  <string>/path/to/gemini-omni</string>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-  <key>StandardOutPath</key>
-  <string>/path/to/gemini-omni/logs/launchd.out.log</string>
-  <key>StandardErrorPath</key>
-  <string>/path/to/gemini-omni/logs/launchd.err.log</string>
+  <key>WorkingDirectory</key><string>/path/to/gemini-omni</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/path/to/gemini-omni/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key><string>/path/to/gemini-omni/logs/launchd.err.log</string>
 </dict>
 </plist>
 ```
+Jalankan `mkdir -p /path/to/gemini-omni/logs && launchctl load -w ~/Library/LaunchAgents/com.gemini-omni.plist`.
 
-Aktifkan atau matikan layanan:
-
-```bash
-mkdir -p /path/to/gemini-omni/logs
-launchctl load -w ~/Library/LaunchAgents/com.gemini-omni.plist
-# Untuk menghentikan dan menonaktifkan:
-launchctl unload -w ~/Library/LaunchAgents/com.gemini-omni.plist
-```
-
-</details>
-
-<details>
-<summary><strong>Linux: systemd User Service</strong></summary>
-
-Buat file `~/.config/systemd/user/gemini-omni.service` (ganti `/path/to/gemini-omni` dengan path absolut kamu):
-
+**Linux (`systemd --user`):** Simpan sebagai `~/.config/systemd/user/gemini-omni.service` (ganti `/path/to/gemini-omni`):
 ```ini
 [Unit]
 Description=Gemini Omni Daemon
@@ -485,145 +439,69 @@ RestartSec=3
 [Install]
 WantedBy=default.target
 ```
-
-Aktifkan dan pantau layanan:
-
-```bash
-systemctl --user daemon-reload
-systemctl --user enable --now gemini-omni
-systemctl --user status gemini-omni
-journalctl --user -u gemini-omni -f
-```
-
-Di VPS headless agar service tetap hidup setelah sesi SSH ditutup, jalankan `loginctl enable-linger "$USER"`.
+Jalankan `systemctl --user daemon-reload && systemctl --user enable --now gemini-omni` (untuk VPS headless, tambahkan `loginctl enable-linger "$USER"`).
 
 </details>
 
----
+<details>
+<summary><strong>Opsi Lanjutan (Feature Flags, Token Zero-Trust, Env Vars, Upgrade)</strong></summary>
 
-### Level 3: Advanced (Feature Flags, Zero-Trust MCP, Env Vars, Operasional)
+- **Cargo Feature Flags** (`default = ["cdp-browser", "tray", "telegram"]`):
+  ```bash
+  cargo build --release --no-default-features                        # Minimal headless
+  cargo build --release --no-default-features --features telegram    # Headless + Telegram
+  cargo build --release --no-default-features --features cdp-browser # Desktop tanpa tray
+  ```
+- **Peluncuran terisolasi & subagent relay:**
+  ```bash
+  ./target/release/gemini-omni launch claude --dry-run
+  ./target/release/gemini-omni launch agy
+  ./target/release/gemini-omni relay install --target antigravity
+  ./target/release/gemini-omni relay install --target claude
+  ```
+- **Port & folder data kustom:**
+  ```bash
+  ./target/release/gemini-omni serve --data-dir /srv/gemini-omni --gateway-port 8081 --mcp-port 8767 --admin-port 8768
+  ```
+  `admin.host` terkunci ke `127.0.0.1` dan bentrok port langsung gagal saat startup.
+- **Token HMAC berbatas waktu (`omni1.*`):**
+  ```bash
+  ./target/release/gemini-omni mcp-token --ttl 30m --scope readonly --json
+  ./target/release/gemini-omni mcp-token --ttl 2h --scope full --ip 203.0.113.10 --json
+  ```
+- **Skills & plugin MCP:**
+  ```bash
+  ./target/release/gemini-omni skills sync --json
+  ./target/release/gemini-omni skills search "readme audit" --limit 5
+  ./target/release/gemini-omni plugins list --json
+  ./target/release/gemini-omni plugins enable <plugin-id>
+  ./target/release/gemini-omni plugins sync --json
+  ```
+- **Environment variables:**
+  - `OMNI_CDP_BROWSER_BIN`: Lokasi kustom binary Chrome/Brave/Edge/Chromium.
+  - `GEMINI_OMNI_MAINTENANCE_INTERVAL_SECS`: Atur ulang interval perawatan SQLite.
+  - `GEMINI_OMNI_TELEGRAM_TOKEN` / `GEMINI_OMNI_TELEGRAM_CHATS`: Token bot & daftar chat ID Telegram.
+  - `GEMINI_OMNI_LOOPBACK_UPSTREAM`: Override upstream lokal untuk pengujian.
+- **Upgrade bertahap & kompresi SQLite:** Di Windows tersedia `scripts/swap-restart.ps1` dan `scripts/cutover-to-prod.ps1`. Kompresi `omni.db` bisa dipicu lewat `POST http://127.0.0.1:8768/api/control/maintenance?vacuum=1` dengan header `x-admin-token: <admin-token.txt>`.
 
-#### 1. Cargo Feature Flags (Kompilasi Kustom)
+</details>
 
-`Cargo.toml` menyediakan tiga fitur opsional saat kompilasi (`default = ["cdp-browser", "tray", "telegram"]`):
-
-| Fitur | Default | Fungsi |
-| :--- | :--- | :--- |
-| `cdp-browser` | Aktif | Tool otomasi browser via Chromium DevTools Protocol (`omni-tools/cdp-browser`) |
-| `tray` | Aktif | Ikon system tray native (`tray-icon` + `image`) |
-| `telegram` | Aktif | Bridge bot Telegram opsional (perlu `features.telegram_enabled = true` di `config.json`) |
-
-Contoh kombinasi build:
-
-```bash
-# VPS headless / binary minimal (hanya Gateway + MCP + Admin + SQLite FTS5)
-cargo build --release --no-default-features
-
-# VPS headless + bridge Telegram
-cargo build --release --no-default-features --features telegram
-
-# Desktop tanpa ikon system tray (menghindari GTK3/AppIndicator di Linux)
-cargo build --release --no-default-features --features cdp-browser
-```
-
-#### 2. Direktori Data Kustom, Port, dan Flag `serve`
-
-Kamu bisa menjalankan beberapa instance terpisah (misalnya staging vs produksi) dengan mengarahkan `--data-dir` dan port ke lokasi berbeda:
-
-```bash
-./target/release/gemini-omni serve \
-  --data-dir /srv/gemini-omni-prod \
-  --gateway-port 8081 \
-  --mcp-port 8767 \
-  --admin-port 8768 \
-  --tunnel tailscale \
-  --tunnel-expose public \
-  --tunnel-https-port 8443 \
-  --tunnel-force-overwrite
-```
-
-Validasi konfigurasi yang ditegakkan otomatis:
-- `admin.host` dikunci pada `127.0.0.1` (`ConfigError::InvalidAdminHost`) sehingga Admin SPA tidak pernah terekspos ke jaringan LAN/WAN.
-- Bentrok port antar layanan aktif (`gateway`, `server`, `admin`) langsung ditolak saat startup (`ConfigError::PortCollision`).
-- Port HTTPS Tailscale hanya menerima `443`, `8443`, atau `10000`.
-
-#### 3. Token HMAC TTL Zero-Trust (`mcp-token`)
-
-Daripada membagikan `secret-token.txt` utama ke klien pihak ketiga, terbitkan token HMAC-SHA256 berjangka pendek (`omni1.*`) dengan batasan hak akses dan penguncian IP opsional:
-
-```bash
-# Token MCP read-only berlaku 30 menit
-./target/release/gemini-omni mcp-token --ttl 30m --scope readonly --json
-
-# Token MCP akses penuh berlaku 2 jam, terkunci pada satu alamat IPv4/IPv6
-./target/release/gemini-omni mcp-token --ttl 2h --scope full --ip 203.0.113.10 --json
-```
-
-Satuan TTL yang didukung: detik (`90s`), menit (`30m`), jam (`2h`), hari (`1d`).
-
-#### 4. Pengindeksan Skills dan Hub Plugin MCP Eksternal
-
-Sinkronkan direktori `SKILL.md` lokal ke indeks SQLite FTS5 (`porter unicode61` + `trigram` RRF) dan kelola plugin MCP eksternal (REA, `rust-anything`, AGY, Claude):
-
-```bash
-# Sinkronisasi dan cari skills lokal
-./target/release/gemini-omni skills sync --json
-./target/release/gemini-omni skills search "readme audit" --limit 5
-
-# Lihat, aktifkan, nonaktifkan, dan sinkronkan plugin MCP eksternal
-./target/release/gemini-omni plugins list --json
-./target/release/gemini-omni plugins enable <plugin-id>
-./target/release/gemini-omni plugins sync --json
-```
-
-#### 5. Referensi Environment Variables
-
-Seluruh variabel environment yang dibaca langsung oleh daemon:
-
-| Variabel | Komponen | Fungsi |
-| :--- | :--- | :--- |
-| `OMNI_CDP_BROWSER_BIN` | `omni-gemini` | Path eksplisit ke executable Chrome, Brave, Edge, atau Chromium untuk `cdp-login` dan pembaruan cookie headless |
-| `GEMINI_OMNI_MAINTENANCE_INTERVAL_SECS` | `omni-server` | Mengubah interval pemeliharaan SQLite latar belakang (dalam detik) |
-| `GEMINI_OMNI_TELEGRAM_TOKEN` | `omni-server` (`telegram`) | Token Bot API Telegram saat `features.telegram_enabled = true` |
-| `GEMINI_OMNI_TELEGRAM_CHATS` | `omni-server` (`telegram`) | Daftar ID chat Telegram yang diizinkan (dipisahkan koma) |
-| `GEMINI_OMNI_LOOPBACK_UPSTREAM` | `omni-gemini` | Override upstream loopback untuk pengujian dan mocking gateway lokal |
-
-#### 6. Upgrade Binary Bertahap dan Pemeliharaan SQLite
-
-- **Swap binary bertahap di Windows (`scripts/swap-restart.ps1`):** Menyalin binary baru dari `target-staging\release\gemini-omni.exe` ke `target\release\gemini-omni.exe` (membuat cadangan `gemini-omni.exe.bak`), menyalakan ulang daemon dengan Tailscale Funnel `:8443`, lalu menjalankan `models sync`.
-- **Cutover produksi Windows (`scripts/cutover-to-prod.ps1`):** Menyalin artefak release dari `-SourceDir` ke `-ProdDir` dengan opsi dry-run (`-WhatIf`) dan `-SkipRestart`.
-- **Kompaksi SQLite WAL:** `omni.db` berjalan dalam mode WAL dengan `PRAGMA auto_vacuum = INCREMENTAL`. Jalankan kompaksi dan klaim ulang ruang bebas kapan saja:
-
-```powershell
-# Windows (PowerShell)
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" `
-  -Headers @{ "x-admin-token" = (Get-Content .\admin-token.txt -Raw).Trim() }
-```
-
-```bash
-# macOS / Linux (curl)
-curl -X POST "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" \
-  -H "x-admin-token: $(cat admin-token.txt)"
-```
-
----
-
-### Troubleshooting Pemasangan
+### Troubleshooting
 
 <details>
-<summary><strong>Kendala Umum Pemasangan per OS (Klik untuk Membuka)</strong></summary>
+<summary><strong>Masalah Umum dan Cara Mengatasinya</strong></summary>
 
 | Masalah | OS | Solusi |
 | :--- | :--- | :--- |
-| `error: feature edition2024 is required` | Semua | Toolchain Rust kamu lebih lama dari 1.85. Jalankan `rustup update stable` lalu cek `rustc --version`. |
-| `linker 'link.exe' not found` | Windows | Pasang Visual Studio Build Tools dengan workload **Desktop development with C++**, lalu buka ulang PowerShell. |
+| `error: feature edition2024 is required` | Semua | Versi Rust di bawah 1.85. Jalankan `rustup update stable` dan cek `rustc --version`. |
+| `linker 'link.exe' not found` | Windows | Pasang Visual Studio Build Tools dengan centang **Desktop development with C++**, lalu buka ulang PowerShell. |
 | `running scripts is disabled on this system` | Windows | Jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1` atau langsung `.\target\release\gemini-omni.exe serve`. |
-| `HTTP 401 Unauthorized` di `:8081` | Semua | Mulai `v0.6.1`, `:8081` fail-closed secara default. Kirim `Authorization: Bearer <secret-token.txt>` atau ubah `"allow_unauthenticated_localhost": true` di bawah `"gateway"` pada `config.json`. |
-| `No Chrome/Brave/Edge binary found` | Semua | Pasang browser berbasis Chromium atau atur `OMNI_CDP_BROWSER_BIN` ke path lengkap binary browser kamu. |
-| Tool screenshot atau mouse/keyboard gagal | macOS | Buka **System Settings -> Privacy & Security** lalu berikan izin **Screen Recording** dan **Accessibility** untuk terminal atau binary. |
-| Build gagal pada `gtk-sys` / `libappindicator` | Linux | Pasang `libgtk-3-dev libayatana-appindicator3-dev` (Ubuntu/Debian) atau kompilasi tanpa tray: `cargo build --release --no-default-features --features cdp-browser`. |
-| Sinkronisasi cookie di VPS Linux headless | Linux | Lakukan port forwarding dari desktop lokal (`ssh -L 8768:127.0.0.1:8768 user@vps`), lalu jalankan ekstensi Cookie Sync di browser lokal menuju `127.0.0.1:8768` menggunakan `admin-token.txt` dari VPS. |
-| `PortCollision` atau `address already in use` | Semua | Port `:8081`, `:8767`, atau `:8768` sedang dipakai proses lain. Hentikan instance lama (`.\scripts\start.ps1 -Stop`) atau ganti lewat `--gateway-port`, `--mcp-port`, `--admin-port`. |
+| `HTTP 401 Unauthorized` di `:8081` | Semua | Kirim header `Authorization: Bearer <secret-token.txt>` atau aktifkan `"allow_unauthenticated_localhost": true` di bagian `"gateway"` pada `config.json`. |
+| `No Chrome/Brave/Edge binary found` | Semua | Pasang browser berbasis Chromium atau atur `OMNI_CDP_BROWSER_BIN` ke lokasi lengkap file browser. |
+| Alat screenshot / mouse / keyboard gagal | macOS | Beri izin **Screen Recording** dan **Accessibility** di **System Settings -> Privacy & Security**. |
+| Gagal build di `gtk-sys` / `libappindicator` | Linux | Pasang `libgtk-3-dev libayatana-appindicator3-dev` atau build dengan `--no-default-features --features cdp-browser`. |
+| Sinkron cookie di VPS Linux Headless | Linux | Lakukan port forwarding `ssh -L 8768:127.0.0.1:8768 user@vps`, lalu jalankan ekstensi di browser lokal memakai `admin-token.txt` dari VPS. |
+| `PortCollision` / `address already in use` | Semua | Hentikan proses yang masih aktif (`.\scripts\start.ps1 -Stop`) atau ganti port lewat `--gateway-port`, `--mcp-port`, `--admin-port`. |
 
 </details>
 

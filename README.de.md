@@ -33,11 +33,11 @@
 - [Dashboard-Vorschau](#dashboard-vorschau)
 - [Funktionen](#funktionen)
 - [Betriebssystem-Kompatibilitätsmatrix](#betriebssystem-kompatibilitätsmatrix)
-- [Installationsanleitung (Von 0 bis Advanced)](#installationsanleitung-von-0-bis-advanced)
-  - [Stufe 1: Einsteiger (Von Null)](#stufe-1-einsteiger-von-null)
-  - [Stufe 2: Fortgeschrittene (KI-Clients, Multi-Account, Tunnel, Autostart)](#stufe-2-fortgeschrittene-ki-clients-multi-account-tunnel-autostart)
-  - [Stufe 3: Experten (Feature-Flags, Zero-Trust-MCP, Env-Variablen, Betrieb)](#stufe-3-experten-feature-flags-zero-trust-mcp-env-variablen-betrieb)
-  - [Fehlerbehebung bei der Installation](#fehlerbehebung-bei-der-installation)
+- [Installationsanleitung (Von Null)](#installationsanleitung-von-null)
+  - [Schnellster Weg: Von einem KI-Agenten installieren lassen](#schnellster-weg-von-einem-ki-agenten-installieren-lassen)
+  - [Manuelle Schritt-für-Schritt-Installation](#manuelle-schritt-für-schritt-installation)
+  - [Optionale Extras](#optionale-extras)
+  - [Fehlerbehebung](#fehlerbehebung)
 - [Dienste und Ports](#dienste-und-ports)
 - [Architektur](#architektur)
 - [CLI-Befehle](#cli-befehle)
@@ -73,177 +73,237 @@
 
 ---
 
-## Installationsanleitung (Von 0 bis Advanced)
+## Installationsanleitung (Von Null)
 
-### Stufe 1: Einsteiger (Von Null)
+Du brauchst **keine** Vorkenntnisse mit Rust oder Servern, um Gemini Omni zu installieren. Folge den Schritten einfach von oben nach unten. Auf einem frischen Computer dauert die Einrichtung etwa **10 bis 15 Minuten** (hauptsächlich Downloads und die erste Kompilierung).
 
-Gemini Omni nutzt **Rust Edition 2024** und benötigt **Rust 1.85 oder neuer** (`rustc --version`).
+### Schnellster Weg: Von einem KI-Agenten installieren lassen
 
-#### Schritt 0: Voraussetzungen installieren
+Wenn du bereits einen KI-Coding-Agenten nutzt (**Claude Code**, **Cursor**, **Antigravity**, **OpenCode** oder **Codex**), kopiere diesen Prompt einfach in den Chat. Der Agent prüft dein System, installiert fehlende Programme, baut Gemini Omni und sagt dir genau, wann du dich bei Google anmelden sollst.
+
+```text
+Bitte installiere und richte Gemini Omni (https://github.com/AdikaRafi/gemini-omni.git) komplett von Null auf meinem Computer ein.
+
+Folge diesen Schritten und erkläre verständlich, was du tust:
+1. Erkenne mein Betriebssystem (Windows, macOS, Linux Desktop oder Headless-Linux-VPS) und die CPU-Architektur.
+2. Prüfe, ob Git, Rust/Cargo (Version 1.85.0 oder neuer) und der C/C++-Compiler installiert sind:
+   - Windows: Microsoft Visual Studio C++ Build Tools (Workload "Desktop development with C++").
+   - macOS: Xcode Command Line Tools (`xcode-select --install`).
+   - Linux Desktop: git, build-essential/gcc, pkg-config, GTK3, libayatana-appindicator3, libxdo-dev.
+   - Linux Headless/VPS: git und build-essential/gcc (GUI-Bibliotheken weglassen).
+   Installiere oder aktualisiere fehlende Tools. Frage mich vorher, wenn Admin-/sudo-Rechte nötig sind.
+3. Klone https://github.com/AdikaRafi/gemini-omni.git in einen passenden Ordner (nenne mir den genauen Pfad) und kompiliere im Release-Modus:
+   - Desktop: `cargo build --release`
+   - Headless-Linux-VPS: `cargo build --release --no-default-features`
+   Falls Fehler zu edition2024 oder dem Linker auftreten, behebe die Voraussetzung und versuche es erneut.
+4. Starte den Gemini-Omni-Daemon zum ersten Mal:
+   - Windows: `.\scripts\start.ps1` (bei Skriptsperre mit `-ExecutionPolicy Bypass`)
+   - macOS / Linux: `./target/release/gemini-omni serve` im Hintergrund (oder nenne mir den Terminalbefehl)
+5. Warte, bis die Ports 8081, 8767 und 8768 antworten, und führe `status --json` sowie `doctor --json` aus.
+6. Pausiere und erkläre mir klar, wie ich mein Google-Gemini-Konto verbinde (per Browser-Erweiterung `extension/` oder `cdp-login --account main --label "Primary"`). Lies, zeige oder sende NIEMALS den Inhalt von `admin-token.txt` oder `secret-token.txt` nach außen.
+7. Sobald ich bestätigt habe, dass mein Konto verbunden ist, führe `models sync` aus und frage mich, welche KI-Clients (Claude Code, Cursor, OpenCode oder Codex) per `connect <client> --write` angebunden werden sollen.
+```
+
+---
+
+### Manuelle Schritt-für-Schritt-Installation
+
+**Wie öffnet man ein Terminal?**
+- **Windows:** `Win`-Taste drücken, `PowerShell` eingeben und **Windows PowerShell** (oder **Terminal**) öffnen.
+- **macOS:** `Cmd + Leertaste`, `Terminal` eingeben und `Enter` drücken.
+- **Linux:** **Terminal** im Anwendungsmenü öffnen (`Strg + Alt + T`).
+
+#### Schritt 1: Basis-Werkzeuge installieren (Betriebssystem wählen)
+
+Gemini Omni nutzt **Rust Edition 2024** und benötigt **Git**, einen **C/C++-Compiler** sowie **Rust 1.85 oder neuer**.
 
 <details open>
 <summary><strong>Windows 10 / 11 (Empfohlen)</strong></summary>
 
-1. **PowerShell** öffnen und Git sowie Rustup installieren:
+1. Öffne **PowerShell** und führe nacheinander aus:
    ```powershell
    winget install --id Git.Git -e --source winget
    winget install --id Rustlang.Rustup -e --source winget
    ```
-2. **Microsoft C++ Build Tools** (Workload **Desktopentwicklung mit C++**) installieren:
-   ```powershell
-   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-   ```
-3. PowerShell neu öffnen und prüfen (`rustc` mindestens `1.85.0`):
+   *(Bei einer Rückfrage von Rustup einfach `Enter` für die Standardoption drücken.)*
+2. Installiere die **Microsoft C++ Build Tools** (nötig, damit Rust `.exe`-Dateien erstellen kann):
+   - Lade [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) herunter, wähle **Desktop development with C++** und installiere es, oder nutze:
+     ```powershell
+     winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+     ```
+3. **PowerShell schließen und neu öffnen**, danach prüfen:
    ```powershell
    git --version
    rustc --version
    cargo --version
    ```
+   `rustc --version` muss `1.85.0` oder höher anzeigen (sonst `rustup update stable`).
 
 </details>
 
 <details>
 <summary><strong>macOS (Apple Silicon &amp; Intel)</strong></summary>
 
-```bash
-xcode-select --install
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source "$HOME/.cargo/env"
-git --version && rustc --version && cargo --version
-```
+1. Xcode Command Line Tools installieren: `xcode-select --install`
+2. **Rust** installieren:
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   ```
+3. `git --version`, `rustc --version` (`>= 1.85.0`) und `cargo --version` prüfen.
 
 </details>
 
 <details>
-<summary><strong>Linux Desktop &amp; Headless VPS</strong></summary>
+<summary><strong>Linux Desktop (Ubuntu/Debian, Fedora, Arch)</strong></summary>
 
-```bash
-# Ubuntu / Debian (Desktop mit Tray/GUI)
-sudo apt update && sudo apt install -y git build-essential pkg-config libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
-
-# Ubuntu / Debian (Headless VPS)
-sudo apt update && sudo apt install -y git build-essential
-
-# Fedora (Desktop)
-sudo dnf install -y git gcc pkgconf-pkg-config gtk3-devel libappindicator-gtk3-devel libxdo-devel
-
-# Arch Linux (Desktop)
-sudo pacman -S --needed git base-devel pkgconf gtk3 libayatana-appindicator xdotool
-
-# Rust installieren
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source "$HOME/.cargo/env"
-```
+1. Git, C-Compiler, `pkg-config` und GTK/X11-Pakete installieren:
+   ```bash
+   # Ubuntu / Debian
+   sudo apt update && sudo apt install -y git build-essential pkg-config libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+   # Fedora
+   sudo dnf install -y git gcc pkgconf-pkg-config gtk3-devel libappindicator-gtk3-devel libxdo-devel
+   # Arch Linux
+   sudo pacman -S --needed git base-devel pkgconf gtk3 libayatana-appindicator xdotool
+   ```
+2. **Rust** installieren und Versionen prüfen (`rustc >= 1.85.0`):
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   git --version && rustc --version && cargo --version
+   ```
 
 </details>
 
-#### Schritt 1: Klonen und kompilieren
+<details>
+<summary><strong>Linux Headless / VPS (Ohne grafische Oberfläche)</strong></summary>
 
-```bash
+1. Nur Git und einen C-Compiler installieren (SQLite ist bereits eingebettet):
+   ```bash
+   sudo apt update && sudo apt install -y git build-essential   # Ubuntu/Debian
+   sudo dnf install -y git gcc                                # Fedora
+   sudo pacman -S --needed git base-devel                     # Arch
+   ```
+2. **Rust** installieren (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh && source "$HOME/.cargo/env"`). In Schritt 2 `--no-default-features` nutzen.
+
+</details>
+
+#### Schritt 2: Gemini Omni herunterladen und kompilieren
+
+Der erste Build dauert etwa **2 bis 5 Minuten**. Viele `Compiling ...`-Zeilen sind völlig normal.
+
+```powershell
+# Windows (PowerShell)
 git clone https://github.com/AdikaRafi/gemini-omni.git
 cd gemini-omni
-
-# Standard-Build (Windows / macOS / Linux Desktop)
 cargo build --release
-
-# Oder Minimal-Build für Headless-Linux / VPS
+```
+```bash
+# macOS / Linux Desktop
+git clone https://github.com/AdikaRafi/gemini-omni.git
+cd gemini-omni
+cargo build --release
+```
+```bash
+# Linux Headless / VPS (Minimal-Build)
+git clone https://github.com/AdikaRafi/gemini-omni.git
+cd gemini-omni
 cargo build --release --no-default-features
 ```
 
-Die fertige ausführbare Datei liegt unter `target\release\gemini-omni.exe` (Windows) bzw. `./target/release/gemini-omni` (macOS/Linux).
-
-#### Schritt 2: Daemon starten
+#### Schritt 3: Gemini Omni starten
 
 ```powershell
-# Windows (Hintergrund-Daemon)
+# Windows (im Hintergrund)
 .\scripts\start.ps1
-.\scripts\start.ps1 -Status
-.\scripts\start.ps1 -Stop
+.\scripts\start.ps1 -Status   # Status & RAM prüfen
+.\scripts\start.ps1 -Stop     # Beenden
 ```
+> Falls Windows `.ps1`-Skripte blockiert: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1`
 
 ```bash
-# macOS / Linux (Vordergrund)
+# macOS / Linux (Terminal offen lassen; Strg+C zum Beenden)
 ./target/release/gemini-omni serve
 ```
 
-Beim ersten Start entstehen im Datenverzeichnis: `config.json`, `omni.db`, `admin-token.txt` (Dashboard- und Erweiterungs-Login) sowie `secret-token.txt` (Gateway- und MCP-Token). Beide Token-Dateien vertraulich behandeln.
+Beim ersten Start legt Gemini Omni 4 Dateien im Ordner `gemini-omni` an:
 
-#### Schritt 3: Google-Gemini-Konto verbinden
+| Datei | Zweck | Teilen? |
+| :--- | :--- | :--- |
+| `config.json` | Ports, Routing, Sicherheit und Tunnel | Nein (lokal) |
+| `omni.db` | Lokale SQLite-Datenbank (Konten, Modelle, Skill-Index) | **Nein (privat)** |
+| `admin-token.txt` | Passwort für Dashboard (`http://127.0.0.1:8768/`) und Erweiterung | **Niemals teilen** |
+| `secret-token.txt` | Passwort für KI-Apps (`:8081` und `:8767`) | **Niemals teilen** |
 
-- **Option A (Browser-Erweiterung `extension/`):** `chrome://extensions` (oder `brave://extensions` / `edge://extensions`) öffnen, **Entwicklermodus** aktivieren, **Entpackte Erweiterung laden** klicken und `extension/` wählen. Bei `https://gemini.google.com/app` anmelden, das Popup **Gemini Omni Cookie Sync** öffnen, den Inhalt von `admin-token.txt` einfügen und auf **Sync to Gemini Omni** klicken.
-- **Option B (CLI-CDP-Login):** `./target/release/gemini-omni cdp-login --account main --label "Primary"` ausführen und im geöffneten Chromium-Fenster anmelden.
+#### Schritt 4: Google-Gemini-Konto verbinden
 
-#### Schritt 4: Dashboard öffnen und prüfen
+**Option A: Browser-Erweiterung (am einfachsten)**
+1. Öffne `chrome://extensions`, `brave://extensions` oder `edge://extensions`.
+2. Aktiviere oben rechts den **Entwicklermodus**.
+3. Klicke auf **Entpackte Erweiterung laden** und wähle den Ordner `extension` in `gemini-omni`.
+4. Öffne [https://gemini.google.com/app](https://gemini.google.com/app) und melde dich bei Google an.
+5. Klicke auf das Symbol **Gemini Omni Cookie Sync**, füge den Inhalt von `admin-token.txt` in **Admin Token** ein und klicke auf **Sync to Gemini Omni**.
 
-`http://127.0.0.1:8768/` öffnen, mit dem Token aus `admin-token.txt` anmelden und den Zustand prüfen:
+**Option B: CLI-Login (ohne Erweiterung)**
+```powershell
+# Windows
+.\target\release\gemini-omni.exe cdp-login --account main --label "Primary"
+```
+```bash
+# macOS / Linux
+./target/release/gemini-omni cdp-login --account main --label "Primary"
+```
+Ein separates Browserfenster öffnet sich für die Google-Anmeldung; die Sitzung wird automatisch gespeichert.
+
+#### Schritt 5: Dashboard öffnen und prüfen
+
+1. Öffne [http://127.0.0.1:8768/](http://127.0.0.1:8768/) und melde dich mit `admin-token.txt` an.
+2. Prüfe Status und Modelle (unter Windows `.\target\release\gemini-omni.exe` verwenden):
+   ```bash
+   ./target/release/gemini-omni status --json
+   ./target/release/gemini-omni doctor --json
+   ./target/release/gemini-omni models sync
+   ```
+   Optionaler Live-Test: `./target/release/gemini-omni doctor --live-probe`.
+
+#### Schritt 6 (Optional): KI-Apps verbinden
 
 ```bash
-./target/release/gemini-omni status --json
-./target/release/gemini-omni doctor --json
-./target/release/gemini-omni models sync
+./target/release/gemini-omni connect all             # Sichere Vorschau
+./target/release/gemini-omni connect claude --write  # claude | cursor | opencode | codex | all
+./target/release/gemini-omni connect claude --remove # Rückgängig machen
 ```
 
 ---
 
-### Stufe 2: Fortgeschrittene (KI-Clients, Multi-Account, Tunnel, Autostart)
-
-- **KI-Clients automatisch verbinden (`connect`):**
-  ```bash
-  ./target/release/gemini-omni connect all              # Vorschau (Tokens geschwärzt)
-  ./target/release/gemini-omni connect claude --write   # claude | opencode | codex | cursor | all
-  ./target/release/gemini-omni connect claude --remove  # Sauber entfernen
-  ```
-- **Isolierter Start & Subagent-Relays (`launch`, `relay`):**
-  ```bash
-  ./target/release/gemini-omni launch claude --dry-run
-  ./target/release/gemini-omni launch claude
-  ./target/release/gemini-omni relay install --target antigravity
-  ```
-- **Multi-Account-Pool:** Weitere Konten via **Sync All Tabs** oder `cdp-login --account backup1` hinzufügen und `gateway.routing_strategy` (`priority_failover`, `round_robin`, `pinned`) in der Admin-SPA wählen.
-- **Fernzugriff via Tunnel:**
-  ```bash
-  ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose private
-  ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose public --tunnel-https-port 8443
-  ./target/release/gemini-omni serve --tunnel cloudflare
-  ./target/release/gemini-omni tunnel status --json
-  ```
-- **Autostart je Betriebssystem:**
-  - **Windows:** `.\scripts\install-autostart.ps1 -Enable` (deaktivieren mit `-Disable`).
-  - **macOS:** `~/Library/LaunchAgents/com.gemini-omni.plist` mit `gemini-omni serve --data-dir <pfad>` anlegen und über `launchctl load -w` laden.
-  - **Linux:** `~/.config/systemd/user/gemini-omni.service` anlegen und über `systemctl --user enable --now gemini-omni` aktivieren (auf VPS zusätzlich `loginctl enable-linger "$USER"`).
-
----
-
-### Stufe 3: Experten (Feature-Flags, Zero-Trust-MCP, Env-Variablen, Betrieb)
-
-- **Cargo-Feature-Flags:** Standardmäßig aktiv sind `cdp-browser`, `tray`, `telegram`. Für minimale Server `--no-default-features` nutzen (optional kombiniert mit `--features telegram` oder `--features cdp-browser`).
-- **Zero-Trust-HMAC-TTL-Tokens (`mcp-token`):**
-  ```bash
-  ./target/release/gemini-omni mcp-token --ttl 30m --scope readonly --json
-  ./target/release/gemini-omni mcp-token --ttl 2h --scope full --ip 203.0.113.10 --json
-  ```
-- **Skills & Externe MCP-Plugins:** `skills sync`, `skills search "<begriff>"`, `plugins list`, `plugins enable <id>`, `plugins sync`.
-- **Umgebungsvariablen:** `OMNI_CDP_BROWSER_BIN` (Browser-Pfad), `GEMINI_OMNI_MAINTENANCE_INTERVAL_SECS` (SQLite-Wartungsintervall), `GEMINI_OMNI_TELEGRAM_TOKEN`, `GEMINI_OMNI_TELEGRAM_CHATS`, `GEMINI_OMNI_LOOPBACK_UPSTREAM`.
-- **Upgrades & SQLite-Wartung:** Unter Windows stehen `scripts/swap-restart.ps1` und `scripts/cutover-to-prod.ps1` bereit. Manuelle WAL-Kompaktierung:
-  ```bash
-  curl -X POST "http://127.0.0.1:8768/api/control/maintenance?vacuum=1" \
-    -H "x-admin-token: $(cat admin-token.txt)"
-  ```
-
-### Fehlerbehebung bei der Installation
+### Optionale Extras
 
 <details>
-<summary><strong>Häufige Installationsprobleme nach OS</strong></summary>
+<summary><strong>Multi-Account, Remote-Tunnel, Autostart und Expertenoptionen</strong></summary>
+
+- **Multi-Account:** Weiteres Konto über `cdp-login --account backup1 --label "Backup"` oder ein zweites Browserprofil synchronisieren; Strategie im Dashboard wählen (`priority_failover`, `round_robin`, `pinned`).
+- **Remote-MCP-Tunnel:** Tailscale (`--tunnel tailscale --tunnel-expose private|public --tunnel-https-port 8443`) oder Cloudflare (`--tunnel cloudflare`). Status/Stopp per `tunnel status --json` und `tunnel stop`.
+- **Autostart:** Windows: `.\scripts\install-autostart.ps1 -Enable` (`-Disable` zum Entfernen). macOS/Linux: `launchd` oder `systemd --user` mit `gemini-omni serve --data-dir /pfad/zu/gemini-omni`.
+- **Expertenoptionen:** Cargo-Flags (`--no-default-features`, `--features telegram`, `--features cdp-browser`), isolierte Sitzungen (`launch claude|agy`), HMAC-Tokens (`mcp-token --ttl 30m --scope readonly --json`), Skills/Plugins (`skills sync`, `plugins list|enable|sync`) und Umgebungsvariablen (`OMNI_CDP_BROWSER_BIN`, `GEMINI_OMNI_MAINTENANCE_INTERVAL_SECS`, `GEMINI_OMNI_TELEGRAM_TOKEN`, `GEMINI_OMNI_TELEGRAM_CHATS`, `GEMINI_OMNI_LOOPBACK_UPSTREAM`).
+
+</details>
+
+### Fehlerbehebung
+
+<details>
+<summary><strong>Häufige Probleme und Lösungen</strong></summary>
 
 | Problem | OS | Lösung |
 | :--- | :--- | :--- |
-| `feature edition2024 is required` | Alle | Rust ist älter als 1.85. `rustup update stable` ausführen. |
-| `linker 'link.exe' not found` | Windows | Visual Studio Build Tools mit **Desktopentwicklung mit C++** installieren. |
-| `running scripts is disabled` | Windows | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1` verwenden. |
-| `HTTP 401 Unauthorized` auf `:8081` | Alle | Ab `v0.6.1` ist `:8081` fail-closed. `Authorization: Bearer <secret-token.txt>` senden. |
-| Screenshot-/Maus-Tools scheitern | macOS | Rechte für **Bildschirmaufnahme** und **Bedienungshilfen** erteilen. |
-| Build-Fehler bei `gtk-sys` / `libappindicator` | Linux | `libgtk-3-dev libayatana-appindicator3-dev` installieren oder `--no-default-features` bauen. |
-| Cookies auf Headless-VPS synchronisieren | Linux | Port weiterleiten (`ssh -L 8768:127.0.0.1:8768 user@vps`) und lokal mit der Erweiterung und dem VPS-`admin-token.txt` synchronisieren. |
+| `error: feature edition2024 is required` | Alle | Rust ist älter als 1.85. `rustup update stable` ausführen. |
+| `linker 'link.exe' not found` | Windows | Visual Studio Build Tools (**Desktop development with C++**) installieren und PowerShell neu öffnen. |
+| `running scripts is disabled` | Windows | `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1` oder `.\target\release\gemini-omni.exe serve` nutzen. |
+| `HTTP 401 Unauthorized` auf `:8081` | Alle | `Authorization: Bearer <secret-token.txt>` senden oder `"allow_unauthenticated_localhost": true` in `config.json` setzen. |
+| `No Chrome/Brave/Edge binary found` | Alle | Chromium-Browser installieren oder `OMNI_CDP_BROWSER_BIN` setzen. |
+| Screenshot/Maus/Tastatur blockiert | macOS | Rechte für **Bildschirmaufnahme** und **Bedienungshilfen** erteilen. |
+| Fehler bei `gtk-sys` / `libappindicator` | Linux | `libgtk-3-dev libayatana-appindicator3-dev` installieren oder `--no-default-features --features cdp-browser` bauen. |
+| Cookies auf Headless-VPS | Linux | Port weiterleiten (`ssh -L 8768:127.0.0.1:8768 user@vps`) und lokal mit dem VPS-`admin-token.txt` synchronisieren. |
+| `PortCollision` / Port belegt | Alle | Vorhandene Instanz stoppen (`.\scripts\start.ps1 -Stop`) oder `--gateway-port`, `--mcp-port`, `--admin-port` nutzen. |
 
 </details>
 

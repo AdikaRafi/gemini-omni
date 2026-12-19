@@ -2,6 +2,23 @@
 
 Semua perubahan penting pada **Gemini Omni** dicatat di sini.
 
+## [0.6.2] - 2026-12-19
+
+### Ditambahkan
+- **Release Prebuilt Lintas OS & Installer Satu Baris (`.github/workflows/release.yml`, `scripts/install.ps1`, `scripts/install.sh`):**
+  - Workflow GitHub Actions untuk membangun 5 artefak rilis (`windows-x86_64`, `macos-aarch64`, `macos-x86_64`, `linux-x86_64`, dan `linux-x86_64-headless`) beserta `SHA256SUMS.txt` saat tag `v*` di-push.
+  - Installer PowerShell (`scripts/install.ps1`) dan POSIX `sh` (`scripts/install.sh`, executable `+x`) dengan verifikasi SHA256, pembersihan atribut karantina macOS, dan pelestarian `omni.db`, `config.json`, serta token lama saat upgrade.
+  - `scripts/start.ps1` kini memprioritaskan `gemini-omni.exe` di folder root hasil ekstrak release sebelum fallback ke `target\release\gemini-omni.exe`.
+- **Dokumentasi & Identitas Visual (`README*.md`, `assets/`):**
+  - Pembaruan logo, banner, ikon MCP/tray, dan SVG arsitektur dark/light di 5 bahasa (`EN`, `ID`, `DE`, `FR`, `ES`).
+  - Panduan lengkap setup MCP server/hub, tunnel jarak jauh (Tailscale Serve/Funnel & Cloudflare Quick Tunnel), *Quick Install* prebuilt, serta prompt AI agent yang memprioritaskan binary prebuilt (tanpa Rust).
+
+### Diperbaiki
+- **Dependensi Linker Linux (`.github/workflows/release.yml`, `README*.md`):** Menambahkan `libgbm-dev` untuk mengatasi error linking `unable to find library -lgbm` pada runner Ubuntu.
+- **Stabilitas Subproses & CI (`omni-proc/src/supervisor.rs`, `omni-core/src/security.rs`, `tests/e2e_daemon.rs`):** Membatasi *pipe drain* saat keluar normal dan mempertahankan `PSMODULEPATH`, memisahkan literal dummy key tes agar tidak memicu *false positive* Secret Scanning, serta mengganti assertion versi *hardcode* di `e2e_daemon.rs` menjadi `omni_core::VERSION`.
+
+---
+
 ## [0.6.1] - 2026-12-17
 
 ### Keamanan & Stabilitas (Hardening)

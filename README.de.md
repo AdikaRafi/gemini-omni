@@ -95,7 +95,7 @@ Folge diesen Schritten und erkläre verständlich, was du tust:
    - Wenn das klappt, überspringe Schritt 3.
 3. **Fallback — aus dem Quellcode bauen NUR wenn kein passendes Release existiert (z. B. HTTP 404) oder ich es wünsche:**
    - Git, aktuelles Rust/Cargo stable (`tray-icon 0.28` benötigt Rust 1.92+ für Desktop-Defaults; edition2024 mind. 1.85+) und C/C++-Compiler prüfen/installieren (vor Admin-/sudo-Befehlen fragen).
-   - Linux-Pakete: `pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev`.
+   - Linux-Pakete: `pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev`.
    - Repo klonen und `cargo build --release` (Headless-VPS: `--no-default-features`) ausführen.
 4. Daemon starten (Windows: `.\scripts\start.ps1`, erkennt Prebuilt und `target\release`; macOS/Linux: `<binary> serve --data-dir <dir>` im Hintergrund).
 5. Warten, bis Ports 8081, 8767 und 8768 antworten, dann `<binary> status --json` und `<binary> doctor --json` ausführen.
@@ -161,7 +161,7 @@ Gemini Omni nutzt **Rust Edition 2024** und benötigt **Git**, einen **C/C++-Com
 1. Git, C-Compiler, `pkg-config` und GTK/X11-Pakete installieren:
    ```bash
    # Ubuntu / Debian
-   sudo apt update && sudo apt install -y git build-essential pkg-config libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+   sudo apt update && sudo apt install -y git build-essential pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev
    # Fedora
    sudo dnf install -y git gcc pkgconf-pkg-config gtk3-devel libappindicator-gtk3-devel libxdo-devel
    # Arch Linux

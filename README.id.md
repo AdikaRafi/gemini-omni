@@ -99,7 +99,7 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
    - Cek/pasang Git, Rust/Cargo stable terbaru (`tray-icon 0.28` butuh Rust 1.92+ untuk build desktop default; minimum edition2024 adalah 1.85+), dan compiler C/C++:
      - Windows: Microsoft Visual Studio C++ Build Tools (workload "Desktop development with C++").
      - macOS: Xcode Command Line Tools (`xcode-select --install`).
-     - Linux: `git`, `build-essential`, `pkg-config`, `libclang-dev`, `libxcb1-dev`, `libxrandr-dev`, `libdbus-1-dev`, `libpipewire-0.3-dev`, `libwayland-dev`, `libegl-dev`, `libxdo-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`.
+     - Linux: `git`, `build-essential`, `pkg-config`, `libclang-dev`, `libxcb1-dev`, `libxrandr-dev`, `libdbus-1-dev`, `libpipewire-0.3-dev`, `libwayland-dev`, `libegl-dev`, `libgbm-dev`, `libxdo-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`.
    - Minta izin saya dulu sebelum menjalankan perintah yang butuh akses admin/sudo.
    - Clone `https://github.com/AdikaRafi/gemini-omni.git` ke folder yang rapi (sebutkan path-nya), lalu jalankan `cargo build --release` (atau `cargo build --release --no-default-features` untuk VPS Linux headless).
 4. Jalankan daemon Gemini Omni jika belum aktif:
@@ -201,7 +201,7 @@ Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Git**, **compiler C
    ```bash
    # Ubuntu / Debian
    sudo apt update
-   sudo apt install -y git build-essential pkg-config libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+   sudo apt install -y git build-essential pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev
 
    # Fedora
    sudo dnf install -y git gcc pkgconf-pkg-config gtk3-devel libappindicator-gtk3-devel libxdo-devel

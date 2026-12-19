@@ -36,7 +36,9 @@
 - [Guía de instalación (Desde cero)](#guía-de-instalación-desde-cero)
   - [Forma más rápida: Deja que un agente IA lo instale](#forma-más-rápida-deja-que-un-agente-ia-lo-instale)
   - [Instalación manual paso a paso](#instalación-manual-paso-a-paso)
-  - [Opciones adicionales (Multicuenta, Túneles, Inicio automático, Avanzado)](#opciones-adicionales)
+  - [Configuración de MCP en Gemini Omni](#configuración-de-mcp-en-gemini-omni)
+  - [Configuración del túnel remoto (Tailscale y Cloudflare)](#configuración-del-túnel-remoto-tailscale-y-cloudflare)
+  - [Opciones adicionales](#opciones-adicionales)
   - [Solución de problemas](#solución-de-problemas)
 - [Servicios y puertos](#servicios-y-puertos)
 - [Arquitectura](#arquitectura)
@@ -279,13 +281,84 @@ Se abrirá una ventana de navegador para iniciar sesión; al terminar, Gemini Om
 
 ---
 
+### Configuración de MCP en Gemini Omni
+
+Gemini Omni actúa a la vez como **servidor MCP** (`:8767` para clientes IA) y como **hub MCP** (importa servidores MCP externos `stdio` / `http` y plugins dentro de Gemini Omni).
+
+- **Endpoints y autenticación (`:8767`):** `/{token}/mcp` (Streamable HTTP), `/{token}/sse` (SSE, mensajes en `/{token}/messages/`), `/mcp` y `/sse` con `Authorization: Bearer <token>` o `X-Api-Key: <token>`, y `/health`. Por defecto, `?token=` / `?access_token=` solo acepta tokens HMAC TTL `omni1.*` (`server.mcp_allow_legacy_query_master_token: false`).
+  ```bash
+  ./target/release/gemini-omni mcp-token --ttl 30m --scope readonly --json
+  ```
+- **Cliente MCP genérico (`mcp.json`):**
+  ```json
+  {
+    "mcpServers": {
+      "gemini-omni": {
+        "type": "http",
+        "url": "http://127.0.0.1:8767/mcp",
+        "headers": { "Authorization": "Bearer <token>" }
+      }
+    }
+  }
+  ```
+- **Modo de exposición (`server.mcp_exposure_mode`):** Cambia desde el panel (**Plugins & Tools** -> **Tool Policies**) o vía `PUT /api/mcp/exposure-mode` (`x-admin-token`): `compact` (predeterminado: **9 meta-herramientas** `omni_discover_tools`, `omni_call_readonly`, `omni_batch_read`, `omni_call_tool`, `omni_run_pipeline`, `omni_job_start`, `omni_job_status`, `omni_ctx_query`, `omni_skills_router`), `curated` (9 meta-herramientas + hasta 15 herramientas esenciales) o `full` (todas las herramientas permitidas). Añade orígenes de navegador en `server.mcp_allowed_origins`.
+- **Añadir servidores MCP externos y plugins (`mcp_servers.json`):** Desde el panel (**Plugins & Tools**: activa **REA**, `rust-anything`, **AGY**, **Claude** o abre **Add or Manage Custom MCP Servers**), por CLI (`plugins list|enable|disable|sync`), API Admin (`GET`/`POST /api/mcp-servers`, `DELETE /api/mcp-servers/{id}`) o editando `mcp_servers.json`:
+  ```json
+  {
+    "servers": [
+      {
+        "id": "filesystem-extra",
+        "name": "filesystem-extra",
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+        "url": "",
+        "headers": {},
+        "env": {},
+        "cwd": null,
+        "enabled": true
+      }
+    ]
+  }
+  ```
+  Las herramientas importadas usan el prefijo `<server_id>__<tool_name>` (en Windows, `npx`/`npm`/`uvx`/`bunx`/`.cmd`/`.bat` se ejecutan automáticamente con `cmd /c`).
+
+---
+
+### Configuración del túnel remoto (Tailscale y Cloudflare)
+
+Expone solo el servidor MCP local (`:8767`) por HTTPS; el panel Admin (`:8768`) permanece limitado a `127.0.0.1`.
+
+1. **Instalar e iniciar sesión en Tailscale:**
+   - **Windows:** `winget install -e --id Tailscale.Tailscale` (o `.exe`/`.msi`), e inicia sesión desde el icono de la bandeja (se detecta en `PATH` o `C:\Program Files\Tailscale\tailscale.exe`).
+   - **macOS:** Instala la app Standalone/App Store y crea un enlace a la CLI (`sudo ln -s /Applications/Tailscale.app/Contents/MacOS/Tailscale /usr/local/bin/tailscale`), o instala la variante CLI open-source con `brew install --formula tailscale && sudo brew services start tailscale && sudo tailscale up` *(compartir archivos/directorios con Funnel requiere la variante open-source)*.
+   - **Linux:** `curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up` (opcional sin root: `sudo tailscale set --operator="$USER"`).
+2. **Requisitos del tailnet** (`https://login.tailscale.com/admin/`): comprueba que `tailscale status --json` devuelva `"BackendState": "Running"` y un `Self.DNSName` (Funnel requiere v1.38.3+). En **DNS**, activa **MagicDNS** y **HTTPS Certificates** *(los nombres quedan en registros públicos de Certificate Transparency; activar/desactivar repetidamente puede llegar al límite de Let's Encrypt de ~34 h)*. Para `public` (Funnel), entra en **Access controls** -> **Funnel** -> **Add Funnel to policy** (propagación DNS de hasta ~10 min).
+3. **Iniciar el túnel** (tarjeta **MCP Tunnel** del panel, CLI o `POST /api/tunnel/start` con `x-admin-token`):
+   ```powershell
+   # Windows
+   .\scripts\start.ps1 -Tunnel tailscale -Expose private
+   .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
+   ```
+   ```bash
+   # macOS / Linux (puertos HTTPS permitidos: 443, 8443, 10000)
+   ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose private
+   ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose public --tunnel-https-port 8443
+   ./target/release/gemini-omni tunnel status --json
+   ./target/release/gemini-omni tunnel stop
+   ```
+   Claves de `config.json` bajo `"tunnel"`: `mode`, `target_port` (`8767`), `expose` (`private`|`public`), `https_port` (`443`|`8443`|`10000`), `force_overwrite` (`false`), `tunnel_idle_timeout_minutes` (`0`). La URL activa se guarda en `public-url.txt`. No se sobrescriben mappings ajenos sin `force_overwrite` / `--tunnel-force-overwrite` ni se escala un `Serve` privado ajeno a `Funnel` público. En `public`, usa tokens `omni1.*` de vida corta.
+4. **Cloudflare Quick Tunnel (URL temporal):** instala `cloudflared` en `PATH` y ejecuta `./target/release/gemini-omni serve --tunnel cloudflare` (Windows: `.\scripts\start.ps1 -Tunnel cloudflare`).
+
+---
+
 ### Opciones adicionales
 
 <details>
 <summary><strong>Multicuenta, Túnel remoto, Inicio automático y Opciones avanzadas</strong></summary>
 
 - **Multicuenta:** Añade otra cuenta con `cdp-login --account backup1 --label "Backup"` o sincronizando otro perfil desde la extensión, y elige `priority_failover`, `round_robin` o `pinned` en el panel.
-- **Túnel MCP remoto:** Tailscale (`--tunnel tailscale --tunnel-expose private|public --tunnel-https-port 8443`) o Cloudflare (`--tunnel cloudflare`). Consulta/detén con `tunnel status --json` y `tunnel stop`.
+- **Túnel MCP remoto:** Consulta la sección [Configuración del túnel remoto (Tailscale y Cloudflare)](#configuración-del-túnel-remoto-tailscale-y-cloudflare) arriba.
 - **Inicio automático:** En Windows usa `.\scripts\install-autostart.ps1 -Enable` (`-Disable` para quitar). En macOS/Linux usa `launchd` o `systemd --user` apuntando a `gemini-omni serve --data-dir /ruta/a/gemini-omni`.
 - **Opciones avanzadas:** Flags de Cargo (`--no-default-features`, `--features telegram`, `--features cdp-browser`), sesiones aisladas (`launch claude|agy`), tokens HMAC (`mcp-token --ttl 30m --scope readonly --json`), skills/plugins (`skills sync`, `plugins list|enable|sync`) y variables de entorno (`OMNI_CDP_BROWSER_BIN`, `GEMINI_OMNI_MAINTENANCE_INTERVAL_SECS`, `GEMINI_OMNI_TELEGRAM_TOKEN`, `GEMINI_OMNI_TELEGRAM_CHATS`, `GEMINI_OMNI_LOOPBACK_UPSTREAM`).
 
@@ -307,6 +380,10 @@ Se abrirá una ventana de navegador para iniciar sesión; al terminar, Gemini Om
 | Error en `gtk-sys` / `libappindicator` | Linux | Instala `libgtk-3-dev libayatana-appindicator3-dev` o compila con `--no-default-features --features cdp-browser`. |
 | Cookies en VPS Headless | Linux | Reenvía el puerto (`ssh -L 8768:127.0.0.1:8768 user@vps`) y sincroniza localmente con el `admin-token.txt` del VPS. |
 | `PortCollision` / puerto ocupado | Todos | Detén instancias previas (`.\scripts\start.ps1 -Stop`) o pasa `--gateway-port`, `--mcp-port`, `--admin-port`. |
+| `Tailscale binary not found` | Todos | Instala Tailscale (Windows: `winget install -e --id Tailscale.Tailscale`; Linux: `install.sh`; macOS: symlink a `/usr/local/bin/tailscale` o `brew install --formula tailscale`). |
+| `BackendState` / `MagicDNS name is empty` | Todos | Ejecuta `tailscale up` y activa **MagicDNS** + **HTTPS Certificates** en **DNS** de la consola de Tailscale. |
+| `Funnel not available` / `ConflictRefused` | Todos | Funnel requiere Tailscale v1.38.3+, atributo `funnel` en **Access controls** y puerto `443`/`8443`/`10000` (~10 min propagación DNS, límite Let's Encrypt ~34 h). Ante conflicto, usa otro puerto o `--tunnel-force-overwrite`. |
+| `MCP server '...' initialize timed out` / `HTTP 401` | Todos | Prueba el comando `stdio` por separado (timeout 20 s; Windows envuelve `npx`/`npm`/`uvx`/`bunx` con `cmd /c`). `?token=` solo acepta tokens `omni1.*` por defecto. |
 
 </details>
 

@@ -36,6 +36,8 @@
 - [Panduan Pemasangan (Dari 0)](#panduan-pemasangan-dari-0)
   - [Cara Tercepat: Minta AI Agent Memasangkan](#cara-tercepat-minta-ai-agent-memasangkan)
   - [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah)
+  - [Setup MCP di Gemini Omni](#setup-mcp-di-gemini-omni)
+  - [Setup Tunnel Jarak Jauh (Tailscale & Cloudflare)](#setup-tunnel-jarak-jauh-tailscale--cloudflare)
   - [Pengaturan Tambahan (Opsional)](#pengaturan-tambahan-opsional)
   - [Troubleshooting](#troubleshooting)
 - [Layanan dan Port](#layanan-dan-port)
@@ -344,6 +346,201 @@ Hubungkan **Claude Code**, **Cursor**, **OpenCode**, atau **Codex** secara otoma
 
 ---
 
+### Setup MCP di Gemini Omni
+
+Gemini Omni bekerja sebagai **dua peran sekaligus**: MCP **server** (menyediakan tool PC, skill, dan plugin ke klien AI di `:8767`) dan MCP **hub** (memasukkan server MCP eksternal `stdio` / `http` serta plugin ke dalam Gemini Omni).
+
+#### A. Membuka Server MCP Gemini Omni ke Klien AI (`:8767`)
+
+| Endpoint | Metode / Autentikasi | Fungsi |
+| :--- | :--- | :--- |
+| `http://127.0.0.1:8767/{token}/mcp` | Path token | Streamable HTTP (default untuk sebagian besar klien) |
+| `http://127.0.0.1:8767/mcp` | `Authorization: Bearer <token>` atau `X-Api-Key: <token>` | Streamable HTTP tanpa menaruh token di URL |
+| `http://127.0.0.1:8767/{token}/sse` | Path token (pesan ke `/{token}/messages/`) | Transport SSE (klien lama; tersedia juga `/sse` + `/messages/` dengan header auth) |
+| `http://127.0.0.1:8767/health` | Minimal tanpa auth (detail lengkap dengan auth) | Status kesiapan, jumlah tool, dan status tunnel |
+
+- **Query string (`?token=` / `?access_token=`):** Secara default hanya menerima **token TTL HMAC `omni1.*`** (`server.mcp_allow_legacy_query_master_token: false`).
+- **Hubungkan otomatis klien populer:** Gunakan Langkah 6 di atas (`gemini-omni connect claude|cursor|opencode|codex|all --write`).
+- **Konfigurasi manual untuk klien MCP lain** (ganti `<token>` dengan isi `secret-token.txt` untuk lokal, atau token `omni1.*` untuk akses jarak jauh/read-only):
+  ```json
+  {
+    "mcpServers": {
+      "gemini-omni": {
+        "type": "http",
+        "url": "http://127.0.0.1:8767/mcp",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+  ```
+- **Buat token berumur pendek (disarankan untuk klien jarak jauh / bersama):**
+  ```bash
+  ./target/release/gemini-omni mcp-token --ttl 30m --scope readonly --json
+  ./target/release/gemini-omni mcp-token --ttl 2h --scope full --ip 203.0.113.10 --json
+  ```
+
+#### B. Pilih Mode Eksposur MCP
+
+Atur `server.mcp_exposure_mode` di `config.json`, ubah dropdown di **Dashboard Admin** (`http://127.0.0.1:8768/`) -> **Plugin & Tool** -> **Kebijakan Tool**, atau panggil `PUT /api/mcp/exposure-mode` (header `x-admin-token: <admin-token.txt>`):
+
+| Mode | Tool yang Ditampilkan di `tools/list` | Cocok Untuk |
+| :--- | :--- | :--- |
+| `compact` *(default)* | **9 meta-tool** (`omni_discover_tools`, `omni_call_readonly`, `omni_batch_read`, `omni_call_tool`, `omni_run_pipeline`, `omni_job_start`, `omni_job_status`, `omni_ctx_query`, `omni_skills_router`) | Hemat token saat ratusan plugin/tool aktif |
+| `curated` | 9 meta-tool + hingga **15 tool inti** (`get_system_info`, `read_file`, `write_file`, `edit_file`, `list_directory`, `search_files`, `run_command`, `git_status`, `git_diff`, `git_log`, `list_processes`, `list_windows`, `take_screenshot`, `memory_read`, `memory_write`) | Pemanggilan langsung tanpa membebani konteks |
+| `full` | 9 meta-tool + semua tool yang diizinkan kebijakan | Klien yang butuh seluruh skema tool secara langsung |
+
+```bash
+curl -X PUT http://127.0.0.1:8768/api/mcp/exposure-mode \
+  -H "x-admin-token: $(cat admin-token.txt)" \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"compact"}'
+```
+
+Opsi tambahan `server` di `config.json`: `mcp_always_allow_hints` (default `false`), `mcp_allow_legacy_query_master_token` (default `false`), dan `mcp_allowed_origins` (default `[]`; origin loopback dan `public_url` tunnel aktif otomatis diizinkan untuk request browser).
+
+#### C. Tambah Server MCP Eksternal & Plugin ke Dalam Gemini Omni
+
+Tool impor akan didaftarkan dengan awalan `<server_id>__<tool_name>` dan bisa dicari lewat `omni_discover_tools` (atau langsung muncul di mode `full` bila diizinkan kebijakan). Deteksi *read-only* bersifat konservatif kecuali server sumber mengirim `annotations.readOnlyHint`.
+
+1. **Lewat Dashboard Admin (paling mudah):** Buka `http://127.0.0.1:8768/` -> **Plugin & Tool**:
+   - Plugin terdeteksi otomatis (**REA**, **`rust-anything`**, **AGY**, **Claude**) tampil di **Plugin Terdeteksi**: klik **Aktifkan** (`allow`) atau **Aktifkan (Ask)** (`ask`), lalu **Sinkronkan Semua Plugin**.
+   - Server custom: buka **Tambah atau Kelola Server MCP Custom**, isi **ID Server**, **Transport** (`stdio` atau `http`), **Command / URL**, dan **Args** (pisahkan dengan spasi, opsional), lalu klik **Tambah Server MCP**.
+2. **Lewat `mcp_servers.json` (di folder data):** Edit langsung jika butuh `headers`, `env`, atau `cwd`, lalu sinkronkan lewat CLI atau restart daemon:
+   ```json
+   {
+     "servers": [
+       {
+         "id": "filesystem-extra",
+         "name": "filesystem-extra",
+         "transport": "stdio",
+         "command": "npx",
+         "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+         "url": "",
+         "headers": {},
+         "env": {},
+         "cwd": null,
+         "enabled": true
+       },
+       {
+         "id": "remote-mcp",
+         "name": "remote-mcp",
+         "transport": "http",
+         "command": "",
+         "args": [],
+         "url": "https://example.com/mcp",
+         "headers": {
+           "Authorization": "Bearer <token-server-eksternal>"
+         },
+         "env": {},
+         "cwd": null,
+         "enabled": true
+       }
+     ]
+   }
+   ```
+   *(Di Windows, perintah `npx`, `npm`, `uvx`, `bunx`, `.cmd`, dan `.bat` otomatis dijalankan lewat `cmd /c`. Server HTTP boleh merespons JSON maupun baris SSE `data:`.)*
+3. **Lewat CLI atau Admin API:**
+   ```bash
+   ./target/release/gemini-omni plugins list --json
+   ./target/release/gemini-omni plugins enable <plugin-id> --policy allow
+   ./target/release/gemini-omni plugins disable <plugin-id>
+   ./target/release/gemini-omni plugins sync --json
+   ```
+   Endpoint Admin API (dengan header `x-admin-token`): `GET /api/mcp-servers`, `POST /api/mcp-servers` (JSON satu objek seperti di `servers[]`; disimpan atomik lalu memanggil `sync_registry`), dan `DELETE /api/mcp-servers/{id}`.
+
+---
+
+### Setup Tunnel Jarak Jauh (Tailscale & Cloudflare)
+
+Buka akses server MCP lokal (`:8767`) lewat HTTPS agar klien AI jarak jauh atau cloud bisa terhubung dengan aman. Hanya port `:8767` yang diekspos; Dashboard Admin (`:8768`) tetap terkunci di `127.0.0.1`.
+
+#### Opsi 1: Tailscale (Direkomendasikan — URL `https://*.ts.net` Stabil)
+
+1. **Pasang dan login ke Tailscale:**
+   - **Windows 10/11:** Pasang lewat `winget install -e --id Tailscale.Tailscale` (atau unduh installer `.exe`/`.msi` dari `tailscale.com/download`), lalu klik ikon Tailscale di tray dan pilih **Log in**. Gemini Omni mencari `tailscale.exe` di `PATH` atau `C:\Program Files\Tailscale\tailscale.exe`.
+   - **macOS:** Pasang versi **Standalone** atau **App Store** lalu buat symlink CLI ke `PATH` (`sudo ln -s /Applications/Tailscale.app/Contents/MacOS/Tailscale /usr/local/bin/tailscale`), **atau** pasang versi open-source CLI lewat Homebrew (`brew install --formula tailscale && sudo brew services start tailscale && sudo tailscale up`). *(Port forwarding berjalan di ketiga varian; berbagi file/direktori lewat Funnel memerlukan varian open-source.)*
+   - **Linux:**
+     ```bash
+     curl -fsSL https://tailscale.com/install.sh | sh
+     sudo tailscale up
+     # Opsional: izinkan user non-root mengelola Serve/Funnel
+     sudo tailscale set --operator="$USER"
+     ```
+2. **Pastikan Tailscale aktif:**
+   ```bash
+   tailscale status --json
+   ```
+   Pastikan `"BackendState": "Running"` dan `"DNSName"` di dalam `"Self"` tidak kosong (contoh: `my-pc.tail1234.ts.net.`). Funnel memerlukan Tailscale **v1.38.3 atau lebih baru**.
+3. **Aktifkan prasyarat tailnet** (di Tailscale Admin Console `https://login.tailscale.com/admin/`):
+   - **DNS -> MagicDNS:** Aktifkan **MagicDNS** (wajib untuk `private` Serve maupun `public` Funnel).
+   - **DNS -> HTTPS Certificates:** Klik **Enable HTTPS** dan setujui bahwa nama perangkat serta domain tailnet dicatat di log publik Certificate Transparency. Hindari menyalakan/mematikan berulang kali karena batas *rate limit* Let's Encrypt bisa menahan permintaan hingga sekitar 34 jam.
+   - **Access controls -> Funnel** *(khusus mode `public`)*: Buka bagian **Funnel** lalu klik **Add Funnel to policy** (atau tambahkan blok `nodeAttrs` di bawah sebagai Owner/Admin/Network admin). Propagasi DNS publik domain `*.ts.net` baru bisa memakan waktu hingga ~10 menit.
+     ```json
+     "nodeAttrs": [
+       {
+         "target": ["autogroup:member"],
+         "attr": ["funnel"]
+       }
+     ]
+     ```
+4. **Jalankan tunnel Tailscale (pilih salah satu cara):**
+   - **Dashboard Admin (paling mudah):** Buka `http://127.0.0.1:8768/` -> kartu **Tunnel MCP** -> pilih **Mode Tunnel** `tailscale`, **Eksposur Tailscale** `private` (Serve, khusus tailnet) atau `public` (Funnel, internet publik), **Port HTTPS** (`443`, `8443`, atau `10000`), lalu klik **Buka Tunnel MCP**. Salin URL dari **URL Endpoint MCP Aktif**.
+   - **CLI / `start.ps1`:**
+     ```powershell
+     # Windows — private (khusus tailnet, Serve) atau public (internet, Funnel)
+     .\scripts\start.ps1 -Tunnel tailscale -Expose private
+     .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
+     ```
+     ```bash
+     # macOS / Linux
+     ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose private
+     ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose public --tunnel-https-port 8443
+     ```
+     *(Tambahkan `--tunnel-force-overwrite` hanya saat memanggil `gemini-omni serve` langsung jika memang sengaja ingin menimpa mapping asing di port tersebut.)*
+   - **`config.json` & Admin API:**
+     ```json
+     "tunnel": {
+       "mode": "tailscale",
+       "target_port": 8767,
+       "expose": "private",
+       "https_port": 443,
+       "force_overwrite": false,
+       "tunnel_idle_timeout_minutes": 0
+     }
+     ```
+     ```bash
+     curl -X POST http://127.0.0.1:8768/api/tunnel/start \
+       -H "x-admin-token: $(cat admin-token.txt)" \
+       -H "Content-Type: application/json" \
+       -d '{"mode":"tailscale","expose":"public","https_port":8443}'
+     ```
+5. **Cek status, perilaku keamanan, dan cara menghentikan:**
+   - Di balik layar, Gemini Omni menjalankan `tailscale serve --bg --https=<port> 127.0.0.1:<mcp_port>` (`private`) atau `tailscale funnel --bg --https=<port> 127.0.0.1:<mcp_port>` (`public`).
+   - URL aktif otomatis ditulis ke `public-url.txt`: `https://<dns>[:<port>]/{token}/mcp`, `/{token}/sse`, dan `/health`.
+   - **Proteksi konflik:** Startup menolak port selain `443`, `8443`, atau `10000`, menolak menimpa mapping Serve/Funnel milik aplikasi lain kecuali `force_overwrite` bernilai `true`, dan **menolak menaikkan (eskalasi)** mapping privat `Serve` milik layanan lain menjadi `Funnel` publik. Perintah stop hanya menghapus mapping milik Gemini Omni:
+     ```bash
+     ./target/release/gemini-omni tunnel status --json
+     ./target/release/gemini-omni tunnel stop
+     ```
+   - **Tips keamanan untuk `public` Funnel:** Pakai token TTL pendek `omni1.*` (`gemini-omni mcp-token --ttl 30m --scope readonly --json`) ketimbang membagikan URL token master permanen, dan pertimbangkan mengisi `tunnel.tunnel_idle_timeout_minutes` (mis. `15` atau `30`).
+
+#### Opsi 2: Cloudflare Quick Tunnel (URL Sementara `*.trycloudflare.com`)
+
+Butuh `cloudflared` di `PATH` (atau di `C:\Program Files (x86)\cloudflared\` / `C:\Program Files\cloudflared\` pada Windows). Tanpa akun; URL berubah tiap restart:
+
+```powershell
+# Windows
+.\scripts\start.ps1 -Tunnel cloudflare
+```
+```bash
+# macOS / Linux
+./target/release/gemini-omni serve --tunnel cloudflare
+```
+
+---
+
 ### Pengaturan Tambahan (Opsional)
 
 Kamu boleh melewati seluruh bagian ini jika pemasangan dasar di atas sudah cukup.
@@ -359,35 +556,6 @@ Tambahkan 2 akun Google atau lebih agar Gemini Omni otomatis pindah saat satu ak
   ./target/release/gemini-omni models sync
   ```
 - Atur strategi di Dashboard Admin (`http://127.0.0.1:8768/`) atau `config.json` (`gateway.routing_strategy`): `priority_failover` (default), `round_robin`, atau `pinned`.
-
-</details>
-
-<details>
-<summary><strong>Akses MCP Jarak Jauh (Tailscale atau Cloudflare Tunnel)</strong></summary>
-
-Buka akses server MCP lokal (`:8767`) lewat HTTPS agar bisa dijangkau klien AI jarak jauh/cloud.
-
-- **Tailscale** (butuh CLI `tailscale` sudah login; port Funnel publik: `443`, `8443`, `10000`):
-  ```powershell
-  # Windows
-  .\scripts\start.ps1 -Tunnel tailscale -Expose private
-  .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
-  ```
-  ```bash
-  # macOS / Linux
-  ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose private
-  ./target/release/gemini-omni serve --tunnel tailscale --tunnel-expose public --tunnel-https-port 8443
-  ```
-- **Cloudflare Quick Tunnel** (butuh `cloudflared` di `PATH`):
-  ```bash
-  ./target/release/gemini-omni serve --tunnel cloudflare
-  ```
-- Cek atau matikan tunnel:
-  ```bash
-  ./target/release/gemini-omni tunnel status --json
-  ./target/release/gemini-omni tunnel stop
-  ```
-URL aktif otomatis ditulis ke `public-url.txt`.
 
 </details>
 
@@ -502,6 +670,12 @@ Jalankan `systemctl --user daemon-reload && systemctl --user enable --now gemini
 | Gagal build di `gtk-sys` / `libappindicator` | Linux | Pasang `libgtk-3-dev libayatana-appindicator3-dev` atau build dengan `--no-default-features --features cdp-browser`. |
 | Sinkron cookie di VPS Linux Headless | Linux | Lakukan port forwarding `ssh -L 8768:127.0.0.1:8768 user@vps`, lalu jalankan ekstensi di browser lokal memakai `admin-token.txt` dari VPS. |
 | `PortCollision` / `address already in use` | Semua | Hentikan proses yang masih aktif (`.\scripts\start.ps1 -Stop`) atau ganti port lewat `--gateway-port`, `--mcp-port`, `--admin-port`. |
+| `Tailscale binary not found` | Semua | Pasang Tailscale (`winget install -e --id Tailscale.Tailscale` di Windows, `curl -fsSL https://tailscale.com/install.sh \| sh` di Linux). Di macOS, symlink `/Applications/Tailscale.app/Contents/MacOS/Tailscale` ke `/usr/local/bin/tailscale` atau pakai `brew install --formula tailscale`. |
+| `Tailscale BackendState is '...'` / `MagicDNS name is empty` | Semua | Jalankan `tailscale up` (atau login lewat ikon tray) lalu aktifkan **MagicDNS** dan **HTTPS Certificates** di menu **DNS** Tailscale Admin Console. |
+| `Funnel not available` / *rate limit* sertifikat | Semua | Butuh Tailscale v1.38.3+. Tambahkan atribut node `funnel` di **Access controls**, gunakan port HTTPS `443`, `8443`, atau `10000`, tunggu hingga ~10 menit untuk propagasi DNS publik, dan hindari toggle HTTPS berulang (limit Let's Encrypt bisa menahan ~34 jam). |
+| `ConflictRefused` / `refusing to escalate to public Funnel` | Semua | Port HTTPS Tailscale tersebut dipakai layanan lain. Pilih `8443` atau `10000`, cek `tailscale serve status`, atau pakai `--tunnel-force-overwrite` (mapping `Serve` privat asing tidak akan dinaikkan ke `Funnel` publik). |
+| `MCP server '...' initialize timed out` | Semua | Uji perintah `stdio` secara mandiri (batas timeout 20 detik). Di Windows, `npx`/`npm`/`uvx`/`bunx`/`.cmd`/`.bat` otomatis dibungkus lewat `cmd /c`. |
+| `HTTP 401` pada `/{token}/mcp` atau `?token=` | Semua | Gunakan path token, `Authorization: Bearer <token>`, atau `X-Api-Key`. Query string (`?token=`) secara default hanya menerima token `omni1.*` (`server.mcp_allow_legacy_query_master_token: false`). |
 
 </details>
 

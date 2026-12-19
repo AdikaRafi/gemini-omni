@@ -14,7 +14,11 @@ param(
 
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if (-not $DataDir) { $DataDir = $Root }
-$Exe = Join-Path $Root "target\release\gemini-omni.exe"
+$ExeCandidates = @(
+    (Join-Path $Root "gemini-omni.exe"),
+    (Join-Path $Root "target\release\gemini-omni.exe")
+)
+$Exe = $ExeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 $PidFile = Join-Path $DataDir "omni.pid"
 $UrlFile = Join-Path $DataDir "public-url.txt"
 $TokFile = Join-Path $DataDir "secret-token.txt"
@@ -53,8 +57,8 @@ if ($Stop) {
     exit 0
 }
 
-if (-not (Test-Path $Exe)) {
-    Write-Error "Release binary not found at $Exe. Run 'cargo build --release' first."
+if (-not $Exe) {
+    Write-Error "gemini-omni.exe not found in $Root or $Root\target\release\. Install a prebuilt release with scripts\install.ps1 or run 'cargo build --release' first."
     exit 1
 }
 

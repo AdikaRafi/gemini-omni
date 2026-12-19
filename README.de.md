@@ -77,34 +77,33 @@
 
 ## Installationsanleitung (Von Null)
 
-Du brauchst **keine** Vorkenntnisse mit Rust oder Servern, um Gemini Omni zu installieren. Folge den Schritten einfach von oben nach unten. Auf einem frischen Computer dauert die Einrichtung etwa **10 bis 15 Minuten** (hauptsächlich Downloads und die erste Kompilierung).
+Du brauchst **keine** Vorkenntnisse mit Rust oder Servern, um Gemini Omni zu installieren. Mit einem veröffentlichten **Prebuilt-Release** sind es nur **~10 MB** **ohne Rust oder C++-Compiler**. Die Kompilierung aus dem Quellcode (Fallback) dauert etwa **10 bis 15 Minuten** und benötigt unter Windows ca. **5 bis 12 GB**.
 
 ### Schnellster Weg: Von einem KI-Agenten installieren lassen
 
 Wenn du bereits einen KI-Coding-Agenten nutzt (**Claude Code**, **Cursor**, **Antigravity**, **OpenCode** oder **Codex**), kopiere diesen Prompt einfach in den Chat. Der Agent prüft dein System, installiert fehlende Programme, baut Gemini Omni und sagt dir genau, wann du dich bei Google anmelden sollst.
 
 ```text
-Bitte installiere und richte Gemini Omni (https://github.com/AdikaRafi/gemini-omni.git) komplett von Null auf meinem Computer ein.
+Bitte installiere und richte Gemini Omni (https://github.com/AdikaRafi/gemini-omni) auf meinem Computer ein.
 
 Folge diesen Schritten und erkläre verständlich, was du tust:
 1. Erkenne mein Betriebssystem (Windows, macOS, Linux Desktop oder Headless-Linux-VPS) und die CPU-Architektur.
-2. Prüfe, ob Git, Rust/Cargo (Version 1.85.0 oder neuer) und der C/C++-Compiler installiert sind:
-   - Windows: Microsoft Visual Studio C++ Build Tools (Workload "Desktop development with C++").
-   - macOS: Xcode Command Line Tools (`xcode-select --install`).
-   - Linux Desktop: git, build-essential/gcc, pkg-config, GTK3, libayatana-appindicator3, libxdo-dev.
-   - Linux Headless/VPS: git und build-essential/gcc (GUI-Bibliotheken weglassen).
-   Installiere oder aktualisiere fehlende Tools. Frage mich vorher, wenn Admin-/sudo-Rechte nötig sind.
-3. Klone https://github.com/AdikaRafi/gemini-omni.git in einen passenden Ordner (nenne mir den genauen Pfad) und kompiliere im Release-Modus:
-   - Desktop: `cargo build --release`
-   - Headless-Linux-VPS: `cargo build --release --no-default-features`
-   Falls Fehler zu edition2024 oder dem Linker auftreten, behebe die Voraussetzung und versuche es erneut.
-4. Starte den Gemini-Omni-Daemon zum ersten Mal:
-   - Windows: `.\scripts\start.ps1` (bei Skriptsperre mit `-ExecutionPolicy Bypass`)
-   - macOS / Linux: `./target/release/gemini-omni serve` im Hintergrund (oder nenne mir den Terminalbefehl)
-5. Warte, bis die Ports 8081, 8767 und 8768 antworten, und führe `status --json` sowie `doctor --json` aus.
-6. Pausiere und erkläre mir klar, wie ich mein Google-Gemini-Konto verbinde (per Browser-Erweiterung `extension/` oder `cdp-login --account main --label "Primary"`). Lies, zeige oder sende NIEMALS den Inhalt von `admin-token.txt` oder `secret-token.txt` nach außen.
-7. Sobald ich bestätigt habe, dass mein Konto verbunden ist, führe `models sync` aus und frage mich, welche KI-Clients (Claude Code, Cursor, OpenCode oder Codex) per `connect <client> --write` angebunden werden sollen.
+2. **Prebuilt-Release zuerst prüfen (kein Rust oder C++ nötig, ~10 MB):**
+   - Prüfe https://api.github.com/repos/AdikaRafi/gemini-omni/releases/latest auf ein passendes Release (SHA256 mit `SHA256SUMS.txt` prüfen).
+   - Windows (x86_64): `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex`.
+   - macOS / Linux (x86_64): `scripts/install.sh` (`GEMINI_OMNI_HEADLESS=1` auf Headless-VPS; unter macOS bei Bedarf `xattr -d com.apple.quarantine`).
+   - Wenn das klappt, überspringe Schritt 3.
+3. **Fallback — aus dem Quellcode bauen NUR wenn kein passendes Release existiert (z. B. HTTP 404) oder ich es wünsche:**
+   - Git, aktuelles Rust/Cargo stable (`tray-icon 0.28` benötigt Rust 1.92+ für Desktop-Defaults; edition2024 mind. 1.85+) und C/C++-Compiler prüfen/installieren (vor Admin-/sudo-Befehlen fragen).
+   - Linux-Pakete: `pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev`.
+   - Repo klonen und `cargo build --release` (Headless-VPS: `--no-default-features`) ausführen.
+4. Daemon starten (Windows: `.\scripts\start.ps1`, erkennt Prebuilt und `target\release`; macOS/Linux: `<binary> serve --data-dir <dir>` im Hintergrund).
+5. Warten, bis Ports 8081, 8767 und 8768 antworten, dann `<binary> status --json` und `<binary> doctor --json` ausführen.
+6. Pausieren und erklären, wie ich mein Google-Gemini-Konto verbinde (`extension/` oder `cdp-login --account main --label "Primary"`). NIEMALS `admin-token.txt` oder `secret-token.txt` auslesen oder nach außen senden.
+7. Nach Bestätigung `models sync` ausführen und fragen, ob KI-Clients (`connect <client> --write`), MCP-Exposure-Mode / externe MCP-Server (`mcp_servers.json`) oder ein Tailscale-/Cloudflare-Tunnel eingerichtet werden sollen.
 ```
+
+**Schnellinstallation (Prebuilt, ohne Rust):** Windows: `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` · macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` *(erfordert ein veröffentlichtes GitHub Release `v*` aus `.github/workflows/release.yml`)*.
 
 ---
 

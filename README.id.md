@@ -79,36 +79,57 @@ Sebelum memasang, cek dukungan fitur pada sistem operasi yang kamu pakai berdasa
 
 ## Panduan Pemasangan (Dari 0)
 
-Kamu **tidak perlu** pengalaman Rust atau server untuk memasang Gemini Omni. Ikuti saja langkahnya urut dari atas ke bawah. Di komputer yang benar-benar baru, prosesnya sekitar **10 sampai 15 menit** (sebagian besar hanya menunggu unduhan dan kompilasi pertama).
+Kamu **tidak perlu** pengalaman Rust atau server untuk memasang Gemini Omni. Jika **GitHub Release prebuilt** sudah dipublikasikan, instalasi hanya butuh sekitar **~10 MB** **tanpa install Rust atau compiler C++**. Build dari source (opsi fallback jika belum ada binary sesuai OS kamu) memakan sekitar **10 sampai 15 menit** dan ruang sekitar **5 sampai 12 GB** di Windows (mayoritas untuk Rust dan Visual Studio Build Tools).
 
 ### Cara Tercepat: Minta AI Agent Memasangkan
 
-Kalau kamu sudah memakai AI coding agent (seperti **Claude Code**, **Cursor**, **Antigravity**, **OpenCode**, atau **Codex**), cukup salin dan tempel prompt di bawah ini ke chat agent kamu. Agent akan mengecek OS, memasang alat yang kurang, membangun Gemini Omni, lalu berhenti saat waktunya kamu login ke Google.
+Kalau kamu sudah memakai AI coding agent (seperti **Claude Code**, **Cursor**, **Antigravity**, **OpenCode**, atau **Codex**), cukup salin dan tempel prompt di bawah ini ke chat agent kamu. Agent akan memprioritaskan **binary prebuilt (tanpa Rust)**, baru *fallback* ke build dari source bila memang belum tersedia, menyalakan daemon, lalu berhenti saat waktunya kamu login ke Google.
 
 ```text
-Tolong pasangkan dan siapkan Gemini Omni (https://github.com/AdikaRafi/gemini-omni.git) di komputer saya dari nol.
+Tolong pasangkan dan siapkan Gemini Omni (https://github.com/AdikaRafi/gemini-omni) di komputer saya.
 
 Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
 1. Deteksi sistem operasi saya (Windows, macOS, Linux Desktop, atau VPS Linux tanpa GUI) dan arsitektur CPU.
-2. Cek apakah Git, Rust/Cargo (versi 1.85.0 atau lebih baru), dan compiler C/C++ sudah terpasang:
-   - Windows: Microsoft Visual Studio C++ Build Tools (workload "Desktop development with C++").
-   - macOS: Xcode Command Line Tools (`xcode-select --install`).
-   - Linux Desktop: git, build-essential/gcc, pkg-config, GTK3, libayatana-appindicator3, libxdo-dev.
-   - Linux Headless/VPS: git dan build-essential/gcc (lewati library GUI desktop).
-   Pasang atau perbarui yang belum ada. Minta izin saya dulu sebelum menjalankan perintah yang butuh akses admin/sudo.
-3. Clone https://github.com/AdikaRafi/gemini-omni.git ke folder workspace yang rapi (sebutkan lokasi foldernya), lalu build versi release:
-   - OS Desktop: `cargo build --release`
-   - VPS Linux Headless: `cargo build --release --no-default-features`
-   Jika muncul error edition2024 atau linker, perbaiki prasyaratnya lalu coba ulang.
-4. Jalankan daemon Gemini Omni pertama kali:
-   - Windows: `.\scripts\start.ps1` (gunakan `-ExecutionPolicy Bypass` jika skrip diblokir)
-   - macOS / Linux: `./target/release/gemini-omni serve` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka)
-5. Tunggu hingga port 8081, 8767, dan 8768 aktif, lalu jalankan:
-   - `status --json`
-   - `doctor --json`
-6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (lewat ekstensi di folder `extension/` atau perintah `cdp-login --account main --label "Primary"`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
-7. Setelah akun terhubung, jalankan `models sync` dan tanyakan klien AI mana (Claude Code, Cursor, OpenCode, atau Codex) yang ingin dihubungkan memakai `connect <client> --write`.
+2. **Prioritaskan binary prebuilt terlebih dahulu (tanpa Rust atau C++ Build Tools, ~10 MB):**
+   - Cek https://api.github.com/repos/AdikaRafi/gemini-omni/releases/latest apakah ada release yang cocok dengan OS/arsitektur saya (verifikasi SHA256 memakai `SHA256SUMS.txt`).
+   - Windows (x86_64): jalankan `scripts/install.ps1` (mis. `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex`).
+   - macOS (arm64/x86_64) atau Linux (x86_64): jalankan `scripts/install.sh` (set `GEMINI_OMNI_HEADLESS=1` untuk VPS Linux tanpa GUI). Di macOS, hapus atribut karantina Gatekeeper (`xattr -d com.apple.quarantine`) bila diperlukan.
+   - Jika binary prebuilt berhasil dipasang, lewati Langkah 3.
+3. **Fallback — build dari source HANYA jika belum ada release prebuilt yang cocok (mis. HTTP 404) atau jika saya memang minta compile dari source:**
+   - Cek/pasang Git, Rust/Cargo stable terbaru (`tray-icon 0.28` butuh Rust 1.92+ untuk build desktop default; minimum edition2024 adalah 1.85+), dan compiler C/C++:
+     - Windows: Microsoft Visual Studio C++ Build Tools (workload "Desktop development with C++").
+     - macOS: Xcode Command Line Tools (`xcode-select --install`).
+     - Linux: `git`, `build-essential`, `pkg-config`, `libclang-dev`, `libxcb1-dev`, `libxrandr-dev`, `libdbus-1-dev`, `libpipewire-0.3-dev`, `libwayland-dev`, `libegl-dev`, `libxdo-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`.
+   - Minta izin saya dulu sebelum menjalankan perintah yang butuh akses admin/sudo.
+   - Clone `https://github.com/AdikaRafi/gemini-omni.git` ke folder yang rapi (sebutkan path-nya), lalu jalankan `cargo build --release` (atau `cargo build --release --no-default-features` untuk VPS Linux headless).
+4. Jalankan daemon Gemini Omni jika belum aktif:
+   - Windows: `.\scripts\start.ps1` (gunakan `-ExecutionPolicy Bypass` bila skrip diblokir; skrip ini otomatis mendeteksi `gemini-omni.exe` prebuilt maupun `target\release\gemini-omni.exe`).
+   - macOS / Linux: jalankan `<binary> serve --data-dir <install_dir>` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka).
+5. Tunggu hingga port 8081, 8767, dan 8768 merespons, lalu jalankan `<binary> status --json` dan `<binary> doctor --json`.
+6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (load unpacked folder `extension/` di Chrome/Brave/Edge, atau jalankan `<binary> cdp-login --account main --label "Primary"`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
+7. Setelah akun terhubung, jalankan `<binary> models sync` lalu tanyakan opsi lanjutan yang saya inginkan:
+   - Hubungkan klien AI (`connect claude|cursor|opencode|codex|all --write`).
+   - Atur mode eksposur MCP (`compact` / `curated` / `full`) atau tambahkan server MCP eksternal / plugin (`mcp_servers.json` atau `plugins enable`).
+   - Siapkan tunnel HTTPS jarak jauh lewat Tailscale (`private` Serve atau `public` Funnel — ingatkan soal MagicDNS, HTTPS Certificates, dan token TTL `omni1.*` untuk Funnel publik) atau Cloudflare Quick Tunnel.
 ```
+
+### Instal Cepat (Binary Prebuilt — Tanpa Rust)
+
+> Memerlukan [GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases) yang sudah dipublikasikan (tag `v*` dari `.github/workflows/release.yml`). Jika belum ada release, installer akan memberi tahu dan mengarahkan ke build dari source di bawah.
+
+**Windows 10/11 (`x86_64`, PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex
+```
+
+**macOS (`arm64` / `x86_64`) & Linux (`x86_64`):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
+# VPS Linux headless (terdeteksi otomatis tanpa DISPLAY/WAYLAND_DISPLAY, atau paksa langsung):
+GEMINI_OMNI_HEADLESS=1 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
+```
+
+Kedua installer memverifikasi `SHA256SUMS.txt`, mempertahankan `omni.db`, `config.json`, dan file token lama saat upgrade, mengekstrak folder `extension/` (total ~10 MB), lalu langsung menjalankan daemon (`http://127.0.0.1:8768/`). Bisa dikustom lewat `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`, atau `GEMINI_OMNI_NO_START=1`. Binary yang belum di-*sign* mungkin memicu peringatan awal Windows SmartScreen (karantina macOS dibersihkan oleh `install.sh`).
 
 ---
 

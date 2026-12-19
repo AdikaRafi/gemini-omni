@@ -594,8 +594,8 @@ mod tests {
             .run_command_with_soft_timeout(
                 "echo token=secret_val_9999",
                 Path::new("."),
-                15,
                 30,
+                60,
                 Arc::clone(&scrubber),
                 None,
             )

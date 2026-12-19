@@ -105,6 +105,7 @@ pub fn filter_subprocess_env(extra: Option<&BTreeMap<String, String>>) -> BTreeM
         "WINDIR",
         "SYSTEMDRIVE",
         "PROGRAMDATA",
+        "PSMODULEPATH",
         "PROGRAMFILES",
         "PROGRAMFILES(X86)",
         "COMMONPROGRAMFILES",
@@ -224,6 +225,7 @@ impl ProcessSupervisor {
         let mut cmd = if cfg!(windows) {
             let mut c = Command::new("powershell.exe");
             c.args([
+                "-NoLogo",
                 "-NoProfile",
                 "-NonInteractive",
                 "-ExecutionPolicy",
@@ -358,24 +360,21 @@ impl ProcessSupervisor {
             };
 
             let forced_stop = matches!(final_status, JobStatus::Cancelled | JobStatus::TimedOut);
+            let drain_wait = if forced_stop {
+                Duration::from_millis(400)
+            } else {
+                Duration::from_millis(800)
+            };
             if let Some(t) = out_task {
-                if forced_stop {
-                    let handle = t.abort_handle();
-                    if tokio::time::timeout(Duration::from_millis(400), t).await.is_err() {
-                        handle.abort();
-                    }
-                } else {
-                    let _ = t.await;
+                let handle = t.abort_handle();
+                if tokio::time::timeout(drain_wait, t).await.is_err() {
+                    handle.abort();
                 }
             }
             if let Some(t) = err_task {
-                if forced_stop {
-                    let handle = t.abort_handle();
-                    if tokio::time::timeout(Duration::from_millis(400), t).await.is_err() {
-                        handle.abort();
-                    }
-                } else {
-                    let _ = t.await;
+                let handle = t.abort_handle();
+                if tokio::time::timeout(drain_wait, t).await.is_err() {
+                    handle.abort();
                 }
             }
 
@@ -601,7 +600,11 @@ mod tests {
             )
             .await
             .unwrap();
-        assert!(!res.handed_off);
+        assert!(
+            !res.handed_off,
+            "expected fast command to finish before soft timeout; status={:?} exit={:?} output={:?}",
+            res.status, res.exit_code, res.output
+        );
         assert_eq!(res.status, JobStatus::Succeeded);
         assert!(res.output.contains("[REDACTED]"));
         assert!(!res.output.contains("secret_val_9999"));

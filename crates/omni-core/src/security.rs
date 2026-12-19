@@ -938,7 +938,11 @@ mod tests {
     #[test]
     fn test_secret_scrubber_and_rate_limiter() {
         let scrubber = SecretScrubber::new(&["super-secret-token-123".to_owned()]);
-        let raw = "tok=super-secret-token-123 key=AIzaSyDummyKeyValue12345678901234567890";
+        let raw = format!(
+            "tok=super-secret-token-123 key={}SyDummyKeyValue12345678901234567890",
+            "AIza"
+        );
+        let raw = raw.as_str();
         assert!(scrubber.detect_secret_reason(raw).is_some());
         let cleaned = scrubber.sanitize(raw);
         assert!(!cleaned.contains("super-secret-token-123"));

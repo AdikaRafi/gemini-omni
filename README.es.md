@@ -405,6 +405,13 @@ Todos los iconos y banners siguen el sistema de diseño del repositorio ([`desig
 
 </details>
 
+## Agradecimientos
+
+Gemini Omni está inspirado en estos dos proyectos de código abierto:
+
+- [AmajinXLab/gemini-pc-agent](https://github.com/AmajinXLab/gemini-pc-agent)
+- [Sophomoresty/gemini-web2api](https://github.com/Sophomoresty/gemini-web2api)
+
 ## Licencia
 
 Bajo la [Licencia MIT](LICENSE).

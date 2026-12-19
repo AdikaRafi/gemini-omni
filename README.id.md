@@ -600,6 +600,13 @@ Semua ikon dan banner sosial mengikuti sistem desain repositori ([`design.md`](d
 
 </details>
 
+## Ucapan Terima Kasih
+
+Gemini Omni terinspirasi dari dua proyek open-source berikut:
+
+- [AmajinXLab/gemini-pc-agent](https://github.com/AmajinXLab/gemini-pc-agent)
+- [Sophomoresty/gemini-web2api](https://github.com/Sophomoresty/gemini-web2api)
+
 ## Lisensi
 
 Berlisensi di bawah [MIT License](LICENSE).

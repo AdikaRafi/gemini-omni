@@ -402,6 +402,13 @@ Alle Symbole und Banner folgen dem Designsystem des Repositories ([`design.md`](
 
 </details>
 
+## Danksagungen
+
+Gemini Omni ist von diesen beiden Open-Source-Projekten inspiriert:
+
+- [AmajinXLab/gemini-pc-agent](https://github.com/AmajinXLab/gemini-pc-agent)
+- [Sophomoresty/gemini-web2api](https://github.com/Sophomoresty/gemini-web2api)
+
 ## Lizenz
 
 Lizenziert unter der [MIT-Lizenz](LICENSE).

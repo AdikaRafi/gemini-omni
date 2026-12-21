@@ -37,7 +37,7 @@
 | [OS Compatibility Matrix](#os-compatibility-matrix) | Windows (Tier 1), macOS, Linux Desktop & Headless VPS support | Platform check |
 | [Fastest Way: AI Agent Prompt](#fastest-way-let-an-ai-agent-install-it-for-you) | Copy-paste prompt for Claude Code, Cursor, OpenCode, or Codex | Automated setup |
 | [Quick Install (Prebuilt Binary, No Rust)](#quick-install-prebuilt-binary-no-rust-required) | One-line PowerShell / POSIX script with Tailscale Funnel & Auto-Startup | Non-AI fast setup |
-| [Step-by-Step Manual Installation](#step-by-step-manual-installation) | Zero-to-ready manual setup including Tailscale, Funnel, and Tray Exit | Full manual control |
+| [Step-by-Step Manual Installation](#step-by-step-manual-installation) | Manual prebuilt download (no Rust/compile) or build from source | Full manual control |
 | [Connect to Gemini (Add MCP Server)](#connect-to-gemini-add-mcp-server) | Exact steps to register your Tailscale Funnel MCP URL inside Gemini | Gemini Web / App users |
 | [Add Custom Skills & Plugins Manually](#add-custom-skills--plugins-manually) | Create `SKILL.md`, edit `mcp_servers.json`, or bundle `plugin.json` | Power users & teams |
 | [MCP Setup in Gemini Omni](#mcp-setup-in-gemini-omni) | Endpoints, exposure modes (`compact`/`curated`/`full`), and AI clients | Claude, Codex, OpenCode, Cursor |
@@ -150,19 +150,71 @@ Customize either installer with `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`
 
 ### Step-by-Step Manual Installation
 
-If you prefer doing it yourself, follow Steps 1 to 6 below.
+You have two manual paths: **Option A (Prebuilt Release, no Rust or compiling needed)** is recommended for almost everyone, while **Option B (Build from Source)** is for developers or unsupported CPU architectures.
 
 **What is a terminal?**
 - **Windows:** Press the `Win` key, type `PowerShell`, and click **Windows PowerShell** (or **Terminal**).
 - **macOS:** Press `Cmd + Space`, type `Terminal`, and press `Enter`.
 - **Linux:** Open **Terminal** from your app menu (or press `Ctrl + Alt + T`).
 
+#### Option A: Manual Download Without Rust or Compiling (Recommended)
+
+You do **not** need Git, Rust, Cargo, or Visual Studio Build Tools for this path. Just download the ready-to-run archive (~3.3 to 4.3 MB compressed) and extract it:
+
+1. **Download the matching archive** from the [Latest GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases/latest) (plus `SHA256SUMS.txt` if you want to verify checksums):
+
+   | OS &amp; Architecture | Release File to Download |
+   | :--- | :--- |
+   | **Windows 10/11 (`x86_64`)** | `gemini-omni-windows-x86_64.zip` |
+   | **macOS Apple Silicon (`arm64`)** | `gemini-omni-macos-aarch64.tar.gz` |
+   | **macOS Intel (`x86_64`)** | `gemini-omni-macos-x86_64.tar.gz` |
+   | **Linux Desktop (`x86_64`)** | `gemini-omni-linux-x86_64.tar.gz` |
+   | **Linux Headless / VPS (`x86_64`)** | `gemini-omni-linux-x86_64-headless.tar.gz` |
+
+2. **Extract the archive** into a permanent folder (for example `C:\GeminiOmni` on Windows or `~/gemini-omni` on macOS/Linux). Inside you will already find `gemini-omni.exe` (or `gemini-omni`), `extension/`, and `scripts/`.
+3. **Prepare permissions and run directly:**
+   - **Windows (PowerShell inside the extracted folder):**
+     ```powershell
+     # Clear Windows downloaded-file flag (avoids SmartScreen/script warnings)
+     Get-ChildItem -Recurse -File | Unblock-File
+
+     # (Optional) Install Tailscale for Gemini HTTPS Funnel if not installed yet
+     winget install --id Tailscale.Tailscale -e --source winget
+
+     # Enable Windows Auto-Startup (default ON: runs Gemini Omni + Tailscale Funnel every boot)
+     .\scripts\install-autostart.ps1 -Enable
+
+     # Start Gemini Omni quietly in the background (System Tray icon appears automatically)
+     .\scripts\start.ps1
+     ```
+     *(If Windows SmartScreen still shows a prompt on first launch because the binary is unsigned, click **More info -> Run anyway**.)*
+   - **macOS (Terminal inside the extracted folder):**
+     ```bash
+     tar -xzf gemini-omni-macos-*.tar.gz
+     xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true
+     chmod +x ./gemini-omni
+     ./gemini-omni serve --data-dir .
+     ```
+   - **Linux (Terminal inside the extracted folder):**
+     ```bash
+     tar -xzf gemini-omni-linux-*.tar.gz
+     chmod +x ./gemini-omni
+     ./gemini-omni serve --data-dir .
+     ```
+4. **Skip Option B (Steps 1 and 2) below** and jump straight to [Step 4: Connect Your Google Gemini Account](#step-4-connect-your-google-gemini-account). *(Wherever later examples show `./target/release/gemini-omni`, simply use `.\gemini-omni.exe` on Windows or `./gemini-omni` on macOS/Linux.)*
+
+---
+
+#### Option B: Build from Source (Optional, for Developers or Custom Architectures)
+
+Use Steps 1 and 2 only if you want to compile Gemini Omni yourself or no prebuilt archive matches your CPU architecture.
+
 #### Step 1: Install the Basic Tools (Pick Your OS)
 
 Gemini Omni uses **Rust Edition 2024**, so you need **Git**, a **C/C++ compiler**, and **Rust 1.85 or newer**.
 
-<details open>
-<summary><strong>Windows 10 / 11 (Recommended)</strong></summary>
+<details>
+<summary><strong>Windows 10 / 11 (Source Build Tools)</strong></summary>
 
 1. Open **PowerShell** and run these two commands one by one (wait for each to finish):
    ```powershell
@@ -314,8 +366,9 @@ winget install --id Tailscale.Tailscale -e --source winget
 
 **macOS / Linux (or Windows foreground testing):**
 ```bash
+# Prebuilt archive: run ./gemini-omni serve (source build: ./target/release/gemini-omni serve)
 # Keep this terminal window open while using Gemini Omni (press Ctrl+C to stop)
-./target/release/gemini-omni serve
+./gemini-omni serve
 ```
 
 On first launch, Gemini Omni automatically creates 4 files in the `gemini-omni` folder:

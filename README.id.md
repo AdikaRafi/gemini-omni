@@ -37,7 +37,7 @@
 | [Matriks Kompatibilitas OS](#matriks-kompatibilitas-os) | Dukungan Windows (Tier 1), macOS, Linux Desktop & VPS Headless | Cek OS |
 | [Cara Tercepat: Minta AI Agent Memasangkan](#cara-tercepat-minta-ai-agent-memasangkan) | Prompt siap tempel untuk Claude Code, Cursor, OpenCode, atau Codex | Setup otomatis AI |
 | [Instal Cepat (Binary Prebuilt, Tanpa Rust)](#instal-cepat-binary-prebuilt-tanpa-rust) | 1 baris PowerShell / POSIX dengan Tailscale Funnel & Auto-Startup | Setup cepat non-AI |
-| [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah) | Panduan manual dari 0 termasuk Tailscale, Funnel, dan Tray Exit | Kontrol penuh |
+| [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah) | Unduh prebuilt manual (tanpa Rust/compile) atau build dari source | Kontrol penuh |
 | [Hubungkan ke Gemini (Add MCP Server)](#hubungkan-ke-gemini-add-mcp-server) | Langkah menambahkan URL MCP Tailscale Funnel di Gemini | Pengguna Gemini |
 | [Cara Menambah Skill & Plugin Manual](#cara-menambah-skill--plugin-manual) | Buat `SKILL.md`, edit `mcp_servers.json`, atau bundle `plugin.json` | Kustomisasi lanjutan |
 | [Setup MCP di Gemini Omni](#setup-mcp-di-gemini-omni) | Endpoint, mode eksposur (`compact`/`curated`/`full`), dan klien AI | Claude, Codex, OpenCode, Cursor |
@@ -150,19 +150,71 @@ Kedua installer dapat dikustom lewat `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VER
 
 ### Pemasangan Manual Langkah demi Langkah
 
-Jika ingin memasang sendiri, ikuti Langkah 1 sampai 6 berikut ini.
+Ada dua jalur pemasangan manual: **Opsi A (Unduh Prebuilt, tanpa Rust dan tanpa compile)** yang paling disarankan untuk pemakaian langsung, serta **Opsi B (Build dari Source)** bagi developer atau arsitektur CPU yang belum punya binary prebuilt.
 
 **Apa itu terminal?**
 - **Windows:** Tekan tombol `Win`, ketik `PowerShell`, lalu klik **Windows PowerShell** (atau **Terminal**).
 - **macOS:** Tekan `Cmd + Space`, ketik `Terminal`, lalu tekan `Enter`.
 - **Linux:** Buka **Terminal** dari menu aplikasi (atau tekan `Ctrl + Alt + T`).
 
+#### Opsi A: Pasang Manual Tanpa Rust &amp; Tanpa Compile (Direkomendasikan)
+
+Kamu **tidak perlu** mengunduh Git, Rust, Cargo, ataupun Visual Studio Build Tools. Cukup unduh arsip siap pakai (~3,3 sampai 4,3 MB terkompresi) lalu ekstrak:
+
+1. **Unduh arsip yang sesuai OS** dari halaman [GitHub Release Terbaru](https://github.com/AdikaRafi/gemini-omni/releases/latest) (opsional: unduh `SHA256SUMS.txt` untuk cek checksum):
+
+   | OS &amp; Arsitektur | File Release yang Diunduh |
+   | :--- | :--- |
+   | **Windows 10/11 (`x86_64`)** | `gemini-omni-windows-x86_64.zip` |
+   | **macOS Apple Silicon (`arm64`)** | `gemini-omni-macos-aarch64.tar.gz` |
+   | **macOS Intel (`x86_64`)** | `gemini-omni-macos-x86_64.tar.gz` |
+   | **Linux Desktop (`x86_64`)** | `gemini-omni-linux-x86_64.tar.gz` |
+   | **Linux Headless / VPS (`x86_64`)** | `gemini-omni-linux-x86_64-headless.tar.gz` |
+
+2. **Ekstrak file arsip** ke folder permanen (misalnya `C:\GeminiOmni` di Windows atau `~/gemini-omni` di macOS/Linux). Di dalamnya sudah tersedia `gemini-omni.exe` (atau `gemini-omni`), folder `extension/`, dan `scripts/`.
+3. **Buka izin file lalu langsung jalankan:**
+   - **Windows (PowerShell di dalam folder hasil ekstrak):**
+     ```powershell
+     # Hapus tanda blokir file unduhan Windows (menghindari error skrip/SmartScreen)
+     Get-ChildItem -Recurse -File | Unblock-File
+
+     # (Opsional) Pasang Tailscale untuk HTTPS Funnel Gemini bila belum terpasang
+     winget install --id Tailscale.Tailscale -e --source winget
+
+     # Aktifkan Auto-Startup Windows (default ON: Gemini Omni + Tailscale Funnel menyala tiap boot)
+     .\scripts\install-autostart.ps1 -Enable
+
+     # Jalankan Gemini Omni di latar belakang (ikon System Tray langsung muncul)
+     .\scripts\start.ps1
+     ```
+     *(Jika Windows SmartScreen muncul saat pertama kali dijalankan karena binary belum di-sign, klik **More info -> Run anyway**.)*
+   - **macOS (Terminal di dalam folder hasil ekstrak):**
+     ```bash
+     tar -xzf gemini-omni-macos-*.tar.gz
+     xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true
+     chmod +x ./gemini-omni
+     ./gemini-omni serve --data-dir .
+     ```
+   - **Linux (Terminal di dalam folder hasil ekstrak):**
+     ```bash
+     tar -xzf gemini-omni-linux-*.tar.gz
+     chmod +x ./gemini-omni
+     ./gemini-omni serve --data-dir .
+     ```
+4. **Lewati Opsi B (Langkah 1 dan 2) di bawah**, lalu langsung lanjut ke [Langkah 4: Hubungkan Akun Google Gemini Kamu](#langkah-4-hubungkan-akun-google-gemini-kamu). *(Di contoh perintah berikutnya yang menulis `./target/release/gemini-omni`, cukup ganti dengan `.\gemini-omni.exe` di Windows atau `./gemini-omni` di macOS/Linux.)*
+
+---
+
+#### Opsi B: Build dari Source (Opsional, untuk Developer atau Arsitektur Kustom)
+
+Gunakan Langkah 1 dan 2 hanya jika kamu ingin mengompilasi sendiri dari source code atau memakai arsitektur CPU yang belum tersedia di rilis prebuilt.
+
 #### Langkah 1: Pasang Alat Dasar (Pilih OS Kamu)
 
 Gemini Omni memakai **Rust Edition 2024**, jadi dibutuhkan **Git**, **compiler C/C++**, dan **Rust 1.85 atau lebih baru**.
 
-<details open>
-<summary><strong>Windows 10 / 11 (Direkomendasikan)</strong></summary>
+<details>
+<summary><strong>Windows 10 / 11 (Alat Build dari Source)</strong></summary>
 
 1. Buka **PowerShell**, lalu jalankan dua perintah ini satu per satu (tunggu sampai selesai):
    ```powershell
@@ -314,8 +366,9 @@ winget install --id Tailscale.Tailscale -e --source winget
 
 **macOS / Linux (atau uji langsung di terminal Windows):**
 ```bash
+# Arsip prebuilt: jalankan ./gemini-omni serve (build source: ./target/release/gemini-omni serve)
 # Biarkan jendela terminal ini terbuka selama dipakai (Ctrl+C untuk berhenti)
-./target/release/gemini-omni serve
+./gemini-omni serve
 ```
 
 Saat pertama kali jalan, Gemini Omni otomatis membuat 4 file di dalam folder `gemini-omni`:

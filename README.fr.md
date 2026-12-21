@@ -120,6 +120,18 @@ Suis ces étapes et explique ce que tu fais en langage simple :
 - **macOS :** Appuyez sur `Cmd + Espace`, tapez `Terminal` et appuyez sur `Entrée`.
 - **Linux :** Ouvrez **Terminal** depuis le menu d'applications (`Ctrl + Alt + T`).
 
+#### Option A : Téléchargement manuel sans Rust ni compilation (Recommandé)
+
+Aucun besoin de **Git, Rust/Cargo ou C++ Build Tools** :
+1. Téléchargez l'archive correspondante depuis la [dernière GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases/latest) : `gemini-omni-windows-x86_64.zip`, `gemini-omni-macos-aarch64.tar.gz`, `gemini-omni-macos-x86_64.tar.gz`, `gemini-omni-linux-x86_64.tar.gz` ou `gemini-omni-linux-x86_64-headless.tar.gz` (~3,3 à 4,3 Mo).
+2. Extrayez l'archive dans un dossier permanent (ex. `C:\GeminiOmni` ou `~/gemini-omni`).
+3. Lancez directement Gemini Omni :
+   - **Windows (PowerShell dans le dossier extrait) :** `Get-ChildItem -Recurse -File | Unblock-File`, optionnel `winget install --id Tailscale.Tailscale -e --source winget`, `.\scripts\install-autostart.ps1 -Enable`, puis `.\scripts\start.ps1`.
+   - **macOS / Linux :** `chmod +x ./gemini-omni` (macOS : `xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true`), puis `./gemini-omni serve --data-dir .`.
+4. Ignorez les étapes 1 et 2 (compilation depuis les sources) et passez directement à la connexion du compte Google.
+
+#### Option B : Compiler depuis les sources (Optionnel)
+
 #### Étape 1 : Installer les outils de base (Choisissez votre OS)
 
 Gemini Omni utilise **Rust Edition 2024** : il faut **Git**, un **compilateur C/C++** et **Rust 1.85 ou supérieur**.

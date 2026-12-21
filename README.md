@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
+  <a href="https://github.com/AdikaRafi/gemini-omni/releases/latest"><img src="https://img.shields.io/github/v/release/AdikaRafi/gemini-omni?style=flat-square&color=0F766E&label=release" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -54,10 +54,37 @@
 ## Dashboard Preview
 
 <p align="center">
-  <img src="assets/readme/dashboard.png" alt="Gemini Omni local Admin SPA dashboard (sanitized demo data)" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/dashboard-light.png">
+    <img src="assets/readme/dashboard.png" alt="Gemini Omni local Admin SPA dashboard in adaptive dark and light mode (sanitized demo data)" width="100%">
+  </picture>
 </p>
 
-<sub>Static screenshot rendered against sanitized demo telemetry in dark mode: multi-account pool cards, 24h traffic chart, RAM/CPU/skills KPIs, and tunnel status.</sub>
+<sub>Adaptive dark/light preview rendered against sanitized demo telemetry: multi-account pool cards, 24h traffic chart, RAM/CPU/skills KPIs, and tunnel status.</sub>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/connect-gemini.png" alt="Gemini Omni Connect AI Clients panel with Gemini Add MCP Server setup" width="100%">
+      <br><sub><strong>Connect AI Clients</strong>: One-click Gemini Add MCP Server, Claude Code, Cursor, OpenCode, and Codex configs.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/skills-fts5.png" alt="Gemini Omni Skills Registry with SQLite FTS5 search and category filters" width="100%">
+      <br><sub><strong>Skills Registry (FTS5)</strong>: Local <code>SKILL.md</code> indexing with fast full-text and trigram routing.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/plugins-mcp.png" alt="Gemini Omni MCP Plugins hub showing cached schemas and lazy on-demand stdio sessions" width="100%">
+      <br><sub><strong>MCP Plugins Hub</strong>: Disk-cached tool schemas with lazy on-demand stdio spawning and idle reaping.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/usage-limits.png" alt="Gemini Omni Multi-Account Pool and Usage Limits telemetry view" width="100%">
+      <br><sub><strong>Usage &amp; Limits</strong>: Multi-account quota tracking, latency breakdown, and automatic failover status.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Capabilities
 
@@ -68,6 +95,15 @@
 - **Focused Control Plane (No Local Chat Bloat):** Dedicated Dashboard for **Skills (FTS5)**, **MCP Plugins & Tool Policies**, **Multi-Account Failover & Usage**, and **AI Gateway Connect** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 built-in local PC tools** across 14 categories (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, and `Skills`).
 - **Fail-closed defaults:** Scoped HMAC TTL tokens (`omni1.*`), rightmost `X-Forwarded-For` parsing on loopback proxies, blocked OS/secret paths, approval queue, undo snapshots, and `SecretScrubber` redaction.
+
+### Measured Footprint (v0.6.4)
+
+| Metric | Measured Value | Breakdown / Notes |
+| :--- | :--- | :--- |
+| **Daemon RAM (Idle)** | **9.28 MB WS** (`11.23 MB` private) | Trims to **1.57 MB WS** (`12.01 MB` private; `12.05 MB` incl. `conhost.exe`) after maintenance; `0` idle Node.js/Python processes |
+| **Release Package (Dist)** | **7.41 MB** | `gemini-omni.exe` `7.09 MB` (`lto = "fat"`), `web/` `0.25 MB`, `extension/` `0.04 MB`, `scripts/` `0.03 MB` |
+| **Runtime Data (Vacuumed)** | **3.04 MB** | `omni.db` `2.24 MB` (`274` FTS5 skills), `mcp_tool_cache.json` `0.45 MB`, `undo/` `0.23 MB`, `logs/` `0.10 MB`, `omni.db-wal` `0 MB` |
+| **Combined Disk Footprint** | **10.45 MB** | Distribution + active runtime data measured on Windows 11 x64 |
 
 ## OS Compatibility Matrix
 
@@ -163,7 +199,7 @@ You do **not** need Git, Rust, Cargo, or Visual Studio Build Tools for this path
 
 1. **Download the matching archive** from the [Latest GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases/latest) (plus `SHA256SUMS.txt` if you want to verify checksums):
 
-   | OS &amp; Architecture | Release File to Download |
+   | OS & Architecture | Release File to Download |
    | :--- | :--- |
    | **Windows 10/11 (`x86_64`)** | `gemini-omni-windows-x86_64.zip` |
    | **macOS Apple Silicon (`arm64`)** | `gemini-omni-macos-aarch64.tar.gz` |
@@ -190,14 +226,12 @@ You do **not** need Git, Rust, Cargo, or Visual Studio Build Tools for this path
      *(If Windows SmartScreen still shows a prompt on first launch because the binary is unsigned, click **More info -> Run anyway**.)*
    - **macOS (Terminal inside the extracted folder):**
      ```bash
-     tar -xzf gemini-omni-macos-*.tar.gz
      xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true
      chmod +x ./gemini-omni
      ./gemini-omni serve --data-dir .
      ```
    - **Linux (Terminal inside the extracted folder):**
      ```bash
-     tar -xzf gemini-omni-linux-*.tar.gz
      chmod +x ./gemini-omni
      ./gemini-omni serve --data-dir .
      ```
@@ -952,7 +986,7 @@ For Gemini-style clients, point the base URL to `http://127.0.0.1:8081` and call
 
 All icons and social banners follow the repository design system ([`design.md`](design.md) and [`assets/brand/DESIGN_PHILOSOPHY.md`](assets/brand/DESIGN_PHILOSOPHY.md)): Obsidian (`#13161D`), Warm Paper (`#F4F5F7`), Terracotta (`#C2410C` / `#EA580C`), Teal (`#0F766E` / `#14B8A6`), and Amber (`#B45309` / `#F59E0B`).
 
-| Asset | Source &amp; Export | Synced Targets |
+| Asset | Source & Export | Synced Targets |
 | :--- | :--- | :--- |
 | **General Logo** | [`assets/brand/logo.svg`](assets/brand/logo.svg), [`logo.png`](assets/brand/logo.png) | `web/logo.png` (128px), `web/favicon.png` (32px) |
 | **MCP Server Logo** | [`assets/brand/mcp-logo.svg`](assets/brand/mcp-logo.svg), [`mcp-logo.png`](assets/brand/mcp-logo.png) | `web/mcp-logo.png` (served by `mcp.rs` at `/logo.png`) |

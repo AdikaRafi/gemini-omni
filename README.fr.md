@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
+  <a href="https://github.com/AdikaRafi/gemini-omni/releases/latest"><img src="https://img.shields.io/github/v/release/AdikaRafi/gemini-omni?style=flat-square&color=0F766E&label=release" alt="Dernière version"></a>
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -52,10 +52,37 @@
 ## Aperçu du tableau de bord
 
 <p align="center">
-  <img src="assets/readme/dashboard.png" alt="Tableau de bord local Admin SPA de Gemini Omni (données de démonstration assainies)" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/dashboard-light.png">
+    <img src="assets/readme/dashboard.png" alt="Tableau de bord local Admin SPA de Gemini Omni en mode sombre et clair adaptatif (données de démonstration assainies)" width="100%">
+  </picture>
 </p>
 
-<sub>Capture statique réalisée avec des données de démonstration assainies en mode sombre : cartes de pool multi-comptes, trafic 24h, indicateurs RAM/CPU/skills et état du tunnel.</sub>
+<sub>Aperçu adaptatif sombre/clair avec des données de démonstration assainies : cartes de pool multi-comptes, trafic 24h, indicateurs RAM/CPU/skills et état du tunnel.</sub>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/connect-gemini.png" alt="Panneau Connecter les clients IA de Gemini Omni avec Gemini Add MCP Server" width="100%">
+      <br><sub><strong>Connecteurs IA</strong> : Configurations prêtes à copier pour Gemini Add MCP Server, Claude Code, Cursor, OpenCode et Codex.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/skills-fts5.png" alt="Registre des Skills Gemini Omni avec recherche SQLite FTS5" width="100%">
+      <br><sub><strong>Registre Skills (FTS5)</strong> : Indexation locale de <code>SKILL.md</code> avec recherche plein texte et trigramme rapide.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/plugins-mcp.png" alt="Hub de plugins MCP Gemini Omni avec schémas en cache et démarrage stdio à la demande" width="100%">
+      <br><sub><strong>Hub Plugins MCP</strong> : Schémas d'outils mis en cache sur disque, lancement stdio à la demande et nettoyage automatique.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/usage-limits.png" alt="Vue Utilisation et limites multi-comptes de Gemini Omni" width="100%">
+      <br><sub><strong>Utilisation &amp; Limites</strong> : Suivi des quotas multi-comptes, latence détaillée et basculement automatique.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Capacités
 
@@ -66,6 +93,15 @@
 - **Control Plane ciblé (sans chat local) :** Tableau de bord dédié aux **Skills (FTS5)**, **Plugins MCP**, **Pool multi-comptes** et **Connecteurs IA** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 outils PC locaux intégrés** répartis en 14 catégories (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` et `Skills`).
 - **Sécurité fail-closed par défaut :** Jetons HMAC TTL scopés (`omni1.*`), lecture du dernier `X-Forwarded-For`, blocage des chemins système/secrets, file d'approbation, instantanés d'annulation et `SecretScrubber`.
+
+### Empreinte mesurée (v0.6.4)
+
+| Indicateur | Mesure | Détails / Notes |
+| :--- | :--- | :--- |
+| **RAM du démon (Repos)** | **9,28 Mo WS** (`11,23 Mo` privés) | Réduite à **1,57 Mo WS** (`12,01 Mo` privés ; `12,05 Mo` avec `conhost.exe`) après maintenance ; `0` processus Node.js/Python au repos |
+| **Paquet de release (Dist)** | **7,41 Mo** | `gemini-omni.exe` `7,09 Mo` (`lto = "fat"`), `web/` `0,25 Mo`, `extension/` `0,04 Mo`, `scripts/` `0,03 Mo` |
+| **Données runtime (après Vacuum)** | **3,04 Mo** | `omni.db` `2,24 Mo` (`274` skills FTS5), `mcp_tool_cache.json` `0,45 Mo`, `undo/` `0,23 Mo`, `logs/` `0,10 Mo`, `omni.db-wal` `0 Mo` |
+| **Empreinte disque totale** | **10,45 Mo** | Distribution + données runtime actives mesurées sous Windows 11 x64 |
 
 ## Matrice de compatibilité OS
 
@@ -498,7 +534,7 @@ Pour les clients compatibles Gemini, définissez l'URL de base sur `http://127.0
 
 Toutes les icônes et bannières suivent le système de design du dépôt ([`design.md`](design.md) et [`assets/brand/DESIGN_PHILOSOPHY.md`](assets/brand/DESIGN_PHILOSOPHY.md)) : Obsidian (`#13161D`), Warm Paper (`#F4F5F7`), Terracotta (`#C2410C` / `#EA580C`), Teal (`#0F766E` / `#14B8A6`) et Amber (`#B45309` / `#F59E0B`).
 
-| Ressource | Source &amp; Export | Cibles synchronisées |
+| Ressource | Source & Export | Cibles synchronisées |
 | :--- | :--- | :--- |
 | **Logo général** | [`assets/brand/logo.svg`](assets/brand/logo.svg), [`logo.png`](assets/brand/logo.png) | `web/logo.png` (128px), `web/favicon.png` (32px) |
 | **Logo serveur MCP** | [`assets/brand/mcp-logo.svg`](assets/brand/mcp-logo.svg), [`mcp-logo.png`](assets/brand/mcp-logo.png) | `web/mcp-logo.png` (servi par `mcp.rs` sur `/logo.png`) |

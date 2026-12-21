@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
+  <a href="https://github.com/AdikaRafi/gemini-omni/releases/latest"><img src="https://img.shields.io/github/v/release/AdikaRafi/gemini-omni?style=flat-square&color=0F766E&label=release" alt="Rilis Terbaru"></a>
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -54,10 +54,37 @@
 ## Pratinjau Dashboard
 
 <p align="center">
-  <img src="assets/readme/dashboard.png" alt="Dashboard lokal Admin SPA Gemini Omni (data demo tersanitasi)" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/dashboard-light.png">
+    <img src="assets/readme/dashboard.png" alt="Dashboard lokal Admin SPA Gemini Omni adaptif mode gelap dan terang (data demo tersanitasi)" width="100%">
+  </picture>
 </p>
 
-<sub>Tangkapan layar statis dengan data telemetri demo tersanitasi dalam mode gelap: kartu pool multi-akun, grafik trafik 24 jam, KPI RAM/CPU/skills, dan status tunnel.</sub>
+<sub>Pratinjau adaptif gelap/terang dengan data telemetri demo tersanitasi: kartu pool multi-akun, grafik trafik 24 jam, KPI RAM/CPU/skills, dan status tunnel.</sub>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/connect-gemini.png" alt="Panel Hubungkan Klien AI Gemini Omni dengan panduan Gemini Add MCP Server" width="100%">
+      <br><sub><strong>Hubungkan Klien AI</strong>: Konfigurasi siap salin untuk Gemini Add MCP Server, Claude Code, Cursor, OpenCode, dan Codex.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/skills-fts5.png" alt="Registri Skill Gemini Omni dengan pencarian SQLite FTS5 dan filter kategori" width="100%">
+      <br><sub><strong>Registri Skill (FTS5)</strong>: Pengindeksan <code>SKILL.md</code> lokal dengan pencarian full-text dan trigram cepat.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/plugins-mcp.png" alt="Hub Plugin MCP Gemini Omni dengan cache skema dan sesi stdio on-demand" width="100%">
+      <br><sub><strong>Hub Plugin MCP</strong>: Cache skema tool di disk dengan spawn stdio on-demand dan idle reaper otomatis.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/usage-limits.png" alt="Panel Pemakaian dan Batas Kuota multi-akun Gemini Omni" width="100%">
+      <br><sub><strong>Pemakaian &amp; Kuota</strong>: Pemantauan kuota multi-akun, rincian latensi, dan status failover otomatis.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Kemampuan Utama
 
@@ -68,6 +95,15 @@
 - **Dashboard Control Plane Fokus (Tanpa Chat Agen Lokal):** Difokuskan untuk kontrol **Skill (FTS5)**, **Plugin & Policy MCP**, **Pool Multi-Akun & Kuota**, serta setup **AI Gateway** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 tool PC lokal bawaan** dalam 14 kategori (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, dan `Skills`).
 - **Default fail-closed:** Token HMAC TTL berskop (`omni1.*`), parsing `X-Forwarded-For` paling kanan khusus proxy loopback, pemblokiran direktori OS/file rahasia, antrean approval, snapshot undo, dan redaksi token `SecretScrubber`.
+
+### Jejak Memori & Disk Terukur (v0.6.4)
+
+| Metrik | Hasil Pengukuran | Rincian / Catatan |
+| :--- | :--- | :--- |
+| **RAM Daemon (Idle)** | **9,28 MB WS** (`11,23 MB` private) | Turun ke **1,57 MB WS** (`12,01 MB` private; `12,05 MB` termasuk `conhost.exe`) pasca maintenance; `0` proses Node.js/Python saat idle |
+| **Paket Rilis (Dist)** | **7,41 MB** | `gemini-omni.exe` `7,09 MB` (`lto = "fat"`), `web/` `0,25 MB`, `extension/` `0,04 MB`, `scripts/` `0,03 MB` |
+| **Data Runtime (Pasca Vacuum)** | **3,04 MB** | `omni.db` `2,24 MB` (`274` skill FTS5), `mcp_tool_cache.json` `0,45 MB`, `undo/` `0,23 MB`, `logs/` `0,10 MB`, `omni.db-wal` `0 MB` |
+| **Total Disk Keseluruhan** | **10,45 MB** | Distribusi + data runtime aktif terukur di Windows 11 x64 |
 
 ## Matriks Kompatibilitas OS
 
@@ -157,13 +193,13 @@ Ada dua jalur pemasangan manual: **Opsi A (Unduh Prebuilt, tanpa Rust dan tanpa 
 - **macOS:** Tekan `Cmd + Space`, ketik `Terminal`, lalu tekan `Enter`.
 - **Linux:** Buka **Terminal** dari menu aplikasi (atau tekan `Ctrl + Alt + T`).
 
-#### Opsi A: Pasang Manual Tanpa Rust &amp; Tanpa Compile (Direkomendasikan)
+#### Opsi A: Pasang Manual Tanpa Rust & Tanpa Compile (Direkomendasikan)
 
 Kamu **tidak perlu** mengunduh Git, Rust, Cargo, ataupun Visual Studio Build Tools. Cukup unduh arsip siap pakai (~3,3 sampai 4,3 MB terkompresi) lalu ekstrak:
 
 1. **Unduh arsip yang sesuai OS** dari halaman [GitHub Release Terbaru](https://github.com/AdikaRafi/gemini-omni/releases/latest) (opsional: unduh `SHA256SUMS.txt` untuk cek checksum):
 
-   | OS &amp; Arsitektur | File Release yang Diunduh |
+   | OS & Arsitektur | File Release yang Diunduh |
    | :--- | :--- |
    | **Windows 10/11 (`x86_64`)** | `gemini-omni-windows-x86_64.zip` |
    | **macOS Apple Silicon (`arm64`)** | `gemini-omni-macos-aarch64.tar.gz` |
@@ -190,14 +226,12 @@ Kamu **tidak perlu** mengunduh Git, Rust, Cargo, ataupun Visual Studio Build Too
      *(Jika Windows SmartScreen muncul saat pertama kali dijalankan karena binary belum di-sign, klik **More info -> Run anyway**.)*
    - **macOS (Terminal di dalam folder hasil ekstrak):**
      ```bash
-     tar -xzf gemini-omni-macos-*.tar.gz
      xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true
      chmod +x ./gemini-omni
      ./gemini-omni serve --data-dir .
      ```
    - **Linux (Terminal di dalam folder hasil ekstrak):**
      ```bash
-     tar -xzf gemini-omni-linux-*.tar.gz
      chmod +x ./gemini-omni
      ./gemini-omni serve --data-dir .
      ```
@@ -952,7 +986,7 @@ Untuk klien bergaya Gemini, arahkan base URL ke `http://127.0.0.1:8081` dan pang
 
 Semua ikon dan banner sosial mengikuti sistem desain repositori ([`design.md`](design.md) dan [`assets/brand/DESIGN_PHILOSOPHY.md`](assets/brand/DESIGN_PHILOSOPHY.md)): Obsidian (`#13161D`), Warm Paper (`#F4F5F7`), Terracotta (`#C2410C` / `#EA580C`), Teal (`#0F766E` / `#14B8A6`), dan Amber (`#B45309` / `#F59E0B`).
 
-| Aset | Sumber &amp; Ekspor | Target Tersinkronisasi |
+| Aset | Sumber & Ekspor | Target Tersinkronisasi |
 | :--- | :--- | :--- |
 | **Logo Umum** | [`assets/brand/logo.svg`](assets/brand/logo.svg), [`logo.png`](assets/brand/logo.png) | `web/logo.png` (128px), `web/favicon.png` (32px) |
 | **Logo Server MCP** | [`assets/brand/mcp-logo.svg`](assets/brand/mcp-logo.svg), [`mcp-logo.png`](assets/brand/mcp-logo.png) | `web/mcp-logo.png` (disajikan `mcp.rs` di `/logo.png`) |

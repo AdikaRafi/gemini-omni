@@ -18,7 +18,7 @@
     <circle cx="512" cy="512" r="52" fill="#13161D"/>
   </g>
 
-  <text x="134" y="66" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="0.6">RUST 2024  /  v0.6.1  /  MIT</text>
+  <text x="134" y="66" fill="#C2410C" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" letter-spacing="0.6">RUST 2024  /  v0.6.4  /  MIT</text>
   <text x="134" y="94" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">SINGLE DAEMON  /  WINDOWS-FIRST</text>
 
   <text x="48" y="166" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1">Gemini Omni</text>
@@ -49,15 +49,15 @@
   <rect x="682" y="152" width="76" height="34" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.2"/>
   <text x="720" y="175" text-anchor="middle" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">:8767</text>
   <text x="774" y="168" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">PC MCP Server</text>
-  <text x="774" y="188" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Streamable HTTP + SSE / /logo.png</text>
+  <text x="774" y="188" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Streamable HTTP + SSE / Lazy MCP Hub</text>
 
   <rect x="682" y="202" width="76" height="34" rx="6" fill="#ECEEF2" stroke="#DFE3EB" stroke-width="1.2"/>
   <text x="720" y="225" text-anchor="middle" fill="#12141A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">:8768</text>
-  <text x="774" y="218" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Admin SPA &amp; Agent</text>
-  <text x="774" y="238" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">rust-embed UI / SQLite WAL + FTS5</text>
+  <text x="774" y="218" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Admin Control Plane</text>
+  <text x="774" y="238" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">rust-embed SPA / SQLite WAL + FTS5</text>
 
   <rect x="682" y="252" width="76" height="34" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.2"/>
   <text x="720" y="275" text-anchor="middle" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">SYNC</text>
-  <text x="774" y="268" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Extension MV3 &amp; Tunnel</text>
-  <text x="774" y="288" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Cookie Sync v3.0 / Tailscale / CF</text>
+  <text x="774" y="268" fill="#12141A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Auto-Startup &amp; Funnel</text>
+  <text x="774" y="288" fill="#4B5262" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">System Tray / Tailscale Funnel / MV3</text>
 </svg>

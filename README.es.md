@@ -10,7 +10,7 @@
   <a href="https://github.com/AdikaRafi/gemini-omni/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AdikaRafi/gemini-omni/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-13161D?style=flat-square" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-2024-C2410C?style=flat-square" alt="Rust Edition 2024">
-  <img src="https://img.shields.io/badge/version-0.6.2-0F766E?style=flat-square" alt="Version 0.6.2">
+  <a href="https://github.com/AdikaRafi/gemini-omni/releases/latest"><img src="https://img.shields.io/github/v/release/AdikaRafi/gemini-omni?style=flat-square&color=0F766E&label=release" alt="Última versión"></a>
   <img src="https://img.shields.io/badge/platform-windows--first-B45309?style=flat-square" alt="Windows-first">
 </p>
 
@@ -52,10 +52,37 @@
 ## Vista previa del panel
 
 <p align="center">
-  <img src="assets/readme/dashboard.png" alt="Panel local Admin SPA de Gemini Omni (datos de demostración saneados)" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/dashboard-light.png">
+    <img src="assets/readme/dashboard.png" alt="Panel local Admin SPA de Gemini Omni en modo oscuro y claro adaptativo (datos de demostración saneados)" width="100%">
+  </picture>
 </p>
 
-<sub>Captura estática con datos de telemetría de demostración saneados en modo oscuro: tarjetas de pool multicuenta, tráfico de 24h, métricas RAM/CPU/skills y estado del túnel.</sub>
+<sub>Vista previa adaptativa en modo oscuro/claro con datos de telemetría saneados: tarjetas de pool multicuenta, tráfico de 24h, métricas RAM/CPU/skills y estado del túnel.</sub>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/connect-gemini.png" alt="Panel Conectar clientes IA de Gemini Omni con Gemini Add MCP Server" width="100%">
+      <br><sub><strong>Conectar clientes IA</strong>: Configuraciones listas para Gemini Add MCP Server, Claude Code, Cursor, OpenCode y Codex.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/skills-fts5.png" alt="Registro de Skills de Gemini Omni con búsqueda SQLite FTS5" width="100%">
+      <br><sub><strong>Registro de Skills (FTS5)</strong>: Indexación local de <code>SKILL.md</code> con búsqueda de texto completo y trigramas.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="assets/readme/plugins-mcp.png" alt="Hub de plugins MCP de Gemini Omni con esquemas en caché y sesiones stdio bajo demanda" width="100%">
+      <br><sub><strong>Hub de Plugins MCP</strong>: Esquemas de herramientas en disco con arranque stdio bajo demanda y cierre por inactividad.</sub>
+    </td>
+    <td width="50%">
+      <img src="assets/readme/usage-limits.png" alt="Vista de uso y límites multicuenta de Gemini Omni" width="100%">
+      <br><sub><strong>Uso y Límites</strong>: Seguimiento de cuotas multicuenta, desglose de latencia y conmutación por error automática.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Capacidades
 
@@ -66,6 +93,15 @@
 - **Control Plane enfocado (sin chat local):** Panel dedicado a **Skills (FTS5)**, **Plugins MCP**, **Pool multicuenta** y **AI Gateway Connect** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 herramientas locales de PC integradas** en 14 categorías (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` y `Skills`).
 - **Valores fail-closed por defecto:** Tokens HMAC TTL con alcance (`omni1.*`), análisis del último `X-Forwarded-For`, rutas de sistema/secretos bloqueadas, cola de aprobación, instantáneas de deshacer y `SecretScrubber`.
+
+### Huella medida (v0.6.4)
+
+| Métrica | Valor medido | Desglose / Notas |
+| :--- | :--- | :--- |
+| **RAM del demonio (Reposo)** | **9,28 MB WS** (`11,23 MB` privada) | Baja a **1,57 MB WS** (`12,01 MB` privada; `12,05 MB` con `conhost.exe`) tras mantenimiento; `0` procesos Node.js/Python en reposo |
+| **Paquete de release (Dist)** | **7,41 MB** | `gemini-omni.exe` `7,09 MB` (`lto = "fat"`), `web/` `0,25 MB`, `extension/` `0,04 MB`, `scripts/` `0,03 MB` |
+| **Datos runtime (tras Vacuum)** | **3,04 MB** | `omni.db` `2,24 MB` (`274` skills FTS5), `mcp_tool_cache.json` `0,45 MB`, `undo/` `0,23 MB`, `logs/` `0,10 MB`, `omni.db-wal` `0 MB` |
+| **Huella total en disco** | **10,45 MB** | Distribución + datos runtime activos medidos en Windows 11 x64 |
 
 ## Matriz de compatibilidad de sistemas operativos
 

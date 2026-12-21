@@ -59,10 +59,13 @@
 
 ## Funktionen
 
+- **Schlanke native Rust-Laufzeit (`v0.6.4`):** Einzelne `lto = "fat"`-Binary (~7,1 MB; ~7,4 MB Gesamtpaket inkl. Admin-SPA, Erweiterung und Skripte) ohne Electron- oder WebView2-Overhead.
+- **Lazy On-Demand MCP-Hub & Win32-Job-Object-Reaper:** Zwischenspeichert externe `tools/list`-Schemas in `mcp_tool_cache.json` (0 Node.js-/Python-Prozesse im Leerlauf), startet Stdio-Plugins erst bei Aufruf und beendet inaktive Prozessbäume nach 120s automatisch (`server.mcp_stdio_idle_timeout_secs`).
+- **Selbstkomprimierendes SQLite & Speicherlimits:** 2-MB-WAL-Limit (`journal_size_limit`), automatische FTS5-Optimierung (`optimize`) + `VACUUM` und ein 8-MB-Gesamtlimit für `undo/`.
+- **Always-on unter Windows:** Standardmäßig aktivierter Windows-Autostart inkl. Tailscale-Funnel-Boot-Retry (`https://*.ts.net`) und natives System-Tray-Symbol (Dashboard öffnen, MCP-URL kopieren, sauber beenden).
+- **Fokussierte Control Plane (ohne lokalen Chat):** Verwaltung für **Skills (FTS5)**, **MCP-Plugins**, **Multi-Account-Failover** und **AI-Gateway-Connect** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 integrierte lokale PC-Tools** in 14 Kategorien (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` und `Skills`).
-- **Multi-Account-Pool und Failover** mit Tier-Labels, Prioritäts-Routing, 429/401-Cooldown-Wiederherstellung, stündlichen/täglichen Soft-Limits und Cookie-Synchronisation per Browser-Erweiterung.
-- **Externer MCP-Plugin-Hub** mit progressiver `SKILL.md`-Erkennung auf Basis von SQLite FTS5 (`porter unicode61` und `trigram`).
-- **Fail-Closed-Standard ab `v0.6.1`:** bereichsgebundene HMAC-TTL-Tokens (`omni1.*`), Parsing des äußersten rechten `X-Forwarded-For` auf Loopback-Proxys, gesperrte OS-/Geheimnispfade, Freigabe-Warteschlange, Undo-Snapshots und `SecretScrubber`-Schwärzung.
+- **Fail-Closed-Standard:** Bereichsgebundene HMAC-TTL-Tokens (`omni1.*`), Parsing des äußersten rechten `X-Forwarded-For`, gesperrte OS-/Geheimnispfade, Freigabe-Warteschlange, Undo-Snapshots und `SecretScrubber`.
 
 ## Betriebssystem-Kompatibilitätsmatrix
 

@@ -61,10 +61,13 @@
 
 ## Capabilities
 
+- **Low-Memory Native Rust Footprint (`v0.6.4`):** Single stripped `lto = "fat"` binary (~7.1 MB; ~7.4 MB full package with embedded SPA, extension, and scripts) with no Electron or WebView2 runtime overhead.
+- **Lazy On-Demand MCP Hub & Win32 Job Object Reaper:** Caches external MCP `tools/list` schemas to `mcp_tool_cache.json` (zero Node.js/Python child processes spawned at idle), spawns stdio plugins only when called, and reaps idle child process trees cleanly after 120s (`server.mcp_stdio_idle_timeout_secs`) alongside Windows working-set trimming.
+- **Self-Compacting SQLite & Bounded Storage:** Enforces a 2 MB SQLite WAL cap (`journal_size_limit`), automatic FTS5 segment optimization (`optimize`) + `VACUUM`, 64-item `context_blobs` cap, and an 8 MB total `undo/` budget.
+- **Always-On Windows Integration:** Default-ON Windows Auto-Startup with Tailscale Funnel (`https://*.ts.net`) boot-retry, plus a native Windows System Tray icon (Open Dashboard, Copy Active MCP URL, clean Exit).
+- **Focused Control Plane (No Local Chat Bloat):** Dedicated Dashboard for **Skills (FTS5)**, **MCP Plugins & Tool Policies**, **Multi-Account Failover & Usage**, and **AI Gateway Connect** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 built-in local PC tools** across 14 categories (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, and `Skills`).
-- **Multi-account pooling and failover** with tier labels, priority routing, 429/401 cooldown recovery, soft hourly/daily limits, and browser extension cookie sync.
-- **External MCP plugin hub** with progressive `SKILL.md` discovery backed by SQLite FTS5 (`porter unicode61` and `trigram`).
-- **Fail-closed defaults in `v0.6.1`:** scoped HMAC TTL tokens (`omni1.*`), rightmost `X-Forwarded-For` parsing on loopback proxies, blocked OS/secret paths, approval queue, undo snapshots, and `SecretScrubber` redaction.
+- **Fail-closed defaults:** Scoped HMAC TTL tokens (`omni1.*`), rightmost `X-Forwarded-For` parsing on loopback proxies, blocked OS/secret paths, approval queue, undo snapshots, and `SecretScrubber` redaction.
 
 ## OS Compatibility Matrix
 

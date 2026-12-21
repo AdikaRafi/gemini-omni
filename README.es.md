@@ -59,10 +59,13 @@
 
 ## Capacidades
 
+- **Huella nativa en Rust ultra ligera (`v0.6.4`):** Binario único con `lto = "fat"` (~7,1 MB; ~7,4 MB paquete completo con Admin SPA, extensión y scripts), sin sobrecarga de Electron ni WebView2.
+- **Hub MCP bajo demanda y Win32 Job Object Reaper:** Guarda esquemas `tools/list` en `mcp_tool_cache.json` (0 procesos Node.js/Python en reposo), lanza plugins stdio solo cuando se invocan y cierra árboles de procesos inactivos tras 120s (`server.mcp_stdio_idle_timeout_secs`).
+- **SQLite autocompactable y almacenamiento acotado:** Límite WAL de 2 MB (`journal_size_limit`), optimización automática de segmentos FTS5 (`optimize`) + `VACUUM` y presupuesto total de `undo/` de 8 MB.
+- **Siempre listo en Windows:** Auto-inicio de Windows activado por defecto con reintento de Tailscale Funnel (`https://*.ts.net`) e icono nativo en la bandeja del sistema (abrir panel, copiar URL MCP y salida limpia).
+- **Control Plane enfocado (sin chat local):** Panel dedicado a **Skills (FTS5)**, **Plugins MCP**, **Pool multicuenta** y **AI Gateway Connect** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 herramientas locales de PC integradas** en 14 categorías (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` y `Skills`).
-- **Pool multicuenta y conmutación por error** con etiquetas de nivel, enrutamiento por prioridad, recuperación tras enfriamiento 429/401, límites suaves horarios/diarios y sincronización de cookies mediante extensión de navegador.
-- **Hub de plugins MCP externos** con descubrimiento progresivo de `SKILL.md` respaldado por SQLite FTS5 (`porter unicode61` y `trigram`).
-- **Valores fail-closed por defecto en `v0.6.1`:** tokens HMAC TTL con alcance (`omni1.*`), análisis del último `X-Forwarded-For` en proxies loopback, rutas de sistema/secretos bloqueadas, cola de aprobación, instantáneas de deshacer y censura con `SecretScrubber`.
+- **Valores fail-closed por defecto:** Tokens HMAC TTL con alcance (`omni1.*`), análisis del último `X-Forwarded-For`, rutas de sistema/secretos bloqueadas, cola de aprobación, instantáneas de deshacer y `SecretScrubber`.
 
 ## Matriz de compatibilidad de sistemas operativos
 

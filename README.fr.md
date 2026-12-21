@@ -59,10 +59,13 @@
 
 ## Capacités
 
+- **Empreinte Rust native ultra-légère (`v0.6.4`) :** Binaire unique `lto = "fat"` (~7,1 Mo ; ~7,4 Mo au total avec Admin SPA, extension et scripts), sans surcharge Electron ni WebView2.
+- **Hub MCP paresseux à la demande & Win32 Job Object Reaper :** Met en cache les schémas `tools/list` dans `mcp_tool_cache.json` (0 processus Node.js/Python au repos), démarre les plugins stdio uniquement à l'appel et ferme proprement les arborescences inactives après 120s (`server.mcp_stdio_idle_timeout_secs`).
+- **SQLite auto-compactant & stockage borné :** Plafond WAL à 2 Mo (`journal_size_limit`), optimisation FTS5 automatique (`optimize`) + `VACUUM`, et budget global `undo/` limité à 8 Mo.
+- **Toujours prêt sous Windows :** Démarrage automatique Windows activé par défaut avec relance Tailscale Funnel (`https://*.ts.net`) et icône System Tray native (ouvrir le tableau de bord, copier l'URL MCP, quitter proprement).
+- **Control Plane ciblé (sans chat local) :** Tableau de bord dédié aux **Skills (FTS5)**, **Plugins MCP**, **Pool multi-comptes** et **Connecteurs IA** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 outils PC locaux intégrés** répartis en 14 catégories (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context` et `Skills`).
-- **Pool multi-comptes et bascule automatique** avec étiquettes de niveau, routage par priorité, récupération sur refroidissement 429/401, limites horaires/journalières souples et synchronisation des cookies via extension navigateur.
-- **Hub de plugins MCP externes** avec découverte progressive de `SKILL.md` indexée par SQLite FTS5 (`porter unicode61` et `trigram`).
-- **Sécurité fail-closed par défaut en `v0.6.1` :** jetons HMAC TTL scopés (`omni1.*`), lecture du dernier `X-Forwarded-For` sur proxy loopback, blocage des chemins système/secrets, file d'approbation, instantanés d'annulation et masquage `SecretScrubber`.
+- **Sécurité fail-closed par défaut :** Jetons HMAC TTL scopés (`omni1.*`), lecture du dernier `X-Forwarded-For`, blocage des chemins système/secrets, file d'approbation, instantanés d'annulation et `SecretScrubber`.
 
 ## Matrice de compatibilité OS
 

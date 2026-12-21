@@ -173,9 +173,10 @@ impl OmniDb {
              PRAGMA foreign_keys = ON;
              PRAGMA busy_timeout = 5000;
              PRAGMA temp_store = MEMORY;
-             PRAGMA cache_size = -2000;
+             PRAGMA cache_size = -1500;
              PRAGMA mmap_size = 0;
-             PRAGMA wal_autocheckpoint = 256;",
+             PRAGMA journal_size_limit = 2097152;
+             PRAGMA wal_autocheckpoint = 128;",
         )?;
         conn.execute_batch(SCHEMA_DDL)?;
         conn.execute(
@@ -203,6 +204,11 @@ impl OmniDb {
 
     pub fn vacuum_to_incremental(&self) -> Result<(i64, i64), DbError> {
         let before = self.freelist_count().unwrap_or(0);
+        let _ = self.conn.execute_batch(
+            "INSERT INTO context_fts(context_fts) VALUES('optimize');
+             INSERT INTO skills_fts(skills_fts) VALUES('optimize');
+             INSERT INTO skills_trigram(skills_trigram) VALUES('optimize');",
+        );
         self.conn.execute_batch(
             "PRAGMA auto_vacuum = INCREMENTAL;
              VACUUM;
@@ -248,6 +254,20 @@ impl OmniDb {
             "DELETE FROM context_blobs WHERE created_at < ?1",
             params![context_cutoff_ts],
         )?;
+        let _ = self.conn.execute(
+            "DELETE FROM context_fts WHERE ref_id IN (
+                 SELECT ref_id FROM context_blobs WHERE ref_id NOT IN (
+                     SELECT ref_id FROM context_blobs ORDER BY created_at DESC LIMIT 64
+                 )
+             )",
+            [],
+        );
+        removed += self.conn.execute(
+            "DELETE FROM context_blobs WHERE ref_id NOT IN (
+                 SELECT ref_id FROM context_blobs ORDER BY created_at DESC LIMIT 64
+             )",
+            [],
+        )?;
         if max_audit_rows > 0 {
             removed += self.conn.execute(
                 "DELETE FROM audit_events WHERE id NOT IN (SELECT id FROM audit_events ORDER BY id DESC LIMIT ?1)",
@@ -268,8 +288,14 @@ impl OmniDb {
             params![revoked_jti_cutoff_ts],
         )?;
         let _ = self.conn.execute_batch(
-            "PRAGMA incremental_vacuum(256);
-             PRAGMA wal_checkpoint(TRUNCATE);
+            "INSERT INTO context_fts(context_fts) VALUES('optimize');
+             PRAGMA incremental_vacuum;",
+        );
+        if self.freelist_count().unwrap_or(0) > 256 {
+            let _ = self.conn.execute_batch("VACUUM;");
+        }
+        let _ = self.conn.execute_batch(
+            "PRAGMA wal_checkpoint(TRUNCATE);
              PRAGMA shrink_memory;",
         );
         Ok(removed)
@@ -379,7 +405,7 @@ mod tests {
                 .conn()
                 .query_row("PRAGMA cache_size", [], |r| r.get(0))
                 .expect("cache_size");
-            assert_eq!(cache_size, -2000);
+            assert_eq!(cache_size, -1500);
         }
 
         {

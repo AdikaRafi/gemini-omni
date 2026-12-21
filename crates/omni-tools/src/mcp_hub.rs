@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use omni_core::ToolRegistry;
 use omni_core::config::OmniConfig;
@@ -11,9 +11,52 @@ use omni_core::tool_registry::ExternalToolInput;
 use omni_proc::filter_subprocess_env;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::sync::Mutex;
+
+fn unix_now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CachedServerTools {
+    fingerprint: String,
+    tools: Vec<ExternalToolInput>,
+}
+
+fn server_fingerprint(srv: &ExternalMcpServerCfg) -> String {
+    let mut h = Sha256::new();
+    h.update(srv.id.as_bytes());
+    h.update([0]);
+    h.update(srv.transport.as_bytes());
+    h.update([0]);
+    h.update(srv.command.as_bytes());
+    h.update([0]);
+    for a in &srv.args {
+        h.update(a.as_bytes());
+        h.update([0]);
+    }
+    h.update(srv.url.as_bytes());
+    h.update([0]);
+    if let Some(ref cwd) = srv.cwd {
+        h.update(cwd.as_bytes());
+    }
+    h.update([0]);
+    for k in srv.env.keys() {
+        h.update(k.as_bytes());
+        h.update([0]);
+    }
+    for k in srv.headers.keys() {
+        h.update(k.as_bytes());
+        h.update([0]);
+    }
+    format!("{:x}", h.finalize())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExternalMcpServerCfg {
@@ -47,6 +90,9 @@ struct PooledStdioSession {
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
     next_id: u64,
+    last_used_epoch: u64,
+    #[cfg(windows)]
+    _win_job: Option<win32job::Job>,
 }
 
 impl PooledStdioSession {
@@ -92,6 +138,21 @@ impl PooledStdioSession {
         let mut child = cmd
             .spawn()
             .map_err(|e| format!("Failed to spawn MCP server '{}': {e}", cfg.id))?;
+        #[cfg(windows)]
+        let win_job = {
+            let mut assigned = None;
+            if let Ok(job) = win32job::Job::create() {
+                let mut info = win32job::ExtendedLimitInfo::new();
+                info.limit_kill_on_job_close();
+                if job.set_extended_limit_info(&info).is_ok()
+                    && let Some(raw_h) = child.raw_handle()
+                {
+                    let _ = job.assign_process(raw_h as isize);
+                    assigned = Some(job);
+                }
+            }
+            assigned
+        };
         let stdin = child
             .stdin
             .take()
@@ -107,6 +168,9 @@ impl PooledStdioSession {
             stdin,
             stdout,
             next_id: 1,
+            last_used_epoch: unix_now_secs(),
+            #[cfg(windows)]
+            _win_job: win_job,
         };
         let init_fut = sess.rpc(
             "initialize",
@@ -134,6 +198,7 @@ impl PooledStdioSession {
     }
 
     async fn rpc(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        self.last_used_epoch = unix_now_secs();
         let id = self.next_id;
         self.next_id += 1;
         let req = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
@@ -168,6 +233,7 @@ impl PooledStdioSession {
 
 pub struct McpHub {
     config_file: PathBuf,
+    cache_file: PathBuf,
     pool: Mutex<HashMap<String, PooledStdioSession>>,
     http_client: reqwest::Client,
 }
@@ -176,6 +242,7 @@ impl McpHub {
     pub fn new(base_dir: &Path) -> Self {
         Self {
             config_file: base_dir.join("mcp_servers.json"),
+            cache_file: base_dir.join("mcp_tool_cache.json"),
             pool: Mutex::new(HashMap::new()),
             http_client: reqwest::Client::builder()
                 .no_proxy()
@@ -183,6 +250,26 @@ impl McpHub {
                 .pool_idle_timeout(Duration::from_secs(30))
                 .build()
                 .expect("reqwest client"),
+        }
+    }
+
+    fn load_tool_cache(&self) -> HashMap<String, CachedServerTools> {
+        let Ok(raw) = std::fs::read_to_string(&self.cache_file) else {
+            return HashMap::new();
+        };
+        serde_json::from_str(&raw).unwrap_or_default()
+    }
+
+    fn save_tool_cache(&self, cache: &HashMap<String, CachedServerTools>) {
+        if let Ok(raw) = serde_json::to_string(cache) {
+            let _ = atomic_write_text(
+                &self.cache_file,
+                &raw,
+                false,
+                true,
+                NewlineMode::Lf,
+                8 * 1024 * 1024,
+            );
         }
     }
 
@@ -222,21 +309,70 @@ impl McpHub {
         srv: &ExternalMcpServerCfg,
         registry: &ToolRegistry,
     ) -> Result<usize, String> {
+        self.sync_server_with_mode(srv, registry, false).await
+    }
+
+    async fn sync_server_with_mode(
+        &self,
+        srv: &ExternalMcpServerCfg,
+        registry: &ToolRegistry,
+        use_cache: bool,
+    ) -> Result<usize, String> {
         if !srv.enabled {
             registry.set_external_enabled(&srv.id, false);
             self.close_server(&srv.id).await;
             return Ok(0);
         }
+
+        let fp = server_fingerprint(srv);
+        if use_cache {
+            let cache = self.load_tool_cache();
+            if let Some(entry) = cache.get(&srv.id)
+                && entry.fingerprint == fp
+            {
+                let count = entry.tools.len();
+                registry.register_external_tools(&srv.id, &entry.tools);
+                return Ok(count);
+            }
+        }
+
         let tools = self.list_server_tools(srv).await?;
         let count = tools.len();
         registry.register_external_tools(&srv.id, &tools);
+
+        // Persist discovered schema to disk cache for zero-spawn lazy boot
+        let mut cache = self.load_tool_cache();
+        cache.insert(
+            srv.id.clone(),
+            CachedServerTools {
+                fingerprint: fp,
+                tools,
+            },
+        );
+        self.save_tool_cache(&cache);
+
+        // Release temporary stdio probe process immediately to keep idle RAM minimal
+        if srv.transport == "stdio" {
+            self.close_server(&srv.id).await;
+        }
         Ok(count)
     }
 
+    /// Lazy startup sync: registers tools from disk schema cache without spawning
+    /// Node/Python stdio child processes; only probes servers missing from cache.
+    pub async fn sync_registry_cached(&self, registry: &ToolRegistry) {
+        let servers = self.load_servers();
+        for srv in servers {
+            let _ = self.sync_server_with_mode(&srv, registry, true).await;
+        }
+    }
+
+    /// Explicit refresh sync: probes servers fresh, updates disk schema cache, and
+    /// immediately closes temporary stdio probe processes.
     pub async fn sync_registry(&self, registry: &ToolRegistry) {
         let servers = self.load_servers();
         for srv in servers {
-            let _ = self.sync_server(&srv, registry).await;
+            let _ = self.sync_server_with_mode(&srv, registry, false).await;
         }
     }
 
@@ -245,6 +381,40 @@ impl McpHub {
         if let Some(mut sess) = guard.remove(id) {
             let _ = sess.child.kill().await;
         }
+    }
+
+    pub async fn close_all_sessions(&self) -> usize {
+        let mut guard = self.pool.lock().await;
+        let count = guard.len();
+        for (_, mut sess) in guard.drain() {
+            let _ = sess.child.kill().await;
+        }
+        count
+    }
+
+    pub async fn reap_idle_sessions(&self, idle_timeout_secs: u64) -> usize {
+        if idle_timeout_secs == 0 {
+            return 0;
+        }
+        let now = unix_now_secs();
+        let mut guard = self.pool.lock().await;
+        let stale_ids: Vec<String> = guard
+            .iter()
+            .filter(|(_, s)| now.saturating_sub(s.last_used_epoch) >= idle_timeout_secs)
+            .map(|(k, _)| k.clone())
+            .collect();
+        let mut reaped = 0usize;
+        for id in stale_ids {
+            if let Some(mut sess) = guard.remove(&id) {
+                let _ = sess.child.kill().await;
+                reaped += 1;
+            }
+        }
+        reaped
+    }
+
+    pub async fn active_stdio_sessions(&self) -> usize {
+        self.pool.lock().await.len()
     }
 
     async fn list_server_tools(
@@ -452,7 +622,7 @@ fn infer_read_only_tool_name(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::infer_read_only_tool_name;
+    use super::*;
 
     #[test]
     fn test_infer_read_only_tool_name_is_conservative() {
@@ -488,5 +658,51 @@ mod tests {
         ] {
             assert!(!infer_read_only_tool_name(mutating), "expected mutating: {mutating}");
         }
+    }
+
+    #[tokio::test]
+    async fn test_lazy_tool_cache_registers_without_spawning() {
+        let dir = std::env::temp_dir().join(format!(
+            "omni_mcphub_cache_{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let hub = McpHub::new(&dir);
+        let cfg = OmniConfig::default();
+        let srv = ExternalMcpServerCfg {
+            id: "fake_node".to_owned(),
+            name: "Fake Node".to_owned(),
+            transport: "stdio".to_owned(),
+            command: "nonexistent-binary-must-not-spawn".to_owned(),
+            args: vec!["server.js".to_owned()],
+            url: String::new(),
+            headers: BTreeMap::new(),
+            env: BTreeMap::new(),
+            cwd: None,
+            enabled: true,
+        };
+        hub.save_servers(&[srv.clone()], &cfg).unwrap();
+
+        let mut cache = HashMap::new();
+        cache.insert(
+            srv.id.clone(),
+            CachedServerTools {
+                fingerprint: server_fingerprint(&srv),
+                tools: vec![ExternalToolInput {
+                    name: "ping".to_owned(),
+                    description: "Cached ping".to_owned(),
+                    read_only_hint: true,
+                    ..Default::default()
+                }],
+            },
+        );
+        hub.save_tool_cache(&cache);
+
+        let reg = ToolRegistry::new();
+        hub.sync_registry_cached(&reg).await;
+        assert!(reg.get("fake_node__ping").is_some());
+        assert_eq!(hub.active_stdio_sessions().await, 0);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

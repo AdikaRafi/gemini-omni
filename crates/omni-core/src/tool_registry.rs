@@ -90,7 +90,7 @@ impl ToolSpec {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ExternalToolInput {
     pub name: String,
     pub description: String,

@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "gemini-omni"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "omni-server",
 ]
@@ -2132,7 +2132,7 @@ dependencies = [
 
 [[package]]
 name = "omni-core"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "aho-corasick",
  "base64 0.23.1",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "omni-egress"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "bytes",
  "ipnet",
@@ -2165,7 +2165,7 @@ dependencies = [
 
 [[package]]
 name = "omni-gemini"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -2186,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "omni-proc"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "hmac",
  "omni-core",
@@ -2203,7 +2203,7 @@ dependencies = [
 
 [[package]]
 name = "omni-server"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "arboard",
  "axum",
@@ -2238,7 +2238,7 @@ dependencies = [
 
 [[package]]
 name = "omni-skills"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "omni-core",
  "regex",
@@ -2252,7 +2252,7 @@ dependencies = [
 
 [[package]]
 name = "omni-tools"
-version = "0.6.3"
+version = "0.6.4"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -2268,6 +2268,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sysinfo",
  "thiserror 2.0.21",
  "tokio",
@@ -2277,6 +2278,7 @@ dependencies = [
  "url",
  "uuid",
  "walkdir",
+ "win32job",
  "xcap",
 ]
 

@@ -8,7 +8,8 @@ use rusqlite::params;
 use serde::Serialize;
 use uuid::Uuid;
 
-const MAX_UNDO_BYTES: u64 = 50 * 1024 * 1024;
+const MAX_UNDO_BYTES: u64 = 1024 * 1024;
+const MAX_UNDO_TOTAL_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct UndoEntry {
@@ -87,29 +88,66 @@ impl UndoManager {
         Some(id)
     }
 
-    fn prune_locked(&self, db: &OmniDb) {
-        let Ok(mut stmt) = db
-            .conn()
-            .prepare("SELECT id, backup_path FROM undo_snapshots ORDER BY created_at DESC")
-        else {
-            return;
+    pub fn prune_to_budget(&self, db: &OmniDb) -> usize {
+        self.prune_locked(db)
+    }
+
+    fn prune_locked(&self, db: &OmniDb) -> usize {
+        let Ok(mut stmt) = db.conn().prepare(
+            "SELECT id, backup_path, size_bytes FROM undo_snapshots ORDER BY created_at DESC",
+        ) else {
+            return 0;
         };
-        let rows: Vec<(String, Option<String>)> = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        let rows: Vec<(String, Option<String>, u64)> = stmt
+            .query_map([], |r| {
+                let sz: i64 = r.get(2).unwrap_or(0);
+                Ok((r.get(0)?, r.get(1)?, sz.max(0) as u64))
+            })
             .ok()
             .into_iter()
             .flatten()
             .flatten()
             .collect();
 
-        for (old_id, bpath) in rows.into_iter().skip(self.max_snapshots) {
-            if let Some(p) = bpath {
-                let _ = fs::remove_file(p);
+        let mut kept_bytes = 0u64;
+        let mut kept_paths = std::collections::HashSet::new();
+        let mut removed = 0usize;
+
+        for (idx, (id, bpath, sz)) in rows.into_iter().enumerate() {
+            let over_count = idx >= self.max_snapshots;
+            let over_bytes = kept_bytes.saturating_add(sz) > MAX_UNDO_TOTAL_BYTES;
+            if over_count || over_bytes {
+                if let Some(p) = bpath {
+                    let _ = fs::remove_file(p);
+                }
+                let _ = db
+                    .conn()
+                    .execute("DELETE FROM undo_snapshots WHERE id = ?1", params![id]);
+                removed += 1;
+            } else {
+                kept_bytes = kept_bytes.saturating_add(sz);
+                if let Some(p) = bpath
+                    && let Some(fname) = Path::new(&p).file_name()
+                {
+                    kept_paths.insert(fname.to_os_string());
+                }
             }
-            let _ = db
-                .conn()
-                .execute("DELETE FROM undo_snapshots WHERE id = ?1", params![old_id]);
         }
+
+        // Remove any orphan backup files left behind in undo_dir
+        if let Ok(entries) = fs::read_dir(&self.undo_dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_file()
+                    && !kept_paths.contains(&entry.file_name())
+                    && fs::remove_file(&p).is_ok()
+                {
+                    removed += 1;
+                }
+            }
+        }
+
+        removed
     }
 
     pub fn list(&self, db: &Arc<Mutex<OmniDb>>) -> Vec<UndoEntry> {

@@ -1614,7 +1614,11 @@ fn run_serve(args: ServeArgs) -> i32 {
         let st_bg = Arc::clone(&state);
         let extra_roots: Vec<PathBuf> = cfg.skills.extra_roots.iter().map(PathBuf::from).collect();
         tokio::spawn(async move {
-            st_bg.executor.mcp_hub.sync_registry(&st_bg.registry).await;
+            st_bg
+                .executor
+                .mcp_hub
+                .sync_registry_cached(&st_bg.registry)
+                .await;
             let servers = st_bg.executor.mcp_hub.load_servers();
             {
                 let mut live = st_bg.config.write().expect("cfg");
@@ -1813,6 +1817,34 @@ fn run_serve(args: ServeArgs) -> i32 {
             }
         });
 
+        // Background MCP stdio idle session reaper (frees Node/Python child RAM when idle)
+        let st_mcp_reaper = Arc::clone(&state);
+        let mut rx_mcp_reaper = shutdown_rx.clone();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(30));
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                tokio::select! {
+                    _ = rx_mcp_reaper.changed() => break,
+                    _ = ticker.tick() => {
+                        let idle_secs = st_mcp_reaper
+                            .config
+                            .read()
+                            .map(|c| c.server.mcp_stdio_idle_timeout_secs)
+                            .unwrap_or(120);
+                        let reaped = st_mcp_reaper
+                            .executor
+                            .mcp_hub
+                            .reap_idle_sessions(idle_secs)
+                            .await;
+                        if reaped > 0 {
+                            crate::state::trim_process_working_set();
+                        }
+                    }
+                }
+            }
+        });
+
         let mut rx1 = shutdown_rx.clone();
         let mut rx2 = shutdown_rx.clone();
 
@@ -1843,6 +1875,7 @@ fn run_serve(args: ServeArgs) -> i32 {
             }
         );
 
+        let _ = state.executor.mcp_hub.close_all_sessions().await;
         let _ = state.tunnel.stop(true).await;
         let pid_file = base_dir.join("omni.pid");
         if let Ok(raw) = fs::read_to_string(&pid_file)

@@ -19,6 +19,7 @@ undo/
 # Local config & secrets
 config.json
 mcp_servers.json
+mcp_tool_cache.json
 secret-token.txt
 admin-token.txt
 admin-totp.txt

@@ -331,22 +331,24 @@ impl AppState {
         let jti_ttl_secs = cfg.admin.session_minutes.max(1440) as i64 * 60;
         let now = unix_now() as i64;
         let cutoff = now - (days as i64 * 86_400);
-        let ctx_cutoff = now - 86_400;
-        let jobs_cutoff = now - 7 * 86_400;
+        let ctx_cutoff = now - 2 * 3_600;
+        let jobs_cutoff = now - 3 * 86_400;
         let jti_cutoff = now - jti_ttl_secs;
         if let Ok(mut cache) = self.executor.read_cache.lock() {
             cache.clear_and_shrink();
         }
         let (pruned_usage, compacted_rows) = if let Ok(g) = self.db.lock() {
             let deleted = g.prune_old_usage_events(cutoff).unwrap_or(0);
+            let undo_pruned = self.executor.undo.prune_to_budget(&g);
             let compacted = g
-                .maintenance_compact_with_retention(ctx_cutoff, 2_000, jobs_cutoff, 100, jti_cutoff)
+                .maintenance_compact_with_retention(ctx_cutoff, 500, jobs_cutoff, 50, jti_cutoff)
                 .unwrap_or(0);
-            (deleted, compacted)
+            (deleted, compacted.saturating_add(undo_pruned))
         } else {
             (0, 0)
         };
-        let pruned_logs = self.supervisor.prune_old_logs(3 * 86_400);
+        let pruned_logs = self.supervisor.prune_old_logs(86_400);
+        trim_process_working_set();
         let _ = self.sse_tx.send(json!({
             "type": "maintenance_compacted",
             "pruned_usage": pruned_usage,
@@ -358,8 +360,13 @@ impl AppState {
     }
 
     pub fn run_full_vacuum(&self) -> Result<(i64, i64), String> {
-        let g = self.db.lock().map_err(|_| "db lock".to_owned())?;
-        g.vacuum_to_incremental().map_err(|e| e.to_string())
+        let res = {
+            let g = self.db.lock().map_err(|_| "db lock".to_owned())?;
+            let _ = self.executor.undo.prune_to_budget(&g);
+            g.vacuum_to_incremental().map_err(|e| e.to_string())
+        };
+        trim_process_working_set();
+        res
     }
 
     pub fn prune_usage_retention(&self) -> usize {
@@ -457,6 +464,17 @@ impl AppState {
             self.supervisor.stop_job(&job.id);
         }
         Ok(())
+    }
+}
+
+pub fn trim_process_working_set() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Memory::SetProcessWorkingSetSizeEx;
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        unsafe {
+            let _ = SetProcessWorkingSetSizeEx(GetCurrentProcess(), usize::MAX, usize::MAX, 0);
+        }
     }
 }
 

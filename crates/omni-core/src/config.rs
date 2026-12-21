@@ -119,6 +119,7 @@ pub struct ServerConfig {
     pub mcp_always_allow_hints: bool,
     pub mcp_allow_legacy_query_master_token: bool,
     pub mcp_allowed_origins: Vec<String>,
+    pub mcp_stdio_idle_timeout_secs: u64,
 }
 
 impl Default for ServerConfig {
@@ -132,12 +133,13 @@ impl Default for ServerConfig {
             max_concurrent_jobs: 8,
             max_output_chars: 50_000,
             max_write_bytes: 10_485_760,
-            read_cache_max_bytes: 4_194_304,
+            read_cache_max_bytes: 2_097_152,
             worker_threads: 2,
             mcp_exposure_mode: "compact".to_owned(),
             mcp_always_allow_hints: false,
             mcp_allow_legacy_query_master_token: false,
             mcp_allowed_origins: Vec::new(),
+            mcp_stdio_idle_timeout_secs: 120,
         }
     }
 }

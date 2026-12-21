@@ -61,10 +61,13 @@
 
 ## Kemampuan Utama
 
+- **Ringan & Hemat RAM Native Rust (`v0.6.4`):** Satu binary rilis `lto = "fat"` sekitar **~7,1 MB** (total paket distribusi ~7,4 MB termasuk Admin SPA, ekstensi, dan skrip), tanpa beban Electron maupun WebView2.
+- **Lazy On-Demand MCP Hub & Win32 Job Object Reaper:** Menyimpan cache skema `tools/list` plugin ke `mcp_tool_cache.json` (**0 proses Node.js/Python saat idle**), hanya menyalakan plugin stdio saat tool dipanggil, dan mematikan seluruh pohon proses anak otomatis setelah idle 120 detik (`server.mcp_stdio_idle_timeout_secs`) disertai trimming working set Windows.
+- **Penyimpanan Terkontrol & SQLite Self-Compacting:** Batas WAL SQLite `2 MB` (`journal_size_limit`), optimasi segmen FTS5 otomatis (`optimize`) + `VACUUM`, batas 64 entri `context_blobs`, dan batas total folder `undo/` maksimal `8 MB`.
+- **Siap Pakai Sejak Boot Windows:** Auto-Startup Windows aktif secara default (bisa dimatikan dari Dashboard/CLI) dengan retry otomatis **Tailscale Funnel (`https://*.ts.net`)**, serta ikon **System Tray** native (Buka Dashboard, Salin URL MCP Aktif, dan Exit bersih).
+- **Dashboard Control Plane Fokus (Tanpa Chat Agen Lokal):** Difokuskan untuk kontrol **Skill (FTS5)**, **Plugin & Policy MCP**, **Pool Multi-Akun & Kuota**, serta setup **AI Gateway** (`Gemini Add MCP Server`, Claude Code, OpenCode, Codex, Cursor).
 - **68 tool PC lokal bawaan** dalam 14 kategori (`System`, `File`, `Shell`, `Screen`, `Window`, `Mouse`, `Keyboard`, `GUI / UIA`, `Productivity`, `Browser`, `Git`, `Obsidian`, `Context`, dan `Skills`).
-- **Pool multi-akun dan failover** lengkap dengan label tier, routing prioritas, pemulihan cooldown 429/401, soft limit per jam/hari, dan sinkronisasi cookie lewat ekstensi browser.
-- **Hub plugin MCP eksternal** dengan penemuan `SKILL.md` progresif yang diindeks oleh SQLite FTS5 (`porter unicode61` dan `trigram`).
-- **Default fail-closed sejak `v0.6.1`:** token HMAC TTL berskop (`omni1.*`), parsing `X-Forwarded-For` paling kanan khusus proxy loopback, pemblokiran direktori OS/file rahasia, antrean approval, snapshot undo, dan redaksi token `SecretScrubber`.
+- **Default fail-closed:** Token HMAC TTL berskop (`omni1.*`), parsing `X-Forwarded-For` paling kanan khusus proxy loopback, pemblokiran direktori OS/file rahasia, antrean approval, snapshot undo, dan redaksi token `SecretScrubber`.
 
 ## Matriks Kompatibilitas OS
 

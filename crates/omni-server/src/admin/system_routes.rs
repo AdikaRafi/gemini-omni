@@ -59,11 +59,13 @@ pub(super) async fn api_status(State(state): State<Arc<AppState>>, headers: Head
         })
         .unwrap_or(0);
     let cfg = state.config_snapshot();
+    let active_mcp_stdio_sessions = state.executor.mcp_hub.active_stdio_sessions().await;
     Json(json!({
         "version": VERSION,
         "skills_indexed": skills_indexed,
         "accounts": state.account_pool.len(),
         "jobs_count": state.supervisor.list_jobs().len(),
+        "active_mcp_stdio_sessions": active_mcp_stdio_sessions,
         "tunnel": state.tunnel.status(),
         "autostart": crate::autostart::get_autostart_status(&state.base_dir),
         "tray_enabled": cfg.features.tray_enabled,

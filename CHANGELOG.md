@@ -2,6 +2,23 @@
 
 Semua perubahan penting pada **Gemini Omni** dicatat di sini.
 
+## [0.6.4] - 2026-12-21
+
+### Dioptimalkan (RAM < 50 MB & Disk All-Size < 25 MB)
+- **Lazy On-Demand MCP Hub + Disk Schema Cache + Win32 Job Object Reaper (`crates/omni-tools/src/mcp_hub.rs`, `crates/omni-server/src/lib.rs`):**
+  - Menyimpan skema `tools/list` server MCP eksternal ke `mcp_tool_cache.json` (dengan fingerprint SHA-256) sehingga startup daemon langsung mendaftarkan ratusan tool eksternal **tanpa men-spawn proses Node.js/Python saat idle**.
+  - Sesi `stdio` eksternal hanya di-spawn saat tool-nya benar-benar dipanggil, dibungkus dalam **Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)** agar seluruh pohon cucu proses (`cmd` -> `npx` -> `node`/`python` + `conhost`) mati bersih saat ditutup, serta dimatikan otomatis oleh background **MCP Idle Reaper** (default `server.mcp_stdio_idle_timeout_secs = 120`).
+  - `GET /api/status` kini menyertakan `active_mcp_stdio_sessions`.
+- **Pemangkasan `omni.db`, `omni.db-wal`, `undo/`, `logs/`, & Working Set RAM (`crates/omni-core/src/db.rs`, `crates/omni-tools/src/undo.rs`, `crates/omni-server/src/state.rs`):**
+  - Menetapkan `PRAGMA journal_size_limit = 2097152` (batas WAL `2 MB`), `PRAGMA cache_size = -1500` (`1,5 MB`), batas retensi `context_blobs` maksimal 64 entri (TTL 2 jam), optimasi segmen FTS5 (`INSERT INTO context_fts/skills_fts/skills_trigram VALUES('optimize')`), `PRAGMA incremental_vacuum` penuh, dan `VACUUM` otomatis saat `freelist_count > 256`.
+  - Menurunkan batas undo dari `50 MB` menjadi maksimal `1 MB` per file dan total folder `undo/` maksimal **`8 MB`** beserta pembersihan file yatim otomatis.
+  - Menambahkan Windows `SetProcessWorkingSetSizeEx` working-set trimming saat siklus maintenance dan setelah idle reaper menutup child MCP, serta menurunkan default `read_cache_max_bytes` ke `2 MB`.
+- **Ukuran Binary Rilis (`Cargo.toml`):**
+  - Mengubah `[profile.release]` dari `lto = "thin"` ke `lto = "fat"` untuk mengecilkan ukuran binary rilis.
+  - Versi workspace dinaikkan dari `0.6.3` ke `0.6.4`.
+
+---
+
 ## [0.6.3] - 2026-12-21
 
 ### Ditambahkan

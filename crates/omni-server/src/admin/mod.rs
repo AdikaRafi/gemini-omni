@@ -42,6 +42,10 @@ pub fn admin_router(state: Arc<AppState>) -> Router {
         .route("/api/me", get(me))
         .route("/api/status", get(api_status))
         .route("/api/system", get(api_system))
+        .route(
+            "/api/system/autostart",
+            get(api_autostart_get).put(api_autostart_put),
+        )
         .route("/api/changelog", get(api_changelog))
         .route("/api/events", get(api_events))
         .route("/api/config", get(api_config_get).put(api_config_put))
@@ -79,6 +83,7 @@ pub fn admin_router(state: Arc<AppState>) -> Router {
         .route("/api/usage", get(api_usage_get))
         .route("/api/usage/export", get(api_usage_export))
         .route("/api/skills/sync", post(api_skills_sync))
+        .route("/api/skills/roots", get(api_skills_roots))
         .route("/api/skills/search", get(api_skills_search))
         .route("/api/skills/{name}", get(api_skills_load))
         .route(

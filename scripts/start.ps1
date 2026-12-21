@@ -22,6 +22,7 @@ $Exe = $ExeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 $PidFile = Join-Path $DataDir "omni.pid"
 $UrlFile = Join-Path $DataDir "public-url.txt"
 $TokFile = Join-Path $DataDir "secret-token.txt"
+$AdminTokFile = Join-Path $DataDir "admin-token.txt"
 
 if ($Status) {
     if (Test-Path $PidFile) {
@@ -31,7 +32,7 @@ if ($Status) {
             Write-Output "gemini-omni running (PID=$p, RSS=$([math]::Round($proc.WorkingSet64/1MB,2)) MB)"
             try {
                 $h = Invoke-RestMethod -Uri "http://127.0.0.1:$McpPort/health" -TimeoutSec 4
-                Write-Output "  MCP Health : ok (tools=$($h.tools_visible)/$($h.tools), tunnel_active=$($h.tunnel_active))"
+                Write-Output "  MCP Health : ok (tunnel_active=$($h.tunnel_active))"
                 if ($h.public_url) { Write-Output "  Public URL : $($h.public_url)" }
             } catch { }
             if (Test-Path $UrlFile) {
@@ -62,6 +63,19 @@ if (-not $Exe) {
     exit 1
 }
 
+# Prevent duplicate instances / port collisions when restarting or booting
+if (Test-Path $PidFile) {
+    $oldPid = (Get-Content $PidFile -Raw).Trim()
+    if ($oldPid) {
+        $existing = Get-Process -Id $oldPid -ErrorAction SilentlyContinue
+        if ($existing) {
+            Write-Output "Stopping previous gemini-omni instance (PID=$oldPid)..."
+            Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 600
+        }
+    }
+}
+
 $serveArgs = @(
     "serve",
     "--data-dir", $DataDir,
@@ -76,20 +90,33 @@ if ($HttpsPort -gt 0) { $serveArgs += @("--tunnel-https-port", $HttpsPort) }
 $proc = Start-Process -FilePath $Exe -ArgumentList $serveArgs -WindowStyle Hidden -PassThru
 $proc.Id | Set-Content -Encoding ascii $PidFile
 
-for ($i = 0; $i -lt 16; $i++) {
+$health = $null
+for ($i = 0; $i -lt 24; $i++) {
     Start-Sleep -Milliseconds 500
     try {
-        $h = Invoke-RestMethod -Uri "http://127.0.0.1:$McpPort/health" -TimeoutSec 2
-        if ($Tunnel -eq "none" -or $h.tunnel_active -or $i -ge 10) { break }
+        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$McpPort/health" -TimeoutSec 2
+        if ($Tunnel -eq "none" -or $health.tunnel_active -or $i -ge 16) { break }
     } catch { }
 }
 
 $tok = if (Test-Path $TokFile) { (Get-Content $TokFile -Raw).Trim() } else { "" }
+$admTok = if (Test-Path $AdminTokFile) { (Get-Content $AdminTokFile -Raw).Trim() } else { "" }
 Write-Output "Started gemini-omni detached (PID=$($proc.Id))."
-Write-Output "  Gateway   : http://127.0.0.1:$GatewayPort/v1"
-Write-Output "  MCP Local : http://127.0.0.1:$McpPort/$tok/mcp"
-Write-Output "  Admin UI  : http://127.0.0.1:$AdminPort/"
-if (Test-Path $UrlFile) {
-    $pubMcp = (Get-Content $UrlFile -Raw).Trim()
-    if ($pubMcp) { Write-Output "  MCP Tunnel: $pubMcp" }
+Write-Output "  Admin UI   : http://127.0.0.1:$AdminPort/"
+Write-Output "  Gateway    : http://127.0.0.1:$GatewayPort/v1"
+if ($tok) {
+    Write-Output "  MCP Local  : http://127.0.0.1:$McpPort/$tok/mcp"
+} else {
+    Write-Output "  MCP Local  : http://127.0.0.1:$McpPort/mcp"
 }
+if ($health -and $health.tunnel_active -and (Test-Path $UrlFile)) {
+    $pubMcp = (Get-Content $UrlFile -Raw).Trim()
+    if ($pubMcp) { Write-Output "  MCP Funnel : $pubMcp" }
+} elseif (Test-Path $UrlFile) {
+    $pubMcp = (Get-Content $UrlFile -Raw).Trim()
+    if ($pubMcp) { Write-Output "  MCP Funnel : $pubMcp (last known; verify Tailscale status in Dashboard)" }
+}
+if ($admTok) {
+    Write-Output "  Admin Token: $AdminTokFile"
+}
+Write-Output "  System Tray: Active (right-click the Gemini Omni tray icon to open Dashboard or Exit)"

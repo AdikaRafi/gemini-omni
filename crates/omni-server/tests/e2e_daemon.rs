@@ -1088,9 +1088,35 @@ async fn test_e2e_wave3_connect_snippets_and_security_admin_api() {
         .await
         .unwrap();
     assert_eq!(snip_redacted["context"]["secrets_redacted"], true);
-    assert_eq!(snip_redacted["snippets"].as_array().unwrap().len(), 4);
+    assert_eq!(snip_redacted["snippets"].as_array().unwrap().len(), 5);
+    assert_eq!(snip_redacted["snippets"][0]["target"], "gemini");
     assert!(!snip_redacted.to_string().contains("sk-wave3-secret-key"));
     assert!(!snip_redacted.to_string().contains(&mcp_tok));
+
+    // 1b. GET /api/system/autostart and GET /api/skills/roots
+    let autostart_info: Value = client
+        .get(format!("{admin_url}/api/system/autostart"))
+        .header("x-admin-token", &adm_tok)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(autostart_info.get("supported").and_then(Value::as_bool).is_some());
+    assert!(autostart_info.get("enabled").and_then(Value::as_bool).is_some());
+
+    let skill_roots_info: Value = client
+        .get(format!("{admin_url}/api/skills/roots"))
+        .header("x-admin-token", &adm_tok)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(skill_roots_info.get("roots").and_then(Value::as_array).is_some());
+    assert!(skill_roots_info.get("mcp_servers_file").and_then(Value::as_str).is_some());
 
     // 2. GET /api/connect/snippets?target=claude&show_secrets=true
     let snip_claude: Value = client

@@ -30,22 +30,26 @@
 
 ## Daftar Isi
 
-- [Pratinjau Dashboard](#pratinjau-dashboard)
-- [Kemampuan Utama](#kemampuan-utama)
-- [Matriks Kompatibilitas OS](#matriks-kompatibilitas-os)
-- [Panduan Pemasangan (Dari 0)](#panduan-pemasangan-dari-0)
-  - [Cara Tercepat: Minta AI Agent Memasangkan](#cara-tercepat-minta-ai-agent-memasangkan)
-  - [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah)
-  - [Setup MCP di Gemini Omni](#setup-mcp-di-gemini-omni)
-  - [Setup Tunnel Jarak Jauh (Tailscale & Cloudflare)](#setup-tunnel-jarak-jauh-tailscale--cloudflare)
-  - [Pengaturan Tambahan (Opsional)](#pengaturan-tambahan-opsional)
-  - [Troubleshooting](#troubleshooting)
-- [Layanan dan Port](#layanan-dan-port)
-- [Arsitektur](#arsitektur)
-- [Perintah CLI](#perintah-cli)
-- [Penggunaan API Gateway](#penggunaan-api-gateway)
-- [Keamanan dan Pemeliharaan](#keamanan-dan-pemeliharaan)
-- [Lisensi](#lisensi)
+| Bagian | Isi Utama | Cocok Untuk |
+| :--- | :--- | :--- |
+| [Pratinjau Dashboard](#pratinjau-dashboard) | Tampilan Control Plane lokal (fokus kontrol, tanpa chat agen lokal) | Gambaran awal |
+| [Kemampuan Utama](#kemampuan-utama) | 68 tool PC, pool multi-akun, Funnel, System Tray Exit, skill FTS5 | Ringkasan fitur |
+| [Matriks Kompatibilitas OS](#matriks-kompatibilitas-os) | Dukungan Windows (Tier 1), macOS, Linux Desktop & VPS Headless | Cek OS |
+| [Cara Tercepat: Minta AI Agent Memasangkan](#cara-tercepat-minta-ai-agent-memasangkan) | Prompt siap tempel untuk Claude Code, Cursor, OpenCode, atau Codex | Setup otomatis AI |
+| [Instal Cepat (Binary Prebuilt, Tanpa Rust)](#instal-cepat-binary-prebuilt-tanpa-rust) | 1 baris PowerShell / POSIX dengan Tailscale Funnel & Auto-Startup | Setup cepat non-AI |
+| [Pemasangan Manual Langkah demi Langkah](#pemasangan-manual-langkah-demi-langkah) | Panduan manual dari 0 termasuk Tailscale, Funnel, dan Tray Exit | Kontrol penuh |
+| [Hubungkan ke Gemini (Add MCP Server)](#hubungkan-ke-gemini-add-mcp-server) | Langkah menambahkan URL MCP Tailscale Funnel di Gemini | Pengguna Gemini |
+| [Cara Menambah Skill & Plugin Manual](#cara-menambah-skill--plugin-manual) | Buat `SKILL.md`, edit `mcp_servers.json`, atau bundle `plugin.json` | Kustomisasi lanjutan |
+| [Setup MCP di Gemini Omni](#setup-mcp-di-gemini-omni) | Endpoint, mode eksposur (`compact`/`curated`/`full`), dan klien AI | Claude, Codex, OpenCode, Cursor |
+| [Setup Tunnel Jarak Jauh (Tailscale & Cloudflare)](#setup-tunnel-jarak-jauh-tailscale--cloudflare) | Tailscale Funnel selalu aktif (`https://*.ts.net`) & opsi Cloudflare | Akses HTTPS publik |
+| [Pengaturan Tambahan (Opsional)](#pengaturan-tambahan-opsional) | Multi-akun failover, Auto-Startup OS, custom build, env vars | Pengaturan lanjutan |
+| [Troubleshooting](#troubleshooting) | Solusi kendala Tailscale, Funnel, SmartScreen, dan port | Mengatasi error |
+| [Layanan dan Port](#layanan-dan-port) | Peta port Gateway (`:8081`), MCP (`:8767`), dan Admin (`:8768`) | Referensi cepat |
+| [Arsitektur](#arsitektur) | Diagram workspace Rust 7-crate | Kontributor |
+| [Perintah CLI](#perintah-cli) | Referensi lengkap subcommand `gemini-omni` (`autostart`, `connect`, dll.) | Otomasi CLI |
+| [Penggunaan API Gateway](#penggunaan-api-gateway) | Contoh panggilan OpenAI / Anthropic / Gemini API | Integrasi aplikasi |
+| [Keamanan dan Pemeliharaan](#keamanan-dan-pemeliharaan) | Default fail-closed, token TTL zero-trust, dan perawatan SQLite | Audit keamanan |
+| [Lisensi](#lisensi) | Detail lisensi MIT | Legal |
 
 ## Pratinjau Dashboard
 
@@ -95,7 +99,7 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
    - Windows (x86_64): jalankan `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` (default terpasang di `%LOCALAPPDATA%\GeminiOmni`).
    - macOS (arm64/x86_64) atau Linux (x86_64): jalankan `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` (untuk VPS Linux headless, pipe ke `| GEMINI_OMNI_HEADLESS=1 sh`; default di `~/.local/share/gemini-omni`). Di macOS, hapus atribut karantina Gatekeeper (`xattr -d com.apple.quarantine`) bila diperlukan.
    - Jika binary prebuilt berhasil dipasang, lewati Langkah 3.
-3. **Fallback — build dari source HANYA jika belum ada release prebuilt yang cocok (mis. HTTP 404) atau jika saya memang minta compile dari source:**
+3. **Fallback (build dari source HANYA jika belum ada release prebuilt yang cocok, mis. HTTP 404, atau jika saya memang minta compile dari source):**
    - Cek/pasang Git, Rust/Cargo stable terbaru (`tray-icon 0.28` butuh Rust 1.92+ untuk build desktop default; minimum edition2024 adalah 1.85+), dan compiler C/C++:
      - Windows: Microsoft Visual Studio C++ Build Tools (workload "Desktop development with C++").
      - macOS: Xcode Command Line Tools (`xcode-select --install`).
@@ -107,13 +111,14 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
    - macOS / Linux: jalankan `<binary> serve --data-dir <install_dir>` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka).
 5. `cd` ke folder instalasi (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni`, atau folder repo hasil clone), tunggu hingga port 8081, 8767, dan 8768 merespons, lalu jalankan `<binary> status --json` dan `<binary> doctor --json` dari folder tersebut (agar `doctor` memeriksa `omni.db` yang aktif).
 6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (load unpacked `<install_dir>/extension/` di Chrome/Brave/Edge, atau jalankan `<binary> cdp-login --account main --label "Primary"` di dalam `<install_dir>`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
-7. Setelah akun terhubung, jalankan `<binary> models sync` di dalam `<install_dir>` (atau sertakan `--data-dir <install_dir>`) lalu tanyakan opsi lanjutan yang saya inginkan:
+7. Pastikan **Tailscale + Funnel** terpasang dan aktif (`tailscale status --json`, pandu saya klik **Log in** dan nyalakan Funnel di Tailscale Admin Console bila diminta), lalu pastikan **Auto-Startup Windows** (`scripts\install-autostart.ps1 -Enable`, default ON) dan ikon **System Tray** aktif.
+8. Setelah akun terhubung, jalankan `<binary> models sync` di dalam `<install_dir>` (atau sertakan `--data-dir <install_dir>`) lalu bantu saya langkah berikutnya:
+   - Tampilkan panduan URL **Gemini (Add MCP Server)** (`<binary> connect gemini`, rahasiakan token kecuali saya minta) agar saya bisa menambahkan Gemini Omni di Gemini.
    - Hubungkan klien AI (`connect claude|cursor|opencode|codex|all --write`).
-   - Atur mode eksposur MCP (`compact` / `curated` / `full`) atau tambahkan server MCP eksternal / plugin (`mcp_servers.json` atau `plugins enable`).
-   - Siapkan tunnel HTTPS jarak jauh lewat Tailscale (`private` Serve atau `public` Funnel — ingatkan soal MagicDNS, HTTPS Certificates, dan token TTL `omni1.*` untuk Funnel publik) atau Cloudflare Quick Tunnel.
+   - Atur mode eksposur MCP (`compact` / `curated` / `full`) atau tambahkan skill manual (`SKILL.md`) dan server MCP eksternal / plugin (`mcp_servers.json` atau `plugins enable`).
 ```
 
-### Instal Cepat (Binary Prebuilt — Tanpa Rust)
+### Instal Cepat (Binary Prebuilt, Tanpa Rust)
 
 > Memerlukan [GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases) yang sudah dipublikasikan (tag `v*` dari `.github/workflows/release.yml`). Jika belum ada release, installer akan memberi tahu dan mengarahkan ke build dari source di bawah.
 
@@ -122,6 +127,13 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
 irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex
 ```
 
+Apa yang dilakukan `install.ps1` secara otomatis dalam 5 langkah jelas (tanpa ribet dan minim error):
+1. Mengunduh arsip rilis Windows terbaru dan memverifikasi checksum `SHA256SUMS.txt`.
+2. Menghentikan instance lama dengan bersih sebelum ekstrak (mencegah error file-lock) sambil mempertahankan `omni.db`, `config.json`, dan file token lama.
+3. Mengecek **Tailscale** dan membantu instalasi otomatis lewat `winget` bila belum terpasang, lalu mengecek status login untuk **Tailscale Funnel** (`https://*.ts.net`).
+4. Mengaktifkan **Auto-Startup Windows (default ON)** lewat `scripts\install-autostart.ps1 -Enable` agar Gemini Omni + Tailscale Funnel otomatis menyala setiap Windows boot (bisa dimatikan kapan saja dari Dashboard atau lewati dengan `$env:GEMINI_OMNI_NO_AUTOSTART="1"`).
+5. Menjalankan Gemini Omni di latar belakang dengan ikon **Windows System Tray** (klik kanan ikon Gemini Omni di tray / hidden icons untuk **Buka Dashboard**, **Salin URL MCP Aktif**, atau **Exit / Hentikan Gemini Omni**) dan mencetak URL Dashboard, Gateway, MCP Lokal, serta MCP Funnel.
+
 **macOS (`arm64` / `x86_64`) & Linux (`x86_64`):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh
@@ -129,7 +141,7 @@ curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/
 curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | GEMINI_OMNI_HEADLESS=1 sh
 ```
 
-Kedua installer memverifikasi `SHA256SUMS.txt`, mempertahankan `omni.db`, `config.json`, dan file token lama saat upgrade, mengekstrak folder `extension/` (total ~10 MB), lalu langsung menjalankan daemon (`http://127.0.0.1:8768/`). Bisa dikustom lewat `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`, atau `GEMINI_OMNI_NO_START=1`. Binary yang belum di-*sign* mungkin memicu peringatan awal Windows SmartScreen (karantina macOS dibersihkan oleh `install.sh`).
+Kedua installer dapat dikustom lewat `GEMINI_OMNI_INSTALL_DIR`, `GEMINI_OMNI_VERSION`, `GEMINI_OMNI_NO_START=1`, `GEMINI_OMNI_NO_AUTOSTART=1` (Windows), atau `GEMINI_OMNI_SKIP_TAILSCALE=1`. Binary yang belum di-*sign* mungkin memicu peringatan awal Windows SmartScreen (karantina macOS dibersihkan oleh `install.sh`).
 
 ---
 
@@ -274,17 +286,24 @@ cargo build --release --no-default-features
 ```
 Hasil file: `./target/release/gemini-omni`
 
-#### Langkah 3: Jalankan Gemini Omni
+#### Langkah 3: Pasang Tailscale (Funnel) & Jalankan Gemini Omni
 
-**Windows (berjalan di latar belakang):**
+Agar **Gemini** atau klien AI jarak jauh bisa mengakses PC kamu lewat URL HTTPS permanen, pasang dan login ke **Tailscale** dulu (sudah otomatis jika kamu memakai `scripts/install.ps1`):
+
 ```powershell
-# Jalankan Gemini Omni
+# Windows: pasang Tailscale bila belum ada, lalu buka Tailscale di tray -> klik Log in
+winget install --id Tailscale.Tailscale -e --source winget
+
+# Aktifkan Auto-Startup Windows (default ON: Gemini Omni + Tailscale Funnel menyala tiap boot)
+.\scripts\install-autostart.ps1 -Enable
+
+# Jalankan Gemini Omni di latar belakang (Tailscale Funnel aktif secara default)
 .\scripts\start.ps1
 
-# Cek status jalan & pemakaian RAM
+# Cek status jalan, pemakaian RAM, dan URL Funnel aktif
 .\scripts\start.ps1 -Status
 
-# Hentikan kapan saja
+# Hentikan kapan saja (atau klik kanan ikon Gemini Omni di System Tray Windows -> Exit)
 .\scripts\start.ps1 -Stop
 ```
 > **Catatan:** Jika Windows memblokir eksekusi skrip `.ps1`, jalankan perintah ini:
@@ -345,15 +364,18 @@ Jendela browser terpisah akan membuka Google Gemini. Login seperti biasa; Gemini
    ./target/release/gemini-omni doctor --live-probe
    ```
 
-#### Langkah 6 (Opsional): Hubungkan Aplikasi AI Kamu
+#### Langkah 6: Hubungkan Aplikasi AI Kamu (Gemini, Claude Code, OpenCode, Codex, Cursor)
 
-Hubungkan **Claude Code**, **Cursor**, **OpenCode**, atau **Codex** secara otomatis ke Gemini Omni lokal:
+Buka **Admin Control Plane** di `http://127.0.0.1:8768/` -> **Gateway & Connect** (atau gunakan CLI di bawah). Fitur chat agen lokal sengaja dihapus dari dashboard agar tampilannya fokus ke kontrol **Skill**, **Plugin/MCP**, **Tunnel/Autostart**, dan **AI Gateway**.
 
 ```bash
-# Lihat pratinjau konfigurasi tanpa mengubah file apa pun (aman)
+# Lihat pratinjau konfigurasi Gemini, Claude Code, OpenCode, Codex, dan Cursor (aman, secret disembunyikan)
 ./target/release/gemini-omni connect all
 
-# Hubungkan satu klien (pilih: claude | cursor | opencode | codex | all)
+# Tampilkan panduan dan URL Gemini Add MCP Server
+./target/release/gemini-omni connect gemini --show-secrets
+
+# Tulis otomatis untuk satu klien (pilih: claude | cursor | opencode | codex | all)
 ./target/release/gemini-omni connect claude --write
 ./target/release/gemini-omni connect cursor --write
 ./target/release/gemini-omni connect opencode --write
@@ -364,6 +386,89 @@ Hubungkan **Claude Code**, **Cursor**, **OpenCode**, atau **Codex** secara otoma
 ```
 
 *(Kalau tidak ingin mengubah config global, gunakan sesi terisolasi lewat `launch claude` atau `launch agy`.)*
+
+---
+
+### Hubungkan ke Gemini (Add MCP Server)
+
+Ikuti langkah ini untuk mendaftarkan server MCP Gemini Omni ke menu **Add MCP Server** di Gemini:
+
+1. **Pastikan Tailscale Funnel aktif:**
+   - Buka `http://127.0.0.1:8768/` -> **Dasbor** -> panel **Tunnel MCP**.
+   - Pastikan **Mode Tunnel** bernilai `tailscale` dan **Eksposur Tailscale** bernilai `public (Funnel - internet)` (default sejak `v0.6.3`), lalu klik **Buka Tunnel MCP** jika belum aktif.
+   - Jika Tailscale memberi tahu Funnel belum diaktifkan di tailnet kamu, buka tautan aktivasi di Tailscale Admin Console, klik **Enable Funnel** sekali, lalu ulangi.
+2. **Salin URL MCP HTTPS kamu:**
+   - Buka tab **Gateway & Connect** -> pilih tab **Gemini (Add MCP)**, centang **Tampilkan secret**, lalu salin **URL MCP Server Langsung** (`https://<nama-pc>.ts.net/<token>/mcp`).
+   - *(Tips: kamu juga bisa klik kanan **ikon Gemini Omni di System Tray Windows** -> pilih **Salin URL MCP Aktif**, atau buat token berbatas waktu lewat `gemini-omni mcp-token --ttl 2h --scope full --json`.)*
+3. **Tambahkan server di Gemini:**
+   - Buka Gemini -> masuk ke pengaturan **MCP / Tools / Extensions** -> klik **Add MCP Server**.
+   - **Server Name:** `Gemini Omni`
+   - **Server URL:** tempel `https://<nama-pc>.ts.net/<token>/mcp` (atau gunakan `https://<nama-pc>.ts.net/mcp` dengan header `Authorization: Bearer <token>` bila klien mendukung custom header).
+   - Klik **Save / Connect**.
+4. **Uji koneksi:**
+   - Buka chat baru lalu panggil `@Gemini Omni` (misalnya: *"Cek info sistem PC ini dan lihat isi folder proyek"*). Gemini akan menemukan 9 meta-tool ringkas (`omni_discover_tools`, `omni_call_readonly`, `omni_batch_read`, `omni_call_tool`, `omni_run_pipeline`, `omni_job_start`, `omni_job_status`, `omni_ctx_query`, `omni_skills_router`).
+
+---
+
+### Cara Menambah Skill & Plugin Manual
+
+#### 1. Menambah Skill Manual (`SKILL.md`)
+
+Gemini Omni memindai dan mengindeks file `SKILL.md` ke SQLite FTS5 dari folder berikut secara otomatis:
+
+| Lokasi Folder | Scope | Trust Tier |
+| :--- | :--- | :--- |
+| `<proyek>/.agents/skills/<nama-skill>/SKILL.md` atau `.agent/skills/<nama-skill>/SKILL.md` | Workspace | `trusted` |
+| `~/.gemini/config/skills/<nama-skill>/SKILL.md` | Global Gemini | `sandboxed` |
+| `~/.agents/skills/<nama-skill>/SKILL.md` | Global Agents | `sandboxed` |
+| `~/.claude/skills/<nama-skill>/SKILL.md` | Global Claude | `sandboxed` |
+| Path kustom di `config.json` -> `skills.extra_roots[]` | Kustom | `sandboxed` |
+
+1. Buat folder baru dan isi dengan `SKILL.md` berformat frontmatter YAML:
+   ```markdown
+   ---
+   name: my-custom-skill
+   description: Ringkasan singkat kapan klien AI perlu memuat skill ini.
+   ---
+
+   # My Custom Skill
+
+   1. Periksa struktur proyek sebelum mengubah kode.
+   2. Jalankan test setelah setiap perubahan dan laporkan hasilnya.
+   ```
+   *(Opsional: taruh dokumen tambahan atau skrip pendukung di subfolder `references/` atau `scripts/` di sebelah `SKILL.md`.)*
+2. Sinkronkan ulang dari **Dashboard -> Skill (FTS5) -> Sinkronkan Skill** atau lewat CLI:
+   ```bash
+   ./target/release/gemini-omni skills sync
+   ./target/release/gemini-omni skills search "my-custom-skill"
+   ```
+
+#### 2. Menambah Plugin atau Server MCP Eksternal Manual
+
+Pilih cara yang paling sesuai dengan kebutuhan kamu:
+
+- **Cara A (Form Dashboard):** Buka `http://127.0.0.1:8768/` -> **Plugin & Tool** -> buka bagian **Tambah atau Kelola Server MCP Custom**, pilih `stdio` atau `http`, isi Command/URL serta argumen opsional, lalu simpan. Gemini Omni otomatis menulis `mcp_servers.json` secara atomik dan memuat ulang registry tool.
+- **Cara B (Edit `mcp_servers.json` langsung):** Tambahkan entri baru ke `mcp_servers.json` di folder data Gemini Omni (mendukung `stdio` dan `http`; di Windows perintah `npx`/`uvx`/`.cmd` otomatis dibungkus `cmd /c`), lalu klik **Sinkronkan Semua Plugin** atau jalankan `gemini-omni plugins sync`.
+- **Cara C (Buat Folder Bundle Plugin):** Buat `~/.gemini/config/plugins/<id-plugin>/plugin.json` (bisa disertai subfolder opsional `skills/` dan `rules/`):
+  ```json
+  {
+    "name": "my-team-plugin",
+    "displayName": "My Team Plugin",
+    "description": "Custom MCP tools, skills, dan aturan workspace",
+    "mcpServers": {
+      "team-mcp": {
+        "command": "npx",
+        "args": ["-y", "@org/team-mcp"]
+      }
+    }
+  }
+  ```
+  Lalu aktifkan dengan policy keamanan (`allow`, `ask`, atau `deny`) lewat Dashboard atau CLI:
+  ```bash
+  ./target/release/gemini-omni plugins list --json
+  ./target/release/gemini-omni plugins enable my-team-plugin --policy allow
+  ./target/release/gemini-omni plugins sync --json
+  ```
 
 ---
 
@@ -477,7 +582,7 @@ Tool impor akan didaftarkan dengan awalan `<server_id>__<tool_name>` dan bisa di
 
 Buka akses server MCP lokal (`:8767`) lewat HTTPS agar klien AI jarak jauh atau cloud bisa terhubung dengan aman. Hanya port `:8767` yang diekspos; Dashboard Admin (`:8768`) tetap terkunci di `127.0.0.1`.
 
-#### Opsi 1: Tailscale (Direkomendasikan — URL `https://*.ts.net` Stabil)
+#### Opsi 1: Tailscale (Direkomendasikan, Default Funnel URL `https://*.ts.net`)
 
 1. **Pasang dan login ke Tailscale:**
    - **Windows 10/11:** Pasang lewat `winget install -e --id Tailscale.Tailscale` (atau unduh installer `.exe`/`.msi` dari `tailscale.com/download`), lalu klik ikon Tailscale di tray dan pilih **Log in**. Gemini Omni mencari `tailscale.exe` di `PATH` atau `C:\Program Files\Tailscale\tailscale.exe`.
@@ -510,9 +615,9 @@ Buka akses server MCP lokal (`:8767`) lewat HTTPS agar klien AI jarak jauh atau 
    - **Dashboard Admin (paling mudah):** Buka `http://127.0.0.1:8768/` -> kartu **Tunnel MCP** -> pilih **Mode Tunnel** `tailscale`, **Eksposur Tailscale** `private` (Serve, khusus tailnet) atau `public` (Funnel, internet publik), **Port HTTPS** (`443`, `8443`, atau `10000`), lalu klik **Buka Tunnel MCP**. Salin URL dari **URL Endpoint MCP Aktif**.
    - **CLI / `start.ps1`:**
      ```powershell
-     # Windows — private (khusus tailnet, Serve) atau public (internet, Funnel)
-     .\scripts\start.ps1 -Tunnel tailscale -Expose private
-     .\scripts\start.ps1 -Tunnel tailscale -Expose public -HttpsPort 8443
+     # Windows: public (internet, Funnel - default di v0.6.3) atau private (khusus tailnet, Serve)
+     .\scripts\start.ps1 -Tunnel tailscale -Expose public
+     .\scripts\start.ps1 -Tunnel tailscale -Expose private -HttpsPort 8443
      ```
      ```bash
      # macOS / Linux
@@ -525,7 +630,7 @@ Buka akses server MCP lokal (`:8767`) lewat HTTPS agar klien AI jarak jauh atau 
      "tunnel": {
        "mode": "tailscale",
        "target_port": 8767,
-       "expose": "private",
+       "expose": "public",
        "https_port": 443,
        "force_overwrite": false,
        "tunnel_idle_timeout_minutes": 0
@@ -583,12 +688,20 @@ Tambahkan 2 akun Google atau lebih agar Gemini Omni otomatis pindah saat satu ak
 <details>
 <summary><strong>Otomatis Jalan Saat Login OS (Autostart)</strong></summary>
 
-**Windows:**
+**Windows (Default ON sejak `v0.6.3`, termasuk retry otomatis Tailscale Funnel saat boot):**
+- Nyalakan/matikan kapan saja dari **Dashboard Admin -> Dasbor -> Auto-Startup Windows (+ Tailscale Funnel)**, atau lewat CLI / PowerShell:
 ```powershell
+# Skrip PowerShell
+.\scripts\install-autostart.ps1 -Status
 .\scripts\install-autostart.ps1 -Enable
-# Untuk menonaktifkan:
 .\scripts\install-autostart.ps1 -Disable
+
+# CLI native
+.\gemini-omni.exe autostart status --json
+.\gemini-omni.exe autostart enable
+.\gemini-omni.exe autostart disable
 ```
+*(Saat aktif di latar belakang Windows, **logo universal Gemini Omni** muncul di Windows System Tray / Hidden Icons. Klik kanan untuk membuka Dashboard, menyalin URL MCP aktif, atau **Exit / Hentikan Gemini Omni** secara bersih.)*
 
 **macOS (`launchd`):** Simpan sebagai `~/Library/LaunchAgents/com.gemini-omni.plist` (ganti `/path/to/gemini-omni`):
 ```xml
@@ -734,9 +847,10 @@ Workspace ini terdiri dari 7 crate: `omni-core`, `omni-egress`, `omni-gemini`, `
 | `plugins` | Mendeteksi, mengaktifkan, menonaktifkan, dan menyinkronkan plugin eksternal (REA, `rust-anything`, AGY, Claude) |
 | `models` | Memeriksa atau menyinkronkan model Gemini Web per akun ke `omni.db` (`sync`, `list`) |
 | `tunnel` | Memeriksa atau menghentikan tunnel MCP Tailscale atau Cloudflare (`status`, `stop`) |
+| `autostart` | Mengatur auto-startup boot Windows termasuk Tailscale Funnel (`status`, `enable`, `disable`) |
 | `mcp-token` | Membuat token HMAC TTL stateless (`omni1.*`, `full` atau `readonly`, opsional `--ip`) |
 | `cdp-login` | Membuka jendela login Chromium terisolasi via CDP (`--account <id>`) |
-| `connect` | Membuat, menulis, atau menghapus konfigurasi klien (`claude`, `opencode`, `codex`, `cursor`, atau `all`) |
+| `connect` | Membuat, menulis, atau menghapus konfigurasi klien (`gemini`, `claude`, `opencode`, `codex`, `cursor`, atau `all`) |
 | `launch` | Menjalankan `claude` atau `agy` di env Gemini Omni terisolasi tanpa mengubah pengaturan global (`--dry-run` tersedia) |
 | `relay` | Memasang file relay subagent sadar-tier untuk `antigravity` atau `claude` |
 

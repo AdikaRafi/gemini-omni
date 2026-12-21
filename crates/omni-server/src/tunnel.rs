@@ -149,6 +149,29 @@ fn merge_serve_dicts(primary: Value, secondary: Value) -> Value {
     serde_json::json!({"Web": web, "AllowFunnel": allow_funnel})
 }
 
+fn is_transient_tailscale_boot_error(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    if lower.contains("not found")
+        || lower.contains("needslogin")
+        || lower.contains("needsmachineauth")
+        || lower.contains("needs login")
+        || lower.contains("funnel is not enabled")
+        || lower.contains("conflict")
+        || lower.contains("unsupported")
+    {
+        return false;
+    }
+    lower.contains("backendstate is 'starting'")
+        || lower.contains("backendstate is 'stopped'")
+        || lower.contains("backendstate is 'nostate'")
+        || lower.contains("backendstate is ''")
+        || lower.contains("failed to connect")
+        || lower.contains("tailscale status failed")
+        || lower.contains("timed out")
+        || lower.contains("magicdns name is empty")
+        || lower.contains("connecting")
+}
+
 impl TunnelManager {
     pub fn new(cfg: &TunnelConfig, mcp_port: u16) -> Self {
         Self {
@@ -286,6 +309,50 @@ impl TunnelManager {
         st
     }
 
+    /// Boot-resilient tunnel startup for Windows/OS auto-startup: retries transient
+    /// Tailscale daemon/network startup delays before giving up.
+    pub async fn start_with_boot_retry(
+        &self,
+        tunnel_cfg: &TunnelConfig,
+        mcp_port: u16,
+        mcp_token: &str,
+        data_dir: &Path,
+    ) -> TunnelStatus {
+        let mut st = self
+            .start(tunnel_cfg, mcp_port, mcp_token, data_dir)
+            .await;
+        if st.active || !tunnel_cfg.mode.eq_ignore_ascii_case("tailscale") {
+            return st;
+        }
+        let custom_delay_ms = std::env::var("GEMINI_OMNI_TUNNEL_BOOT_RETRY_MS")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok());
+        if custom_delay_ms == Some(0) {
+            return st;
+        }
+        let delays_ms: [u64; 5] = match custom_delay_ms {
+            Some(ms) => [ms, ms, ms, ms, ms],
+            None => [2_000, 4_000, 6_000, 10_000, 15_000],
+        };
+        for wait_ms in delays_ms {
+            let should_retry = st
+                .error
+                .as_deref()
+                .is_some_and(is_transient_tailscale_boot_error);
+            if !should_retry {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(wait_ms)).await;
+            st = self
+                .start(tunnel_cfg, mcp_port, mcp_token, data_dir)
+                .await;
+            if st.active {
+                break;
+            }
+        }
+        st
+    }
+
     async fn start_tailscale(
         &self,
         expose: &str,
@@ -348,7 +415,16 @@ impl TunnelManager {
             .and_then(Value::as_str)
             .unwrap_or("");
         if backend_state != "Running" {
-            st.error = Some(format!("Tailscale BackendState is '{backend_state}' (expected 'Running')"));
+            let msg = if matches!(backend_state, "NeedsLogin" | "NeedsMachineAuth") {
+                format!(
+                    "Tailscale needs login (BackendState='{backend_state}'). Open the Tailscale tray icon and click Log in, or run 'tailscale up'."
+                )
+            } else {
+                format!(
+                    "Tailscale BackendState is '{backend_state}' (expected 'Running')"
+                )
+            };
+            st.error = Some(msg);
             *self.write_status() = st.clone();
             return st;
         }
@@ -388,8 +464,20 @@ impl TunnelManager {
                 let https_arg = format!("--https={https_port}");
                 let target_arg = format!("127.0.0.1:{mcp_port}");
                 match run_cli(&ts_bin, &[sub, "--bg", &https_arg, &target_arg]).await {
-                    Ok((c, _so, se)) if c != 0 => {
-                        st.error = Some(format!("tailscale {sub} failed: {}", se.trim()));
+                    Ok((c, so, se)) if c != 0 => {
+                        let detail = if se.trim().is_empty() { so.trim() } else { se.trim() };
+                        let msg = if sub == "funnel"
+                            && (detail.to_ascii_lowercase().contains("funnel")
+                                || detail.to_ascii_lowercase().contains("not enabled")
+                                || detail.contains("https://login.tailscale.com"))
+                        {
+                            format!(
+                                "Tailscale Funnel is not enabled on this tailnet yet. Open the activation link in Tailscale Admin Console and click Enable Funnel, then retry. Detail: {detail}"
+                            )
+                        } else {
+                            format!("tailscale {sub} failed: {detail}")
+                        };
+                        st.error = Some(msg);
                         *self.write_status() = st.clone();
                         return st;
                     }
@@ -578,5 +666,29 @@ impl TunnelManager {
         guard.health_url = None;
         guard.error = None;
         guard.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_transient_tailscale_boot_error;
+
+    #[test]
+    fn transient_boot_error_classification() {
+        assert!(is_transient_tailscale_boot_error(
+            "Tailscale BackendState is 'Starting' (expected 'Running')"
+        ));
+        assert!(is_transient_tailscale_boot_error(
+            "tailscale status failed: failed to connect to local tailscaled"
+        ));
+        assert!(!is_transient_tailscale_boot_error(
+            "Tailscale needs login (BackendState='NeedsLogin')."
+        ));
+        assert!(!is_transient_tailscale_boot_error(
+            "Tailscale Funnel is not enabled on this tailnet yet."
+        ));
+        assert!(!is_transient_tailscale_boot_error(
+            "Tailscale binary not found on PATH"
+        ));
     }
 }

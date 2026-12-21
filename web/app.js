@@ -10,6 +10,8 @@
     system: null,
     gateway: null,
     tunnel: null,
+    autostart: null,
+    skillRoots: null,
     config: null,
     plugins: [],
     jobs: [],
@@ -22,7 +24,7 @@
   };
   let usageFilter = { range: '24h', account_id: '', status: '' };
   let cooldownTimer = null;
-  let connectState = { target: 'claude', showSecrets: false, loading: false, error: '', data: null };
+  let connectState = { target: 'gemini', showSecrets: false, loading: false, error: '', data: null };
   let lastIssuedMcpToken = '';
 
   const I18N = {
@@ -41,7 +43,6 @@
       btn_logout: 'Keluar',
       btn_close: 'Tutup',
       btn_copy: 'Salin',
-      btn_send: 'Kirim Perintah',
       btn_search: 'Cari Skill',
       btn_sync_skills: 'Sinkronkan Skill',
       btn_sync_plugins: 'Sinkronkan Semua Plugin',
@@ -56,22 +57,21 @@
       btn_save_scope: 'Simpan Akses PC',
       btn_format_json: 'Rapikan JSON',
       grp_start: 'Utama',
-      grp_work: 'Kerja',
+      grp_work: 'Kontrol MCP & Skill',
       grp_system: 'Sistem & Keamanan',
       top_dashboard: 'Dasbor',
       top_accounts: 'Akun',
       top_usage: 'Usage',
-      top_chat: 'Chat',
       top_skills: 'Skill',
       top_tools: 'Plugin',
+      top_gateway: 'Gateway',
       tab_dashboard: 'Dasbor',
       tab_accounts: 'Akun & Routing',
       tab_usage: 'Usage & Limit',
       tab_tutorial: 'Panduan Pemakaian',
-      tab_chat: 'Chat Agen Lokal',
       tab_skills: 'Skill (FTS5)',
       tab_tools: 'Plugin & Tool',
-      tab_gateway: 'Gateway API',
+      tab_gateway: 'Gateway & Connect',
       tab_approvals: 'Persetujuan & Undo',
       tab_workspace: 'Ruang Kerja',
       tab_logs: 'Log & Pengaturan',
@@ -94,15 +94,16 @@
       tut_sub: '',
       tut_ports_title: 'Peta 3 Port Layanan',
       tut_cli_title: 'Perintah CLI Cepat (PowerShell)',
-      chat_title: 'Chat Agen Lokal',
-      chat_sub: '',
-      chat_empty: 'Belum ada percakapan. Pilih contoh di atas atau ketik perintah di bawah.',
+      autostart_title: 'Auto-Startup Windows (+ Tailscale Funnel)',
+      autostart_toggle: 'Aktif saat Boot',
       skills_title: 'Skill (FTS5)',
       skills_sub: '',
+      skills_manual_summary: 'Cara Tambah Skill Manual (SKILL.md) & Folder Dipindai',
       tools_page_title: 'Plugin & Tool',
       tools_page_sub: '',
       plugins_card_title: 'Plugin Terdeteksi (REA, rust-anything, AGY, Claude)',
       custom_mcp_summary: 'Tambah atau Kelola Server MCP Custom',
+      plugins_manual_summary: 'Cara Tambah Plugin & Server MCP Manual (mcp_servers.json / plugin.json)',
       policies_title: 'Kebijakan Tool',
       gw_title: 'Gateway & Cookie',
       gw_sub: '',
@@ -166,7 +167,6 @@
       btn_logout: 'Sign Out',
       btn_close: 'Close',
       btn_copy: 'Copy',
-      btn_send: 'Send Command',
       btn_search: 'Search Skills',
       btn_sync_skills: 'Sync Skills',
       btn_sync_plugins: 'Sync All Plugins',
@@ -181,22 +181,21 @@
       btn_save_scope: 'Save PC Access',
       btn_format_json: 'Format JSON',
       grp_start: 'Primary',
-      grp_work: 'Workspace',
+      grp_work: 'MCP & Skills',
       grp_system: 'System & Security',
       top_dashboard: 'Dashboard',
       top_accounts: 'Accounts',
       top_usage: 'Usage',
-      top_chat: 'Chat',
       top_skills: 'Skills',
       top_tools: 'Plugins',
+      top_gateway: 'Gateway',
       tab_dashboard: 'Dashboard',
       tab_accounts: 'Accounts & Routing',
       tab_usage: 'Usage & Limits',
       tab_tutorial: 'Usage Guide',
-      tab_chat: 'Local Agent Chat',
       tab_skills: 'Skills (FTS5)',
       tab_tools: 'Plugins & Tools',
-      tab_gateway: 'Gateway API',
+      tab_gateway: 'Gateway & Connect',
       tab_approvals: 'Approvals & Undo',
       tab_workspace: 'Memory & Rules',
       acc_title: 'Accounts & Routing',
@@ -219,15 +218,16 @@
       tut_sub: '',
       tut_ports_title: '3 Service Ports Map',
       tut_cli_title: 'Quick CLI Commands (PowerShell)',
-      chat_title: 'Local Agent Chat',
-      chat_sub: '',
-      chat_empty: 'No messages yet. Pick a starter prompt above or type below.',
+      autostart_title: 'Windows Auto-Startup (+ Tailscale Funnel)',
+      autostart_toggle: 'Start on Boot',
       skills_title: 'Skills (FTS5)',
       skills_sub: '',
+      skills_manual_summary: 'How to Add a Manual Skill (SKILL.md) & Scanned Folders',
       tools_page_title: 'Plugins & Tools',
       tools_page_sub: '',
       plugins_card_title: 'Discovered Plugins (REA, rust-anything, AGY, Claude)',
       custom_mcp_summary: 'Add or Manage Custom MCP Servers',
+      plugins_manual_summary: 'How to Add Manual Plugins & MCP Servers (mcp_servers.json / plugin.json)',
       policies_title: 'Tool Policies',
       gw_title: 'Gateway & Cookies',
       gw_sub: '',
@@ -473,20 +473,23 @@
     if (usageFilter.account_id) uq.set('account_id', usageFilter.account_id);
     if (usageFilter.status) uq.set('status', usageFilter.status);
 
-    const [st, sys, gw, tools, ap, undo, mem, rules, audit, cfg, tun, plugs, jobs, customMcp, accs, usg, sec] = await Promise.all([
+    const [st, sys, gw, tools, ap, undo, mem, rules, audit, cfg, tun, plugs, jobs, customMcp, accs, usg, sec, autostartRes, skillRootsRes] = await Promise.all([
       api('/api/status'), api('/api/system'), api('/api/gateway/status'),
       api('/api/tools'), api('/api/approvals'), api('/api/undo'),
       api('/api/memory'), api('/api/agent-rules'), api('/api/logs/audit'), api('/api/config'),
       api('/api/tunnel/status'), api('/api/plugins'), api('/api/jobs'), api('/api/mcp-servers'),
-      api('/api/accounts'), api(`/api/usage?${uq.toString()}`), api('/api/security/status')
+      api('/api/accounts'), api(`/api/usage?${uq.toString()}`), api('/api/security/status'),
+      api('/api/system/autostart'), api('/api/skills/roots')
     ]);
 
     if (st.ok) liveState.status = st.data;
     if (sys.ok) liveState.system = sys.data;
     if (gw.ok) {
       liveState.gateway = gw.data;
-      renderChatModels(gw.data);
+      renderGatewayCatalog(gw.data);
     }
+    if (autostartRes.ok) liveState.autostart = autostartRes.data;
+    if (skillRootsRes.ok) liveState.skillRoots = skillRootsRes.data;
     if (accs.ok) {
       liveState.accounts = accs.data.accounts || [];
       liveState.routingStrategy = accs.data.routing_strategy || 'priority_failover';
@@ -553,6 +556,8 @@
     renderAccountsTab();
     renderUsageTab();
     if (tun.ok) renderTunnel(tun.data);
+    if (autostartRes.ok) renderAutostart(autostartRes.data);
+    if (skillRootsRes.ok) renderSkillRoots(skillRootsRes.data);
     renderJobs(liveState.jobs);
     renderOnboardingAndTutorial();
 
@@ -599,30 +604,6 @@
     }
   }
 
-  function syncThinkLevelVisibility() {
-    const sel = document.getElementById('chatModel');
-    const thinkEl = document.getElementById('chatThinkLevel');
-    if (!sel || !thinkEl) return;
-    const models = (liveState.gateway && liveState.gateway.available_models) || [];
-    const cur = models.find((m) => m.id === sel.value);
-    const opts = (cur && Array.isArray(cur.thinking_options)) ? cur.thinking_options : [];
-    const supports = Boolean(cur && cur.supports_thinking_level && opts.length > 0);
-    if (supports) {
-      const prevThink = thinkEl.value;
-      thinkEl.innerHTML = opts
-        .map((lv) => `<option value="${escapeHtml(lv.id)}">${escapeHtml(lv.label || lv.id)}${lv.description ? ' - ' + escapeHtml(lv.description) : ''}</option>`)
-        .join('');
-      if (opts.some((lv) => lv.id === prevThink)) {
-        thinkEl.value = prevThink;
-      } else if (opts.some((lv) => lv.id === 'high')) {
-        thinkEl.value = 'high';
-      } else {
-        thinkEl.value = opts[opts.length - 1].id;
-      }
-    }
-    thinkEl.classList.toggle('hidden', !supports);
-  }
-
   function formatTierLabel(tier) {
     const t = String(tier || 'fallback').toLowerCase();
     if (t === 'pro') return 'Pro';
@@ -634,37 +615,9 @@
     return 'Fallback';
   }
 
-  function renderChatModels(gwData) {
-    const sel = document.getElementById('chatModel');
+  function renderGatewayCatalog(gwData) {
     const models = gwData.available_models || [];
     const locked = gwData.locked_models || [];
-    if (sel) {
-      const prev = sel.value;
-      if (models.length) {
-        const fmtModel = (m) => {
-          const dname = m.display_name || m.id;
-          const sub = dname === m.mode_label ? (m.description || '') : (m.mode_label || '');
-          return `<option value="${escapeHtml(m.id)}">${escapeHtml(dname)}${sub ? ' - ' + escapeHtml(sub) : ''}</option>`;
-        };
-        const tierLbl = formatTierLabel(gwData.account_tier);
-        sel.innerHTML = `<optgroup label="Model Akun (${escapeHtml(tierLbl)})">${models.map(fmtModel).join('')}</optgroup>`;
-        const validIds = models.map((m) => m.id);
-        if (validIds.includes(prev)) sel.value = prev;
-        else if (validIds.includes(gwData.default_model)) sel.value = gwData.default_model;
-      } else {
-        sel.innerHTML = '<option value="gemini-auto">Auto - Adapts to your needs</option>';
-      }
-    }
-    syncThinkLevelVisibility();
-
-    const statusBadge = document.getElementById('chatModelStatus');
-    if (statusBadge) {
-      const tierLbl = formatTierLabel(gwData.account_tier);
-      const src = gwData.catalog_source || 'fallback';
-      statusBadge.textContent = `Tier: ${tierLbl} · ${models.length} model aktif · ${src}`;
-      statusBadge.className = gwData.account_authenticated ? 'pill pill-wrap pill-teal' : 'pill pill-wrap pill-amber';
-    }
-
     const catInfo = document.getElementById('gwCatalogInfo');
     if (catInfo) {
       const unlockedChips = models.map((m) => `<span class="pill pill-teal">${escapeHtml(m.display_name || m.id)}</span>`).join(' ');
@@ -684,15 +637,14 @@
     }
 
     const warn = gwData.auth_warning || '';
-    for (const id of ['chatAuthWarn', 'gwAuthWarn']) {
-      const el = document.getElementById(id);
-      if (!el) continue;
+    const gwWarn = document.getElementById('gwAuthWarn');
+    if (gwWarn) {
       if (warn) {
-        el.textContent = warn;
-        el.classList.remove('hidden');
+        gwWarn.textContent = warn;
+        gwWarn.classList.remove('hidden');
       } else {
-        el.textContent = '';
-        el.classList.add('hidden');
+        gwWarn.textContent = '';
+        gwWarn.classList.add('hidden');
       }
     }
   }
@@ -736,19 +688,19 @@
     ).join('');
 
     const steps = lang === 'en' ? [
-      { n: 1, title: 'Verify Daemon & Ports', badge: 'Active', ok: true, desc: 'Check doctor status and verify Gateway (:8081), MCP (:8767), and Admin (:8768) are online.', tab: 'dashboard', cta: 'Open Dashboard' },
-      { n: 2, title: 'Connect Gemini Web Cookies', badge: accounts > 0 ? `${accounts} account(s)` : 'Needs setup', ok: accounts > 0, desc: 'Paste cookies or use the Chrome extension 1-Click Push so LLM Gateway and Local Chat work.', tab: 'gateway', cta: 'Open Gateway & Cookies' },
-      { n: 3, title: 'Enable Plugins (REA, rust-anything)', badge: `${enabledPlugins} enabled`, ok: enabledPlugins > 0, desc: 'Enable external MCP servers and plugin rules in 1 click with Allow or Ask policy.', tab: 'tools', cta: 'Open Plugins & Tools' },
-      { n: 4, title: 'Sync & Search Skills (FTS5)', badge: `${skills} indexed`, ok: skills > 0, desc: 'Index local SKILL.md playbooks and invoke them in chat using /skill-name.', tab: 'skills', cta: 'Open Skills' },
-      { n: 5, title: 'Expose MCP via Tunnel', badge: tunnelActive ? 'Tunnel Active' : 'Local Only', ok: tunnelActive, desc: 'Choose Tailscale (permanent HTTPS) or Cloudflare Quick Tunnel for remote MCP clients.', tab: 'dashboard', cta: 'Configure Tunnel' },
-      { n: 6, title: 'Run Agent & Safety Controls', badge: 'Ready', ok: true, desc: 'Test Local Agent Chat, review Ask approvals, restore Undo snapshots, or trigger Emergency Kill.', tab: 'chat', cta: 'Open Agent Chat' }
+      { n: 1, title: 'Verify Daemon & Ports', badge: 'Active', ok: true, desc: 'Rust daemon serves LLM Gateway (:8081), MCP Server (:8767), and Admin Dashboard (:8768) with System Tray Exit support.', tab: 'dashboard', cta: 'Open Dashboard' },
+      { n: 2, title: 'Connect Gemini Web Cookies', badge: accounts > 0 ? `${accounts} account(s)` : 'Needs setup', ok: accounts > 0, desc: 'Paste cookies or use the Chrome extension 1-Click Push so AI Gateway clients (Claude Code, OpenCode, Codex) work.', tab: 'gateway', cta: 'Open Gateway & Connect' },
+      { n: 3, title: 'Enable Plugins & Custom MCP', badge: `${enabledPlugins} enabled`, ok: enabledPlugins > 0, desc: 'Enable external MCP servers and plugin rules in 1 click or add custom stdio/http entries in mcp_servers.json.', tab: 'tools', cta: 'Open Plugins & Tools' },
+      { n: 4, title: 'Sync & Manage Skills (FTS5)', badge: `${skills} indexed`, ok: skills > 0, desc: 'Index local SKILL.md playbooks or add custom skills manually for AI clients via omni_skills_router.', tab: 'skills', cta: 'Open Skills' },
+      { n: 5, title: 'Expose MCP via Tailscale Funnel', badge: tunnelActive ? 'Funnel Active' : 'Local Only', ok: tunnelActive, desc: 'Tailscale Funnel exposes :8767 over permanent HTTPS (https://*.ts.net) and starts automatically on Windows boot.', tab: 'dashboard', cta: 'Configure Tunnel' },
+      { n: 6, title: 'Connect Gemini, Claude, OpenCode & Codex', badge: 'Ready', ok: true, desc: 'Copy ready-to-use Gemini Add MCP URL or client config snippets, and manage Approvals, Undo snapshots, or Emergency Kill.', tab: 'gateway', cta: 'Open Connect Setup' }
     ] : [
-      { n: 1, title: 'Pastikan Daemon & Port Aktif', badge: 'Aktif', ok: true, desc: 'Daemon Rust melayani Gateway (:8081), MCP Server (:8767), dan Dashboard Admin (:8768).', tab: 'dashboard', cta: 'Lihat Dasbor' },
-      { n: 2, title: 'Hubungkan Cookie Gemini Web', badge: accounts > 0 ? `${accounts} akun aktif` : 'Belum diisi', ok: accounts > 0, desc: 'Tempel string cookie atau pakai ekstensi Chrome 1-Click Push agar Gateway dan Chat Agen berjalan.', tab: 'gateway', cta: 'Buka Gateway & Cookie' },
-      { n: 3, title: 'Aktifkan Plugin (REA, rust-anything)', badge: `${enabledPlugins} aktif`, ok: enabledPlugins > 0, desc: 'Aktifkan plugin eksternal dalam 1 klik dengan izin Allow (otomatis) atau Ask (minta persetujuan).', tab: 'tools', cta: 'Buka Plugin & Tool' },
-      { n: 4, title: 'Sinkronkan Skill FTS5', badge: `${skills} terindeks`, ok: skills > 0, desc: 'Indeks file SKILL.md dari .agents, .gemini, dan plugin agar bisa dipanggil pakai /nama-skill.', tab: 'skills', cta: 'Buka Skill' },
-      { n: 5, title: 'Ekspos MCP lewat Tunnel', badge: tunnelActive ? 'Tunnel Aktif' : 'Lokal Saja', ok: tunnelActive, desc: 'Pilih Tailscale (URL HTTPS permanen) atau Cloudflare (URL sementara) untuk akses MCP jarak jauh.', tab: 'dashboard', cta: 'Atur Tunnel di Dasbor' },
-      { n: 6, title: 'Coba Chat Agen & Kontrol Aman', badge: 'Siap', ok: true, desc: 'Jalankan perintah di Chat Agen Lokal, kelola antrean Approval, Undo file, atau Kill Darurat.', tab: 'chat', cta: 'Buka Chat Agen' }
+      { n: 1, title: 'Pastikan Daemon & Port Aktif', badge: 'Aktif', ok: true, desc: 'Daemon Rust melayani Gateway (:8081), MCP Server (:8767), Dashboard Admin (:8768), dan ikon System Tray dengan opsi Exit.', tab: 'dashboard', cta: 'Lihat Dasbor' },
+      { n: 2, title: 'Hubungkan Cookie Gemini Web', badge: accounts > 0 ? `${accounts} akun aktif` : 'Belum diisi', ok: accounts > 0, desc: 'Tempel string cookie atau pakai ekstensi Chrome 1-Click Push agar AI Gateway (Claude Code, OpenCode, Codex) berjalan.', tab: 'gateway', cta: 'Buka Gateway & Connect' },
+      { n: 3, title: 'Aktifkan Plugin & MCP Custom', badge: `${enabledPlugins} aktif`, ok: enabledPlugins > 0, desc: 'Aktifkan plugin eksternal dalam 1 klik atau tambah server MCP manual via mcp_servers.json / plugin.json.', tab: 'tools', cta: 'Buka Plugin & Tool' },
+      { n: 4, title: 'Sinkronkan Skill FTS5', badge: `${skills} terindeks`, ok: skills > 0, desc: 'Indeks file SKILL.md lokal atau tambah skill manual agar dapat dicari dan dimuat client MCP lewat omni_skills_router.', tab: 'skills', cta: 'Buka Skill' },
+      { n: 5, title: 'Aktifkan Tailscale Funnel & Auto-Startup', badge: tunnelActive ? 'Tunnel Aktif' : 'Lokal Saja', ok: tunnelActive, desc: 'Tailscale Funnel mengekspos :8767 lewat HTTPS permanen (https://*.ts.net) dan otomatis menyala saat boot Windows.', tab: 'dashboard', cta: 'Atur Tunnel di Dasbor' },
+      { n: 6, title: 'Hubungkan Gemini, Claude, OpenCode & Codex', badge: 'Siap', ok: true, desc: 'Salin URL Gemini Add MCP Server atau snippet konfigurasi AI Gateway, serta pantau Approval dan Undo file.', tab: 'gateway', cta: 'Buka Setup Connect' }
     ];
 
     document.getElementById('tutorialSteps').innerHTML = steps.map((s) => `
@@ -764,6 +716,60 @@
           <button type="button" class="btn btn-sm" data-jump-tab="${s.tab}">${escapeHtml(s.cta)}</button>
         </div>
       </article>`).join('');
+  }
+
+  function renderAutostart(asData) {
+    const chk = document.getElementById('autostartToggle');
+    const badge = document.getElementById('autostartBadge');
+    const hint = document.getElementById('autostartHint');
+    if (!chk || !badge || !hint) return;
+    if (!asData) {
+      badge.textContent = '-';
+      badge.className = 'pill';
+      return;
+    }
+    chk.disabled = !asData.supported;
+    chk.checked = Boolean(asData.enabled);
+    if (!asData.supported) {
+      badge.textContent = lang === 'en' ? 'Non-Windows' : 'Khusus Windows';
+      badge.className = 'pill';
+      hint.textContent = asData.note || (lang === 'en' ? 'Use launchd (macOS) or systemd --user (Linux).' : 'Gunakan launchd (macOS) atau systemd --user (Linux).');
+      return;
+    }
+    badge.textContent = asData.enabled ? 'ON' : 'OFF';
+    badge.className = `pill ${asData.enabled ? 'pill-teal' : 'pill-amber'}`;
+    hint.textContent = asData.enabled
+      ? (lang === 'en' ? 'Starts automatically on Windows login with Tailscale Funnel.' : 'Otomatis menyala saat login Windows bersama Tailscale Funnel.')
+      : (lang === 'en' ? 'Disabled. Enable toggle to launch automatically on Windows boot.' : 'Nonaktif. Nyalakan sakelar agar otomatis berjalan saat Windows boot.');
+  }
+
+  function renderSkillRoots(data) {
+    if (!data) return;
+    const listEl = document.getElementById('skillRootsList');
+    if (listEl) {
+      const roots = Array.isArray(data.roots) ? data.roots : [];
+      if (!roots.length) {
+        listEl.innerHTML = `<div class="empty-box">${escapeHtml(lang === 'en' ? 'No existing skill folders found yet. Create one at ' : 'Belum ada folder skill terdeteksi. Buat folder di ')}<code>${escapeHtml(data.default_global_skills_dir || '~/.gemini/config/skills')}</code></div>`;
+      } else {
+        listEl.innerHTML = roots.map((r) => `
+          <div class="item-row">
+            <div class="item-main">
+              <code class="mono" style="font-size:0.8rem;">${escapeHtml(r.path)}</code>
+              <div style="margin-top:0.25rem;display:flex;gap:0.35rem;flex-wrap:wrap;">
+                <span class="pill">${escapeHtml(r.kind || '')}</span>
+                <span class="pill pill-teal">${escapeHtml(r.trust_tier || '')}</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm" data-copy-path="${escapeHtml(r.path)}">${escapeHtml(t('btn_copy'))}</button>
+            </div>
+          </div>`).join('');
+      }
+    }
+    const mcpPathEl = document.getElementById('mcpServersFilePath');
+    if (mcpPathEl && data.mcp_servers_file) mcpPathEl.textContent = data.mcp_servers_file;
+    const plugDirEl = document.getElementById('pluginsDirPath');
+    if (plugDirEl && data.default_plugins_dir) plugDirEl.textContent = `${data.default_plugins_dir}\\<id-plugin>\\plugin.json`;
   }
 
   function renderTunnel(tun) {
@@ -1015,21 +1021,17 @@
       return;
     }
 
-    const useSkill = ev.target.closest('[data-use-skill]');
-    if (useSkill) {
-      const name = useSkill.getAttribute('data-use-skill');
-      switchTab('chat');
-      const inp = document.getElementById('chatInput');
-      inp.value = `/${name} `;
-      inp.focus();
+    const copySkill = ev.target.closest('[data-copy-skill]');
+    if (copySkill) {
+      const name = copySkill.getAttribute('data-copy-skill');
+      copyText(name, `Nama skill (${name})`);
       return;
     }
 
-    const starter = ev.target.closest('#chatStarterChips [data-prompt]');
-    if (starter) {
-      const inp = document.getElementById('chatInput');
-      inp.value = starter.getAttribute('data-prompt');
-      inp.focus();
+    const copyPath = ev.target.closest('[data-copy-path]');
+    if (copyPath) {
+      const p = copyPath.getAttribute('data-copy-path');
+      copyText(p, 'Path folder');
     }
   });
 
@@ -1216,6 +1218,45 @@
   document.getElementById('copyCliBtn').addEventListener('click', () => copyText(document.getElementById('cliCheatSheet').textContent, 'Perintah CLI'));
   document.getElementById('copyGwBtn').addEventListener('click', () => copyText(document.getElementById('gwSnippet').textContent, 'Contoh curl Gateway'));
 
+  const copySkillTemplateBtn = document.getElementById('copySkillTemplateBtn');
+  if (copySkillTemplateBtn) {
+    copySkillTemplateBtn.addEventListener('click', () => copyText(document.getElementById('skillTemplatePre').textContent, 'Template SKILL.md'));
+  }
+  const copyMcpJsonTemplateBtn = document.getElementById('copyMcpJsonTemplateBtn');
+  if (copyMcpJsonTemplateBtn) {
+    copyMcpJsonTemplateBtn.addEventListener('click', () => copyText(document.getElementById('mcpJsonTemplatePre').textContent, 'Template mcp_servers.json'));
+  }
+  const copyPluginJsonTemplateBtn = document.getElementById('copyPluginJsonTemplateBtn');
+  if (copyPluginJsonTemplateBtn) {
+    copyPluginJsonTemplateBtn.addEventListener('click', () => copyText(document.getElementById('pluginJsonTemplatePre').textContent, 'Template plugin.json'));
+  }
+
+  const autostartToggleEl = document.getElementById('autostartToggle');
+  if (autostartToggleEl) {
+    autostartToggleEl.addEventListener('change', async () => {
+      const desired = autostartToggleEl.checked;
+      autostartToggleEl.disabled = true;
+      const res = await api('/api/system/autostart', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: desired })
+      });
+      if (res.ok) {
+        liveState.autostart = res.data;
+        renderAutostart(res.data);
+        showToast(
+          desired
+            ? (lang === 'en' ? 'Windows auto-startup enabled (includes Tailscale Funnel)' : 'Auto-Startup Windows diaktifkan (termasuk Tailscale Funnel)')
+            : (lang === 'en' ? 'Windows auto-startup disabled' : 'Auto-Startup Windows dinonaktifkan'),
+          desired ? 'ok' : 'info'
+        );
+      } else {
+        autostartToggleEl.checked = !desired;
+        autostartToggleEl.disabled = false;
+        showToast((res.data && res.data.error) || 'Gagal mengubah status Auto-Startup', 'err');
+      }
+    });
+  }
+
   document.getElementById('syncPluginsBtn').addEventListener('click', async () => {
     const btn = document.getElementById('syncPluginsBtn');
     btn.disabled = true;
@@ -1347,7 +1388,7 @@
         </div>
         <div class="item-actions">
           <button type="button" class="btn btn-sm" data-view-skill="${escapeHtml(h.name)}">Lihat Isi</button>
-          <button type="button" class="btn btn-sm primary" data-use-skill="${escapeHtml(h.name)}">Pakai di Chat</button>
+          <button type="button" class="btn btn-sm primary" data-copy-skill="${escapeHtml(h.name)}">Salin Nama</button>
         </div>
       </div>`).join('');
   });
@@ -1436,17 +1477,15 @@
       const gw = await api('/api/gateway/status');
       if (gw.ok) {
         liveState.gateway = gw.data;
-        renderChatModels(gw.data);
+        renderGatewayCatalog(gw.data);
       }
     } else {
       showToast((res.data && res.data.error) || 'Gagal sinkronisasi model akun', 'err');
     }
   }
 
-  for (const btnId of ['chatSyncModelsBtn', 'gwSyncModelsBtn']) {
-    const el = document.getElementById(btnId);
-    if (el) el.addEventListener('click', () => syncAccountModels(el));
-  }
+  const gwSyncBtn = document.getElementById('gwSyncModelsBtn');
+  if (gwSyncBtn) gwSyncBtn.addEventListener('click', () => syncAccountModels(gwSyncBtn));
 
   const mcpExposureEl = document.getElementById('mcpExposureSelect');
   if (mcpExposureEl) {
@@ -1464,8 +1503,6 @@
     });
   }
 
-  document.getElementById('chatModel').addEventListener('change', syncThinkLevelVisibility);
-
   const statusPillBtn = document.getElementById('statusPill');
   if (statusPillBtn) {
     statusPillBtn.addEventListener('click', async () => {
@@ -1478,230 +1515,6 @@
       const md = (res.data && res.data.changelog) || 'Belum ada catatan perubahan.';
       openModal(`Changelog Gemini Omni (v${ver})`, `<div class="msg-md">${renderChatMarkdown(md)}</div>`);
     });
-  }
-
-  const MAX_CHAT_FILES = 6;
-  const MAX_CHAT_FILE_BYTES = 15 * 1024 * 1024;
-  let pendingChatFiles = [];
-
-  function formatFileBytes(bytes) {
-    const n = Number(bytes || 0);
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
-  }
-
-  function fileBadgeLabel(name, mime) {
-    const ext = String(name || '').includes('.') ? String(name).split('.').pop().toUpperCase().slice(0, 5) : '';
-    if (ext) return ext;
-    if (String(mime || '').startsWith('image/')) return 'IMG';
-    return 'FILE';
-  }
-
-  function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error(`Gagal membaca file ${file.name}`));
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function renderChatAttachments() {
-    const bar = document.getElementById('chatAttachmentsBar');
-    if (!bar) return;
-    if (!pendingChatFiles.length) {
-      bar.innerHTML = '';
-      bar.classList.add('hidden');
-      return;
-    }
-    bar.classList.remove('hidden');
-    bar.innerHTML = pendingChatFiles.map((f) => {
-      const thumb = f.isImage && f.dataUrl
-        ? `<img src="${escapeHtml(f.dataUrl)}" alt="" class="chat-attach-thumb">`
-        : `<span class="chat-attach-icon">${escapeHtml(fileBadgeLabel(f.name, f.mime_type))}</span>`;
-      return `
-        <div class="chat-attach-chip" title="${escapeHtml(f.name)} (${escapeHtml(f.mime_type || 'file')}, ${escapeHtml(formatFileBytes(f.size_bytes))})">
-          ${thumb}
-          <span class="chat-attach-meta">
-            <span class="chat-attach-name">${escapeHtml(f.name)}</span>
-            <span class="chat-attach-size">${escapeHtml(formatFileBytes(f.size_bytes))}</span>
-          </span>
-          <button type="button" class="chat-attach-remove" data-remove-chat-file="${escapeHtml(f.id)}" aria-label="Hapus ${escapeHtml(f.name)}">&times;</button>
-        </div>`;
-    }).join('');
-  }
-
-  async function addChatFiles(fileList) {
-    const incoming = Array.from(fileList || []);
-    if (!incoming.length) return;
-    for (const file of incoming) {
-      if (pendingChatFiles.length >= MAX_CHAT_FILES) {
-        showToast(`Maksimal ${MAX_CHAT_FILES} file per pesan`, 'err');
-        break;
-      }
-      if (file.size <= 0) {
-        showToast(`File ${file.name} kosong`, 'err');
-        continue;
-      }
-      if (file.size > MAX_CHAT_FILE_BYTES) {
-        showToast(`File ${file.name} melebihi batas 15 MB`, 'err');
-        continue;
-      }
-      try {
-        const dataUrl = await readFileAsDataUrl(file);
-        const commaIdx = dataUrl.indexOf(',');
-        const b64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
-        const mime = file.type || '';
-        pendingChatFiles.push({
-          id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-          name: file.name || 'attachment.bin',
-          mime_type: mime,
-          size_bytes: file.size,
-          data_base64: b64,
-          dataUrl,
-          isImage: mime.startsWith('image/')
-        });
-      } catch (err) {
-        showToast(err.message || `Gagal memuat ${file.name}`, 'err');
-      }
-    }
-    renderChatAttachments();
-  }
-
-  const chatAttachBtn = document.getElementById('chatAttachBtn');
-  const chatFileInput = document.getElementById('chatFileInput');
-  const chatAttachmentsBar = document.getElementById('chatAttachmentsBar');
-  const chatCardEl = document.getElementById('chatCard');
-  const chatInputEl = document.getElementById('chatInput');
-
-  if (chatAttachBtn && chatFileInput) {
-    chatAttachBtn.addEventListener('click', () => chatFileInput.click());
-    chatFileInput.addEventListener('change', async () => {
-      await addChatFiles(chatFileInput.files);
-      chatFileInput.value = '';
-    });
-  }
-  if (chatAttachmentsBar) {
-    chatAttachmentsBar.addEventListener('click', (ev) => {
-      const rm = ev.target.closest('[data-remove-chat-file]');
-      if (!rm) return;
-      const id = rm.getAttribute('data-remove-chat-file');
-      pendingChatFiles = pendingChatFiles.filter((f) => f.id !== id);
-      renderChatAttachments();
-    });
-  }
-  if (chatCardEl) {
-    ['dragenter', 'dragover'].forEach((evName) => {
-      chatCardEl.addEventListener(evName, (ev) => {
-        ev.preventDefault();
-        chatCardEl.classList.add('chat-drop-active');
-      });
-    });
-    ['dragleave', 'drop'].forEach((evName) => {
-      chatCardEl.addEventListener(evName, (ev) => {
-        ev.preventDefault();
-        if (evName === 'drop' && ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
-          addChatFiles(ev.dataTransfer.files);
-        }
-        chatCardEl.classList.remove('chat-drop-active');
-      });
-    });
-  }
-  if (chatInputEl) {
-    chatInputEl.addEventListener('paste', (ev) => {
-      const items = ev.clipboardData && ev.clipboardData.files;
-      if (items && items.length) {
-        addChatFiles(items);
-      }
-    });
-  }
-
-  document.getElementById('chatForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const promptEl = document.getElementById('chatInput');
-    const sendBtn = document.getElementById('chatSendBtn');
-    const prompt = promptEl.value.trim();
-    const baseModel = document.getElementById('chatModel').value.trim() || (liveState.gateway && liveState.gateway.default_model) || 'gemini-4-neon';
-    const thinkEl = document.getElementById('chatThinkLevel');
-    const model = (thinkEl && !thinkEl.classList.contains('hidden') && thinkEl.value)
-      ? `${baseModel}@think=${thinkEl.value}`
-      : baseModel;
-    const attachedFiles = pendingChatFiles.slice();
-    if (!prompt && !attachedFiles.length) return;
-
-    const log = document.getElementById('chatLog');
-    const empty = log.querySelector('.empty-box');
-    if (empty) empty.remove();
-
-    const attachBadgesHtml = attachedFiles.length
-      ? `<div class="msg-attachments">${attachedFiles.map((f) => `<span class="msg-attach-badge">${escapeHtml(fileBadgeLabel(f.name, f.mime_type))} · ${escapeHtml(f.name)} (${escapeHtml(formatFileBytes(f.size_bytes))})</span>`).join('')}</div>`
-      : '';
-    const displayPrompt = prompt || '(Mengirim file terlampir)';
-    log.innerHTML += `<div class="msg msg-user"><strong>Anda:</strong> ${escapeHtml(displayPrompt)}${attachBadgesHtml}</div>`;
-    promptEl.value = '';
-    pendingChatFiles = [];
-    renderChatAttachments();
-    sendBtn.disabled = true;
-
-    const pendingMsg = document.createElement('div');
-    pendingMsg.className = 'msg msg-ai';
-    pendingMsg.textContent = attachedFiles.length
-      ? `Mengunggah ${attachedFiles.length} file & memproses perintah...`
-      : 'Agen sedang memproses perintah...';
-    log.appendChild(pendingMsg);
-    log.scrollTop = log.scrollHeight;
-
-    const acctSel = document.getElementById('chatAccountSelect');
-    const accountId = acctSel && acctSel.value ? acctSel.value : undefined;
-    const payload = { model, prompt };
-    if (accountId) payload.account_id = accountId;
-    if (attachedFiles.length) {
-      payload.attachments = attachedFiles.map((f) => ({
-        name: f.name,
-        mime_type: f.mime_type || undefined,
-        data_base64: f.data_base64
-      }));
-    }
-    const res = await api('/api/agent/chat', { method: 'POST', body: JSON.stringify(payload) });
-    sendBtn.disabled = false;
-
-    if (res.ok) {
-      const steps = res.data.steps || [];
-      const tel = res.data.model_telemetry;
-      const respAtts = res.data.attachments || [];
-      const rawReply = sanitizeModelReply(res.data.reply || '');
-      let metaHtml = '';
-      if (tel) {
-        const meta = formatTelemetryChip(tel);
-        metaHtml = `<span class="msg-meta${tel.downgraded ? ' warn' : ''}" title="${escapeHtml(meta.title)}">${escapeHtml(meta.label)}</span>`;
-      }
-      const attResultHtml = respAtts.length
-        ? `<div class="msg-attachments">${respAtts.map((a) => `<span class="msg-attach-badge${a.uploaded_to_model ? ' uploaded' : ''}" title="Disimpan di ${escapeHtml(a.local_path)} · ${a.uploaded_to_model ? 'Terkirim ke model + lokal' : 'Tersedia di lokal workspace'}">${escapeHtml(a.name)} · ${a.uploaded_to_model ? 'Model + Lokal' : 'Lokal'}</span>`).join('')}</div>`
-        : '';
-      const traceHtml = steps.length
-        ? `<details class="msg-trace"><summary>Jejak Tool (${steps.length} langkah)</summary><pre>${escapeHtml(JSON.stringify(steps, null, 2))}</pre></details>`
-        : '';
-      pendingMsg.innerHTML = `<div class="msg-head"><div class="msg-head-left"><strong>Omni</strong>${metaHtml}</div><button type="button" class="btn msg-copy-btn">Salin</button></div>${attResultHtml}<div class="msg-md">${renderChatMarkdown(rawReply)}</div>${traceHtml}`;
-      const copyBtn = pendingMsg.querySelector('.msg-copy-btn');
-      if (copyBtn) copyBtn.addEventListener('click', () => copyText(rawReply, 'Jawaban'));
-    } else {
-      pendingMsg.className = 'msg msg-err';
-      pendingMsg.innerHTML = `<strong>Gagal:</strong> ${escapeHtml((res.data && res.data.error) || 'Terjadi kesalahan saat memanggil agen.')}`;
-    }
-    log.scrollTop = log.scrollHeight;
-  });
-
-  function sanitizeModelReply(raw) {
-    let txt = String(raw || '').replace(/\r\n/g, '\n');
-    txt = txt.replace(/<ElicitationsGroup\b[^>]*>[\s\S]*?<\/ElicitationsGroup>\s*/gi, '');
-    txt = txt.replace(/<\/?Elicitations?(?:Group)?\b[^>]*\/?>/gi, '');
-    txt = txt.replace(/<Step\b[^>]*\btitle="([^"]+)"[^>]*>/gi, '\n#### $1\n');
-    txt = txt.replace(/<\/?(?:Steps|Step)\b[^>]*>/gi, '');
-    txt = txt.replace(/\s*\[cite:\s*[\d.,\s]+\]/gi, '');
-    txt = txt.replace(/https?:\/\/googleusercontent\.com\/(?:card|image_generation|youtube|map)_content\/\d+\n?/gi, '');
-    txt = txt.replace(/\n{3,}/g, '\n\n');
-    return txt.trim();
   }
 
   function formatTelemetryChip(tel) {
@@ -1883,10 +1696,26 @@
           api('/api/gateway/status').then((gw) => {
             if (gw.ok) {
               liveState.gateway = gw.data;
-              renderChatModels(gw.data);
+              renderGatewayCatalog(gw.data);
             }
           });
           refreshAccountsOnly();
+        } else if (msg.type === 'tunnel_updated') {
+          api('/api/tunnel/status').then((tun) => {
+            if (tun.ok) {
+              liveState.tunnel = tun.data;
+              renderTunnel(tun.data);
+              renderOnboardingAndTutorial();
+              loadConnectSnippets();
+            }
+          });
+        } else if (msg.type === 'autostart_updated') {
+          api('/api/system/autostart').then((asRes) => {
+            if (asRes.ok) {
+              liveState.autostart = asRes.data;
+              renderAutostart(asRes.data);
+            }
+          });
         } else if (msg.type === 'account_usage_updated') {
           refreshAccountsOnly();
           refreshUsageOnly();
@@ -2004,16 +1833,6 @@
         }).join('');
         ddList.innerHTML = autoItem + items;
       }
-    }
-
-    const chatSel = document.getElementById('chatAccountSelect');
-    if (chatSel) {
-      const prev = chatSel.value;
-      chatSel.innerHTML = '<option value="">Auto Pool (Routing Aktif)</option>' +
-        accs.filter((a) => a.enabled).map((a) =>
-          `<option value="${escapeHtml(a.id)}">${escapeHtml(a.label)} (${escapeHtml(formatTierLabel(a.tier))})</option>`
-        ).join('');
-      if (prev && accs.some((a) => a.id === prev && a.enabled)) chatSel.value = prev;
     }
   }
 
@@ -2847,20 +2666,23 @@
 
       ${envLines.length ? `
         <div style="margin-top:0.85rem;">
-          <strong style="font-size:0.84rem;">${lang === 'en' ? 'PowerShell Environment Commands' : 'Perintah Environment (PowerShell)'}</strong>
+          <strong style="font-size:0.84rem;">${item.target === 'gemini'
+            ? (lang === 'en' ? 'Direct MCP Server URL (Paste into Gemini Add MCP Server)' : 'URL MCP Server Langsung (Tempel ke Gemini Add MCP Server)')
+            : (lang === 'en' ? 'PowerShell Environment Commands' : 'Perintah Environment (PowerShell)')}</strong>
           <div class="code-copy-box">
             <pre id="connectEnvPre" class="mono">${escapeHtml(envLines.join('\n'))}</pre>
             <button id="copyConnectEnvBtn" type="button" class="btn btn-sm">${escapeHtml(t('btn_copy'))}</button>
           </div>
         </div>` : ''}
 
-      <div style="margin-top:0.85rem;">
-        <strong style="font-size:0.84rem;">${lang === 'en' ? 'Apply Automatically via CLI (Atomic Merge + Backup)' : 'Tulis Otomatis via CLI (Atomic Merge + Backup)'}</strong>
-        <div class="code-copy-box">
-          <pre id="connectWriteCmdPre" class="mono">${escapeHtml(cliWriteCmd)}</pre>
-          <button id="copyConnectWriteBtn" type="button" class="btn btn-sm">${escapeHtml(t('btn_copy'))}</button>
-        </div>
-      </div>
+      ${item.supports_write ? `
+        <div style="margin-top:0.85rem;">
+          <strong style="font-size:0.84rem;">${lang === 'en' ? 'Apply Automatically via CLI (Atomic Merge + Backup)' : 'Tulis Otomatis via CLI (Atomic Merge + Backup)'}</strong>
+          <div class="code-copy-box">
+            <pre id="connectWriteCmdPre" class="mono">${escapeHtml(cliWriteCmd)}</pre>
+            <button id="copyConnectWriteBtn" type="button" class="btn btn-sm">${escapeHtml(t('btn_copy'))}</button>
+          </div>
+        </div>` : ''}
 
       ${notes.length ? `<ul class="connect-notes">${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}`;
 

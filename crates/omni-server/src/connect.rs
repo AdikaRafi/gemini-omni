@@ -27,6 +27,7 @@ const CLAUDE_MANAGED_ENV_KEYS: [&str; 6] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ConnectTarget {
+    Gemini,
     Claude,
     Opencode,
     Codex,
@@ -36,18 +37,20 @@ pub enum ConnectTarget {
 impl ConnectTarget {
     pub fn parse_str(raw: &str) -> Result<Self, String> {
         match raw.trim().to_ascii_lowercase().as_str() {
+            "gemini" | "gemini-web" | "gemini-mcp" => Ok(Self::Gemini),
             "claude" | "claude-code" | "claudecode" => Ok(Self::Claude),
             "opencode" | "open-code" => Ok(Self::Opencode),
             "codex" | "openai-codex" => Ok(Self::Codex),
             "cursor" | "cline" | "roo" | "roo-code" => Ok(Self::Cursor),
             other => Err(format!(
-                "unsupported connect target '{other}' (expected: claude, opencode, codex, cursor, or all)"
+                "unsupported connect target '{other}' (expected: gemini, claude, opencode, codex, cursor, or all)"
             )),
         }
     }
 
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::Gemini => "gemini",
             Self::Claude => "claude",
             Self::Opencode => "opencode",
             Self::Codex => "codex",
@@ -57,6 +60,7 @@ impl ConnectTarget {
 
     pub fn display_name(self) -> &'static str {
         match self {
+            Self::Gemini => "Gemini (Add MCP Server)",
             Self::Claude => "Claude Code",
             Self::Opencode => "OpenCode",
             Self::Codex => "OpenAI Codex CLI",
@@ -64,12 +68,19 @@ impl ConnectTarget {
         }
     }
 
-    pub fn all() -> [Self; 4] {
-        [Self::Claude, Self::Opencode, Self::Codex, Self::Cursor]
+    pub fn all() -> [Self; 5] {
+        [
+            Self::Gemini,
+            Self::Claude,
+            Self::Opencode,
+            Self::Codex,
+            Self::Cursor,
+        ]
     }
 
     pub fn default_config_path(self, home: &Path) -> PathBuf {
         match self {
+            Self::Gemini => PathBuf::from("Gemini UI -> Settings -> MCP / Extensions -> Add MCP Server"),
             Self::Claude => home.join(".claude").join("settings.json"),
             Self::Opencode => home.join(".config").join("opencode").join("opencode.json"),
             Self::Codex => home.join(".codex").join("config.toml"),
@@ -83,6 +94,8 @@ pub struct ConnectContext {
     pub gateway_url: String,
     pub gateway_v1_url: String,
     pub mcp_url: String,
+    pub mcp_path_token_url: String,
+    pub tunnel_active: bool,
     pub gateway_api_key: String,
     pub mcp_token: String,
     pub default_model: String,
@@ -208,10 +221,13 @@ pub fn build_connect_context(
     let gateway_v1_url = format!("{gateway_url}/v1");
 
     let mcp_host = normalize_client_host(&cfg.server.host);
-    let mcp_url = match tunnel_url.map(str::trim).filter(|u| !u.is_empty()) {
-        Some(pub_url) => format!("{}/mcp", pub_url.trim_end_matches('/')),
-        None => format!("http://{mcp_host}:{}/mcp", cfg.server.port),
+    let trimmed_tunnel = tunnel_url.map(str::trim).filter(|u| !u.is_empty());
+    let tunnel_active = trimmed_tunnel.is_some();
+    let mcp_base = match trimmed_tunnel {
+        Some(pub_url) => pub_url.trim_end_matches('/').to_owned(),
+        None => format!("http://{mcp_host}:{}", cfg.server.port),
     };
+    let mcp_url = format!("{mcp_base}/mcp");
 
     let configured_key = cfg
         .gateway
@@ -225,6 +241,7 @@ pub fn build_connect_context(
     } else {
         REDACTED_SECRET.to_owned()
     };
+    let mcp_path_token_url = format!("{mcp_base}/{display_mcp_token}/mcp");
 
     let gateway_api_key = match configured_key {
         Some(real_key) => {
@@ -267,6 +284,8 @@ pub fn build_connect_context(
         gateway_url,
         gateway_v1_url,
         mcp_url,
+        mcp_path_token_url,
+        tunnel_active,
         gateway_api_key,
         mcp_token: display_mcp_token,
         default_model,
@@ -362,6 +381,9 @@ pub fn render_snippet(
     let config_path = home
         .map(|h| target.default_config_path(h).display().to_string())
         .unwrap_or_else(|| match target {
+            ConnectTarget::Gemini => {
+                "Gemini UI -> Settings -> MCP / Extensions -> Add MCP Server".to_owned()
+            }
             ConnectTarget::Claude => "~/.claude/settings.json".to_owned(),
             ConnectTarget::Opencode => "~/.config/opencode/opencode.json".to_owned(),
             ConnectTarget::Codex => "~/.codex/config.toml".to_owned(),
@@ -369,6 +391,49 @@ pub fn render_snippet(
         });
 
     match target {
+        ConnectTarget::Gemini => {
+            let status_line = if ctx.tunnel_active {
+                "Tailscale Funnel: ACTIVE (HTTPS public URL ready for Gemini)"
+            } else {
+                "Tailscale Funnel: NOT ACTIVE YET (Start Tailscale Funnel on Dashboard first for HTTPS URL)"
+            };
+            let snippet = format!(
+                "Server Name : Gemini Omni\n\
+Server URL  : {path_url}\n\
+Transport   : Streamable HTTP (MCP)\n\
+Tunnel      : {status_line}\n\
+\n\
+# Optional Header Auth alternative (if your Gemini client supports custom headers):\n\
+# Server URL : {hdr_url}\n\
+# Header     : Authorization: Bearer {tok}",
+                path_url = ctx.mcp_path_token_url,
+                hdr_url = ctx.mcp_url,
+                tok = ctx.mcp_token,
+            );
+            let mut notes = vec![
+                "1. Pastikan Tailscale Funnel aktif di Dasbor agar URL memakai HTTPS publik (https://*.ts.net).".to_owned(),
+                "2. Centang 'Tampilkan secret' lalu salin Server URL di atas.".to_owned(),
+                "3. Di Gemini, buka menu MCP / Extensions lalu klik Add MCP Server, isi nama 'Gemini Omni' dan tempel Server URL.".to_owned(),
+                "4. Simpan lalu uji di chat dengan memanggil @Gemini Omni (misalnya: cek versi daemon atau daftar file workspace).".to_owned(),
+            ];
+            if !ctx.tunnel_active {
+                notes.insert(
+                    0,
+                    "Peringatan: Tunnel HTTPS belum aktif. URL localhost (127.0.0.1) hanya bisa diakses client lokal, bukan Gemini cloud. Buka Dasbor -> Tunnel MCP -> Buka Tunnel MCP (Tailscale Funnel).".to_owned(),
+                );
+            }
+            ConnectorSnippet {
+                target: target.as_str().to_owned(),
+                display_name: target.display_name().to_owned(),
+                format: "text".to_owned(),
+                config_path,
+                snippet,
+                env_commands: vec![ctx.mcp_path_token_url.clone()],
+                supports_write: false,
+                secrets_redacted: ctx.secrets_redacted,
+                notes,
+            }
+        }
         ConnectTarget::Claude => {
             let payload = json!({ "env": Value::Object(claude_env_object(ctx)) });
             let snippet = serde_json::to_string_pretty(&payload).unwrap_or_default();
@@ -558,6 +623,12 @@ pub fn write_connector_config(
     let backup_path = create_backup_if_exists(target_path)?;
 
     let content = match target {
+        ConnectTarget::Gemini => {
+            return Err(
+                "Gemini MCP server is added in the Gemini UI (Add MCP Server) rather than a local config file. Run `gemini-omni connect gemini --show-secrets` to copy the URL."
+                    .to_owned(),
+            );
+        }
         ConnectTarget::Claude => {
             let mut root = read_json_object_or_empty(target_path)?;
             let env_val = root
@@ -678,6 +749,12 @@ pub fn remove_connector_config(
 
     let backup_path = create_backup_if_exists(target_path)?;
     let (content, changed) = match target {
+        ConnectTarget::Gemini => {
+            return Err(
+                "Gemini MCP server is managed inside the Gemini UI rather than a local config file."
+                    .to_owned(),
+            );
+        }
         ConnectTarget::Claude => {
             let mut root = read_json_object_or_empty(target_path)?;
             let mut removed_any = false;

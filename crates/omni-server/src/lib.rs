@@ -2,6 +2,7 @@ pub mod accounts;
 pub mod admin;
 pub mod agent_loop;
 pub mod auth;
+pub mod autostart;
 pub mod connect;
 pub mod gateway;
 pub mod mcp;
@@ -70,11 +71,13 @@ enum Commands {
     Models(ModelsArgs),
     /// Inspect or stop MCP Tunnel (Tailscale / Cloudflare)
     Tunnel(TunnelArgs),
+    /// Manage Windows boot auto-startup (includes automatic Tailscale Funnel)
+    Autostart(AutostartArgs),
     /// Mint a short-lived stateless HMAC TTL token (omni1.*) for Zero-Trust MCP access
     McpToken(McpTokenArgs),
     /// Open a one-time Chromium login window and persist Gemini cookies via CDP
     CdpLogin(CdpLoginArgs),
-    /// Generate, write, or remove client connector configs (claude, opencode, codex, cursor)
+    /// Generate, write, or remove client connector configs (gemini, claude, opencode, codex, cursor)
     Connect(ConnectArgs),
     /// Launch Claude Code or Antigravity in an isolated Gemini Omni env without modifying global settings
     Launch(LaunchArgs),
@@ -304,6 +307,37 @@ enum TunnelCommand {
     Stop {
         #[arg(long, default_value = ".")]
         data_dir: PathBuf,
+    },
+}
+
+#[derive(Args)]
+struct AutostartArgs {
+    #[command(subcommand)]
+    action: AutostartCommand,
+}
+
+#[derive(Subcommand)]
+enum AutostartCommand {
+    /// Check Windows auto-startup shortcut status
+    Status {
+        #[arg(long, default_value = ".")]
+        data_dir: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Enable Windows auto-startup (runs Gemini Omni + Tailscale Funnel on login)
+    Enable {
+        #[arg(long, default_value = ".")]
+        data_dir: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Disable Windows auto-startup
+    Disable {
+        #[arg(long, default_value = ".")]
+        data_dir: PathBuf,
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -681,6 +715,7 @@ pub fn run() -> i32 {
         Commands::Plugins(args) => run_plugins(args),
         Commands::Models(args) => run_models(args),
         Commands::Tunnel(args) => run_tunnel(args),
+        Commands::Autostart(args) => run_autostart(args),
         Commands::McpToken(args) => run_mcp_token(args),
         Commands::CdpLogin(args) => run_cdp_login(args),
         Commands::Connect(args) => run_connect(args),
@@ -985,6 +1020,104 @@ fn run_tunnel(args: TunnelArgs) -> i32 {
     }
 }
 
+fn run_autostart(args: AutostartArgs) -> i32 {
+    match args.action {
+        AutostartCommand::Status { data_dir, json } => {
+            let base_dir = fs::canonicalize(&data_dir).unwrap_or(data_dir);
+            let st = crate::autostart::get_autostart_status(&base_dir);
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "{}".to_owned())
+                );
+            } else {
+                println!(
+                    "autostart: enabled={} supported={}{}",
+                    st.enabled,
+                    st.supported,
+                    st.shortcut_path
+                        .as_deref()
+                        .map(|p| format!(" shortcut={p}"))
+                        .unwrap_or_default()
+                );
+            }
+            0
+        }
+        AutostartCommand::Enable { data_dir, json } => {
+            let base_dir = fs::canonicalize(&data_dir).unwrap_or(data_dir);
+            match crate::autostart::set_autostart_enabled(&base_dir, true) {
+                Ok(st) => {
+                    let cfg_path = base_dir.join("config.json");
+                    let (mut cfg, _) = OmniConfig::load_or_safe_recovery(&cfg_path);
+                    cfg.features.autostart_enabled = true;
+                    if let Ok(raw) = serde_json::to_string_pretty(&cfg) {
+                        let _ = omni_core::file_io::atomic_write_text(
+                            &cfg_path,
+                            &raw,
+                            false,
+                            true,
+                            omni_core::file_io::NewlineMode::Preserve,
+                            1_048_576,
+                        );
+                    }
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&st).unwrap_or_else(|_| "{}".to_owned())
+                        );
+                    } else {
+                        println!(
+                            "Windows auto-startup enabled{}",
+                            st.shortcut_path
+                                .as_deref()
+                                .map(|p| format!(" ({p})"))
+                                .unwrap_or_default()
+                        );
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    1
+                }
+            }
+        }
+        AutostartCommand::Disable { data_dir, json } => {
+            let base_dir = fs::canonicalize(&data_dir).unwrap_or(data_dir);
+            match crate::autostart::set_autostart_enabled(&base_dir, false) {
+                Ok(st) => {
+                    let cfg_path = base_dir.join("config.json");
+                    let (mut cfg, _) = OmniConfig::load_or_safe_recovery(&cfg_path);
+                    cfg.features.autostart_enabled = false;
+                    if let Ok(raw) = serde_json::to_string_pretty(&cfg) {
+                        let _ = omni_core::file_io::atomic_write_text(
+                            &cfg_path,
+                            &raw,
+                            false,
+                            true,
+                            omni_core::file_io::NewlineMode::Preserve,
+                            1_048_576,
+                        );
+                    }
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&st).unwrap_or_else(|_| "{}".to_owned())
+                        );
+                    } else {
+                        println!("Windows auto-startup disabled.");
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    1
+                }
+            }
+        }
+    }
+}
+
 fn run_mcp_token(args: McpTokenArgs) -> i32 {
     let base_dir = fs::canonicalize(&args.data_dir).unwrap_or(args.data_dir);
     let _ = fs::create_dir_all(&base_dir);
@@ -1198,10 +1331,35 @@ fn run_connect(args: ConnectArgs) -> i32 {
     let mcp_tok = crate::auth::load_or_create_token(&base_dir.join("secret-token.txt"));
     let home = home_dir();
 
+    let saved_tunnel_base: Option<String> = fs::read_to_string(base_dir.join("public-url.txt"))
+        .ok()
+        .and_then(|raw| {
+            let trimmed = raw.trim();
+            url::Url::parse(trimmed).ok().map(|u| {
+                let port_part = u.port().map(|p| format!(":{p}")).unwrap_or_default();
+                format!(
+                    "{}://{}{}",
+                    u.scheme(),
+                    u.host_str().unwrap_or_default(),
+                    port_part
+                )
+            })
+        });
+
     if args.write || args.remove {
-        let write_ctx = build_connect_context(&cfg, catalog.as_ref(), &mcp_tok, None, true);
+        let write_ctx = build_connect_context(
+            &cfg,
+            catalog.as_ref(),
+            &mcp_tok,
+            saved_tunnel_base.as_deref(),
+            true,
+        );
+        let is_all = args.target.trim().eq_ignore_ascii_case("all");
         let mut results = Vec::with_capacity(targets.len());
         for t in targets {
+            if is_all && t == ConnectTarget::Gemini {
+                continue;
+            }
             let dest = if let Some(ref p) = args.path {
                 p.clone()
             } else if let Some(ref h) = home {
@@ -1246,8 +1404,13 @@ fn run_connect(args: ConnectArgs) -> i32 {
         return 0;
     }
 
-    let display_ctx =
-        build_connect_context(&cfg, catalog.as_ref(), &mcp_tok, None, args.show_secrets);
+    let display_ctx = build_connect_context(
+        &cfg,
+        catalog.as_ref(),
+        &mcp_tok,
+        saved_tunnel_base.as_deref(),
+        args.show_secrets,
+    );
     let snippets: Vec<_> = targets
         .into_iter()
         .map(|t| render_snippet(t, &display_ctx, home.as_deref()))
@@ -1522,8 +1685,10 @@ fn run_serve(args: ServeArgs) -> i32 {
             }
         });
 
+        let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
+
         #[cfg(feature = "tray")]
-        crate::tray::start_tray_if_enabled(Arc::clone(&state));
+        crate::tray::start_tray_if_enabled(Arc::clone(&state), shutdown_tx.clone());
 
         #[cfg(feature = "telegram")]
         if cfg.features.telegram_enabled
@@ -1577,31 +1742,43 @@ fn run_serve(args: ServeArgs) -> i32 {
         println!("  Admin   : http://{adm_addr}/");
 
         if cfg.tunnel.mode != "none" {
-            let mcp_tok = state.mcp_token_value();
-            let tun = state
-                .tunnel
-                .start(&cfg.tunnel, cfg.server.port, &mcp_tok, &base_dir)
-                .await;
-            if tun.active {
-                if let Some(ref mu) = tun.mcp_url {
-                    println!("  Tunnel  : {mu}");
+            let st_tun = Arc::clone(&state);
+            let tun_cfg = cfg.tunnel.clone();
+            let mcp_port = cfg.server.port;
+            let base_for_tun = base_dir.clone();
+            tokio::spawn(async move {
+                let mcp_tok = st_tun.mcp_token_value();
+                let tun = st_tun
+                    .tunnel
+                    .start_with_boot_retry(&tun_cfg, mcp_port, &mcp_tok, &base_for_tun)
+                    .await;
+                if tun.active {
+                    if let Some(ref mu) = tun.mcp_url {
+                        println!("  Tunnel  : {mu}");
+                    }
+                    if let Some(ref hu) = tun.health_url {
+                        println!("  Health  : {hu}");
+                    }
+                    let _ = st_tun.sse_tx.send(serde_json::json!({
+                        "type": "tunnel_updated",
+                        "active": true,
+                        "public_url": tun.public_url,
+                        "mcp_url": tun.mcp_url,
+                    }));
+                } else if let Some(ref err) = tun.error {
+                    eprintln!("[tunnel warning] {err} (local endpoints still running)");
                 }
-                if let Some(ref hu) = tun.health_url {
-                    println!("  Health  : {hu}");
-                }
-            } else if let Some(ref err) = tun.error {
-                eprintln!("[tunnel warning] {err} (local endpoints still running)");
-            }
+            });
         }
 
         let gw_app = gateway_router(Arc::clone(&state));
         let mcp_app = mcp_router(Arc::clone(&state));
         let adm_app = admin_router(Arc::clone(&state));
 
-        let (shutdown_tx, mut shutdown_rx) = tokio::sync::watch::channel(false);
+        let shutdown_tx_ctrlc = shutdown_tx.clone();
         tokio::spawn(async move {
             let _ = tokio::signal::ctrl_c().await;
-            let _ = shutdown_tx.send(true);
+            let _ = shutdown_tx_ctrlc.send(true);
         });
 
         // FR-4.5: Idle Tunnel Watchdog — stop active tunnel after configured idle minutes
@@ -1667,6 +1844,12 @@ fn run_serve(args: ServeArgs) -> i32 {
         );
 
         let _ = state.tunnel.stop(true).await;
+        let pid_file = base_dir.join("omni.pid");
+        if let Ok(raw) = fs::read_to_string(&pid_file)
+            && raw.trim().parse::<u32>().ok() == Some(std::process::id())
+        {
+            let _ = fs::remove_file(&pid_file);
+        }
         if let Ok(g) = state.db.lock() {
             let _ = g.conn().execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
         }

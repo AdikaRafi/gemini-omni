@@ -2,6 +2,28 @@
 
 Semua perubahan penting pada **Gemini Omni** dicatat di sini.
 
+## [0.6.3] - 2026-12-21
+
+### Ditambahkan
+- **Windows Auto-Startup (Default ON, Dapat Dimatikan) + Tailscale Funnel Boot-Retry (`crates/omni-server/src/autostart.rs`, `tunnel.rs`, `scripts/install-autostart.ps1`):**
+  - Default `TunnelConfig.expose` kini `"public"` (Tailscale Funnel) dengan `start_with_boot_retry` bertahap untuk menunggu service Tailscale siap setelah Windows boot.
+  - CLI baru `gemini-omni autostart status|enable|disable`, endpoint Admin API `GET/PUT /api/system/autostart`, serta toggle langsung di Dasbor.
+  - `scripts/install.ps1` otomatis mengaktifkan auto-startup Windows (dapat dilewati dengan `-NoAutostart`), membantu pemasangan Tailscale lewat `winget`, dan menghentikan instance lama sebelum upgrade agar bebas file lock.
+- **System Tray Icon Universal + Menu Klik Kanan Exit (`crates/omni-server/src/tray.rs`):**
+  - Aktif secara default di Windows (`features.tray_enabled = cfg!(windows)`) memakai logo universal Gemini Omni (`web/logo.png`, resize `32x32` RGBA) dengan Win32 message loop native.
+  - Menu klik kanan menyediakan status aktif, **Buka Dashboard**, **Salin URL MCP Aktif**, dan **Exit / Hentikan Gemini Omni** (graceful shutdown + teardown tunnel + flush WAL + hapus `omni.pid`).
+- **Setup Gemini (Add MCP Server) & Panduan Skill/Plugin Manual (`connect.rs`, `system_routes.rs`, `web/*`, `README*.md`):**
+  - Target baru `ConnectTarget::Gemini` di CLI (`connect gemini`) dan tab pertama di Dashboard (`#tab-gateway`) untuk menyalin URL MCP Funnel siap tempel ke **Add MCP Server** di Gemini.
+  - Endpoint `GET /api/skills/roots` serta panel panduan tambah Skill manual (`SKILL.md`) di `#tab-skills` dan Plugin/MCP manual (`mcp_servers.json` / `plugin.json`) di `#tab-tools`.
+  - **Table List Content** di seluruh README dan panduan langkah demi langkah Tailscale + Funnel, Auto-Startup, Gemini MCP, serta Skill/Plugin manual.
+
+### Diubah
+- **Dashboard Control Plane Fokus (Tanpa Chat Agen Lokal):**
+  - Menghapus seluruh UI, state, handler, dan CSS **Chat Agen Lokal** dari `web/index.html`, `web/app.js`, dan `web/style.css` agar Dashboard fokus pada kontrol Skill, Plugin/MCP, Tunnel/Autostart, Multi-Account, dan AI Gateway (Gemini, Claude Code, OpenCode, Codex, Cursor).
+- Versi workspace dinaikkan dari `0.6.2` ke `0.6.3`.
+
+---
+
 ## [0.6.2] - 2026-12-19
 
 ### Ditambahkan

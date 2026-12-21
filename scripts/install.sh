@@ -6,6 +6,7 @@ INSTALL_DIR="${GEMINI_OMNI_INSTALL_DIR:-$HOME/.local/share/gemini-omni}"
 VERSION="${GEMINI_OMNI_VERSION:-latest}"
 NO_START="${GEMINI_OMNI_NO_START:-0}"
 HEADLESS="${GEMINI_OMNI_HEADLESS:-0}"
+SKIP_TAILSCALE="${GEMINI_OMNI_SKIP_TAILSCALE:-0}"
 
 need_cmd() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -19,14 +20,16 @@ need_cmd tar
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
+ASSET_NAME=""
 
 case "$OS" in
   Darwin)
     case "$ARCH" in
-      arm64|aarch64) ASSET_BASE="gemini-omni-macos-aarch64" ;;
-      x86_64|amd64)  ASSET_BASE="gemini-omni-macos-x86_64" ;;
+      arm64|aarch64) ASSET_NAME="gemini-omni-macos-aarch64.tar.gz" ;;
+      x86_64|amd64) ASSET_NAME="gemini-omni-macos-x86_64.tar.gz" ;;
       *)
-        echo "Unsupported macOS architecture: $ARCH. Build from source using README.md." >&2
+        echo "Unsupported macOS architecture '$ARCH'." >&2
+        echo "Please build from source using README.md: https://github.com/${REPO}#step-by-step-manual-installation" >&2
         exit 1
         ;;
     esac
@@ -34,40 +37,31 @@ case "$OS" in
   Linux)
     case "$ARCH" in
       x86_64|amd64)
-        if [ "$HEADLESS" = "1" ]; then
-          ASSET_BASE="gemini-omni-linux-x86_64-headless"
-        elif [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
-          echo "No DISPLAY/WAYLAND_DISPLAY detected; selecting headless build (set GEMINI_OMNI_HEADLESS=0 to force desktop)."
-          ASSET_BASE="gemini-omni-linux-x86_64-headless"
+        if [ "$HEADLESS" = "1" ] || { [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; }; then
+          ASSET_NAME="gemini-omni-linux-x86_64-headless.tar.gz"
         else
-          ASSET_BASE="gemini-omni-linux-x86_64"
+          ASSET_NAME="gemini-omni-linux-x86_64.tar.gz"
         fi
         ;;
       *)
-        echo "Unsupported Linux architecture: $ARCH for prebuilt binaries. Build from source using README.md." >&2
+        echo "Unsupported Linux architecture '$ARCH' for prebuilt binary." >&2
+        echo "Please build from source using README.md: https://github.com/${REPO}#step-by-step-manual-installation" >&2
         exit 1
         ;;
     esac
     ;;
   *)
-    echo "Unsupported OS '$OS'. On Windows, run scripts/install.ps1 in PowerShell." >&2
+    echo "Unsupported OS '$OS' for install.sh. On Windows, use scripts/install.ps1." >&2
     exit 1
     ;;
 esac
 
-ASSET_NAME="${ASSET_BASE}.tar.gz"
-
-# Use direct github.com release download URLs (avoids api.github.com 60 req/hr unauthenticated rate limit)
 if [ "$VERSION" = "latest" ]; then
   BASE_URL="https://github.com/${REPO}/releases/latest/download"
-  TAG_NAME="latest"
-  EFFECTIVE_URL="$(curl -sSL -o /dev/null -w '%{url_effective}' -H 'User-Agent: gemini-omni-installer' "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
-  case "$EFFECTIVE_URL" in
-    */releases/tag/*)
-      TAG_NAME="${EFFECTIVE_URL##*/releases/tag/}"
-      TAG_NAME="${TAG_NAME%%\?*}"
-      ;;
-  esac
+  TAG_NAME="$(curl -fsSLI -o /dev/null -w '%{url_effective}' -H "User-Agent: gemini-omni-installer" "https://github.com/${REPO}/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/\([^/?#]*\).*|\1|p' || true)"
+  if [ -z "$TAG_NAME" ]; then
+    TAG_NAME="latest"
+  fi
 else
   BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"
   TAG_NAME="$VERSION"
@@ -79,7 +73,7 @@ SUMS_URL="${BASE_URL}/SHA256SUMS.txt"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
-echo "Downloading ${ASSET_NAME} (${TAG_NAME})..."
+echo "[1/4] Downloading ${ASSET_NAME} (${TAG_NAME})..."
 HTTP_CODE="$(curl -sSL -H "User-Agent: gemini-omni-installer" -o "$TMP_DIR/$ASSET_NAME" -w "%{http_code}" "$DOWNLOAD_URL")"
 if [ "$HTTP_CODE" = "404" ]; then
   echo ""
@@ -112,7 +106,7 @@ if [ "$SUM_HTTP_CODE" = "200" ]; then
     echo "Error: SHA256 mismatch for ${ASSET_NAME}! Expected ${EXPECTED_HASH}, got ${ACTUAL_HASH}." >&2
     exit 1
   fi
-  echo "SHA256 verified."
+  echo "  SHA256 verified."
 elif [ "$SUM_HTTP_CODE" = "404" ]; then
   echo "Warning: SHA256SUMS.txt not found in release; skipping checksum verification."
 else
@@ -120,18 +114,17 @@ else
   exit 1
 fi
 
-# Stop previously running instance if omni.pid exists
+echo "[2/4] Extracting to $INSTALL_DIR..."
 if [ -f "$INSTALL_DIR/omni.pid" ]; then
   OLD_PID="$(cat "$INSTALL_DIR/omni.pid" 2>/dev/null || true)"
   if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-    echo "Stopping existing Gemini Omni daemon (PID=$OLD_PID)..."
+    echo "  Stopping existing Gemini Omni daemon (PID=$OLD_PID)..."
     kill "$OLD_PID" 2>/dev/null || true
     sleep 1
   fi
 fi
 
 mkdir -p "$INSTALL_DIR" "$INSTALL_DIR/logs"
-echo "Extracting to $INSTALL_DIR (existing omni.db/config.json/tokens are preserved)..."
 tar -xzf "$TMP_DIR/$ASSET_NAME" -C "$INSTALL_DIR"
 chmod +x "$INSTALL_DIR/gemini-omni"
 
@@ -147,30 +140,58 @@ if mkdir -p "$HOME/.local/bin" 2>/dev/null; then
   esac
 fi
 
+echo "[3/4] Checking Tailscale & Funnel..."
+TS_BIN=""
+if [ "$SKIP_TAILSCALE" != "1" ]; then
+  if command -v tailscale >/dev/null 2>&1; then
+    TS_BIN="$(command -v tailscale)"
+  elif [ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ]; then
+    TS_BIN="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+  fi
+  if [ -n "$TS_BIN" ]; then
+    echo "  Tailscale detected: $TS_BIN"
+  else
+    echo "  Tailscale not found yet. To expose Gemini Omni MCP over HTTPS (Funnel):"
+    if [ "$OS" = "Darwin" ]; then
+      echo "    brew install --formula tailscale && sudo brew services start tailscale && sudo tailscale up"
+    else
+      echo "    curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up"
+    fi
+  fi
+fi
+
 echo ""
 echo "Installed Gemini Omni (${TAG_NAME}) to: $INSTALL_DIR"
 echo "Extension folder (load unpacked in Chrome/Brave/Edge): $INSTALL_DIR/extension"
 
+echo "[4/4] Starting daemon..."
 if [ "$NO_START" != "1" ]; then
-  echo ""
-  echo "Starting Gemini Omni in the background..."
-  nohup "$INSTALL_DIR/gemini-omni" serve --data-dir "$INSTALL_DIR" >"$INSTALL_DIR/logs/daemon.log" 2>&1 &
+  if [ "$SKIP_TAILSCALE" = "1" ]; then
+    nohup "$INSTALL_DIR/gemini-omni" serve --data-dir "$INSTALL_DIR" --tunnel none >"$INSTALL_DIR/logs/daemon.log" 2>&1 &
+  else
+    nohup "$INSTALL_DIR/gemini-omni" serve --data-dir "$INSTALL_DIR" --tunnel tailscale --tunnel-expose public >"$INSTALL_DIR/logs/daemon.log" 2>&1 &
+  fi
   NEW_PID=$!
   echo "$NEW_PID" > "$INSTALL_DIR/omni.pid"
-  sleep 2
+  sleep 3
   if kill -0 "$NEW_PID" 2>/dev/null; then
     echo "Started gemini-omni (PID=$NEW_PID)."
-    echo "  Dashboard : http://127.0.0.1:8768/"
-    echo "  Gateway   : http://127.0.0.1:8081/v1"
-    echo "  MCP Health: http://127.0.0.1:8767/health"
-    echo "  Logs      : $INSTALL_DIR/logs/daemon.log"
-    echo "  Stop      : kill \$(cat \"$INSTALL_DIR/omni.pid\")"
+    echo "  Dashboard  : http://127.0.0.1:8768/"
+    echo "  Gateway    : http://127.0.0.1:8081/v1"
+    echo "  MCP Health : http://127.0.0.1:8767/health"
+    if [ -f "$INSTALL_DIR/public-url.txt" ]; then
+      PUB_URL="$(cat "$INSTALL_DIR/public-url.txt" 2>/dev/null || true)"
+      if [ -n "$PUB_URL" ]; then
+        echo "  MCP Funnel : $PUB_URL"
+      fi
+    fi
+    echo "  Logs       : $INSTALL_DIR/logs/daemon.log"
+    echo "  Stop       : kill \$(cat \"$INSTALL_DIR/omni.pid\")"
   else
     echo "Daemon exited early. Check $INSTALL_DIR/logs/daemon.log" >&2
     exit 1
   fi
 else
-  echo ""
   echo "To start later:"
-  echo "  \"$INSTALL_DIR/gemini-omni\" serve --data-dir \"$INSTALL_DIR\""
+  echo "  \"$INSTALL_DIR/gemini-omni\" serve --data-dir \"$INSTALL_DIR\" --tunnel tailscale --tunnel-expose public"
 fi

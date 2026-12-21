@@ -64,13 +64,13 @@ Capped at **3 core colors + 1 primary accent** (R-29), plus semantic state color
 ## 4. Shell & Structural Layout
 1. **Top Navigation Bar:**
    - Left: Brand mark (`web/logo.png` 30x30) + `Gemini Omni` + version badge.
-   - Center (Desktop): Obsidian pill switcher (`#15171F`) for core destinations (`Dasbor`, `Akun`, `Usage & Limit`, `Chat`, `Skill`, `Tool & Plugin`) with solid white/accent active pill.
+   - Center (Desktop): Obsidian pill switcher (`#15171F`) for core destinations (`Dasbor`, `Akun`, `Usage`, `Skill`, `Plugin`, `Gateway`) with solid white/accent active pill.
    - Right: Global Quick Jump / Search trigger, Theme Toggle (Sun/Moon), Language Toggle (`ID`/`EN`), and **Account Switcher Dropdown** (shows active routing mode or pinned account initials + quick switch to add/manage accounts).
 2. **Collapsible Left Icon Rail (Desktop) + Slide-Over Drawer (Mobile <= 960px):**
-   - Grouped destinations:
-     - *Utama:* Dasbor, Akun & Routing, Usage & Limit
-     - *Kerja:* Chat Agen Lokal, Skill (FTS5), Tool & Plugin
-     - *Sistem:* Gateway API, Persetujuan & Undo, Ruang Kerja, Log & Konfigurasi, Panduan
+   - Grouped destinations (focused Control Plane without local agent chat):
+     - *Utama:* Dasbor, Akun & Routing, Usage & Limit, Panduan Pemakaian
+     - *Kontrol MCP & Skill:* Skill (FTS5 + manual guide), Plugin & Tool (MCP hub + manual guide)
+     - *Sistem & Keamanan:* Gateway & Connect (Gemini Add MCP, Claude Code, OpenCode, Codex, Cursor), Persetujuan & Undo, Ruang Kerja, Log & Pengaturan
    - Collapse button with `aria-expanded`, persistent `aria-label` on icon-only buttons, and `44px` minimum touch targets on mobile (R-03, R-39).
 3. **Asymmetric Dashboard Overview (`#tab-dashboard`):**
    - **Row 1 (3-Column Asymmetric Grid):**
@@ -79,7 +79,7 @@ Capped at **3 core colors + 1 primary accent** (R-29), plus semantic state color
      - Right (1.15fr): **Requests Per Hour (24h) Mini Bar Chart** (SVG/CSS bar chart answering the explicit question: *"Trafik & Rate-Limit per Jam, 24 Jam Terakhir"*).
    - **Row 2 (Master-Detail Obsidian Split Panel, Finnova pattern):**
      - Left list: Active Tunnel & Background Jobs / Recent Account Health status rows.
-     - Right detail pane: Live Tunnel Control (Tailscale / Cloudflare / Local + copyable MCP URL) & Onboarding Readiness checklist.
+     - Right detail pane: Live Tunnel Control (Tailscale Funnel default / Cloudflare / Local + copyable MCP URL) & Windows Auto-Startup toggle (`GET/PUT /api/system/autostart`).
 4. **Dedicated Multi-Account Page (`#tab-accounts`):**
    - Top bar with routing strategy control (`Priority Failover`, `Round Robin`, `Pinned Account`), `Verifikasi Semua Akun` button, and `+ Tambah Akun` CTA.
    - Account cards/table with initial avatar, label, `auth_user`, tier pill (`Pro`/`Plus`/`Free`), status badge (`Active`/`Cooldown`/`Auth Error`/`Disabled`), concurrency (`in_flight/max`), soft limits, and functional row actions: `Sync`, `Edit Limit/Label`, `Clear Cooldown`, `Enable/Disable`, `Pin`, `Hapus`.
@@ -93,4 +93,4 @@ Capped at **3 core colors + 1 primary accent** (R-29), plus semantic state color
 - Interactive cards lift `2px` on hover (`transition: transform 150ms ease, border-color 150ms ease`); buttons step cleanly on hover and `scale(0.985)` on `:active`.
 - Full keyboard support: visible `2px solid var(--accent-solid)` focus-visible outline, `Escape` closes modals, dropdowns, and mobile drawer, returning focus to trigger element.
 - Reduced motion respected (`@media (prefers-reduced-motion: reduce)`).
-- Real-time SSE updates (`account_usage_updated`, `account_cooldown`, `account_health_changed`, `models_synced`, `approval_required`) patch live UI state without full-page flicker.
+- Real-time SSE updates (`account_usage_updated`, `account_cooldown`, `account_health_changed`, `models_synced`, `approval_required`, `tunnel_updated`, `autostart_updated`) patch live UI state without full-page flicker.

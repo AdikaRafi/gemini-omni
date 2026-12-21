@@ -58,14 +58,92 @@ pub(super) async fn api_status(State(state): State<Arc<AppState>>, headers: Head
                 .ok()
         })
         .unwrap_or(0);
+    let cfg = state.config_snapshot();
     Json(json!({
         "version": VERSION,
         "skills_indexed": skills_indexed,
         "accounts": state.account_pool.len(),
         "jobs_count": state.supervisor.list_jobs().len(),
         "tunnel": state.tunnel.status(),
+        "autostart": crate::autostart::get_autostart_status(&state.base_dir),
+        "tray_enabled": cfg.features.tray_enabled,
     }))
     .into_response()
+}
+
+pub(super) async fn api_autostart_get(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(r) = authorize(&state, &headers, false) {
+        return r;
+    }
+    let cfg = state.config_snapshot();
+    let st = crate::autostart::get_autostart_status(&state.base_dir);
+    Json(json!({
+        "supported": st.supported,
+        "enabled": st.enabled,
+        "shortcut_path": st.shortcut_path,
+        "start_script_path": st.start_script_path,
+        "note": st.note,
+        "tunnel_mode": cfg.tunnel.mode,
+        "tunnel_expose": cfg.tunnel.expose,
+    }))
+    .into_response()
+}
+
+pub(super) async fn api_autostart_put(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    if let Err(r) = authorize(&state, &headers, true) {
+        return r;
+    }
+    let Some(enabled) = body.get("enabled").and_then(Value::as_bool) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "missing boolean 'enabled' field"})),
+        )
+            .into_response();
+    };
+    match crate::autostart::set_autostart_enabled(&state.base_dir, enabled) {
+        Ok(st) => {
+            let mut cfg = state.config_snapshot();
+            cfg.features.autostart_enabled = enabled;
+            if let Ok(raw) = to_pretty_json_or_500(&cfg) {
+                let _ = atomic_write_text(
+                    &state.base_dir.join("config.json"),
+                    &raw,
+                    false,
+                    true,
+                    NewlineMode::Preserve,
+                    1_048_576,
+                );
+                *state.config_write() = cfg.clone();
+            }
+            let _ = state.sse_tx.send(json!({
+                "type": "autostart_updated",
+                "enabled": st.enabled,
+            }));
+            Json(json!({
+                "ok": true,
+                "supported": st.supported,
+                "enabled": st.enabled,
+                "shortcut_path": st.shortcut_path,
+                "start_script_path": st.start_script_path,
+                "note": st.note,
+                "tunnel_mode": cfg.tunnel.mode,
+                "tunnel_expose": cfg.tunnel.expose,
+            }))
+            .into_response()
+        }
+        Err(e) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": e})),
+        )
+            .into_response(),
+    }
 }
 
 
@@ -323,6 +401,50 @@ pub(super) async fn api_control_maintenance(
         "freelist_before": freelist_before,
         "freelist_after": freelist_after,
         "daemon_rss_mb": daemon_rss_mb,
+    }))
+    .into_response()
+}
+
+pub(super) async fn api_skills_roots(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(r) = authorize(&state, &headers, false) {
+        return r;
+    }
+    let home = home_dir_opt();
+    let extra_roots: Vec<std::path::PathBuf> = state
+        .config_snapshot()
+        .skills
+        .extra_roots
+        .iter()
+        .map(std::path::PathBuf::from)
+        .collect();
+    let discovered = discover_skill_roots(&state.base_dir, home.as_deref(), &extra_roots);
+    let roots_json: Vec<Value> = discovered
+        .iter()
+        .map(|r| {
+            json!({
+                "path": r.path.display().to_string(),
+                "kind": format!("{:?}", r.kind),
+                "trust_tier": format!("{:?}", r.trust_tier),
+            })
+        })
+        .collect();
+    let default_global_dir = home
+        .as_ref()
+        .map(|h| h.join(".gemini").join("config").join("skills").display().to_string())
+        .unwrap_or_else(|| "~/.gemini/config/skills".to_owned());
+    let default_plugin_dir = home
+        .as_ref()
+        .map(|h| h.join(".gemini").join("config").join("plugins").display().to_string())
+        .unwrap_or_else(|| "~/.gemini/config/plugins".to_owned());
+    Json(json!({
+        "roots": roots_json,
+        "workspace_dir": state.base_dir.join(".agents").join("skills").display().to_string(),
+        "default_global_skills_dir": default_global_dir,
+        "default_plugins_dir": default_plugin_dir,
+        "mcp_servers_file": state.base_dir.join("mcp_servers.json").display().to_string(),
     }))
     .into_response()
 }

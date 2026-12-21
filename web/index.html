@@ -74,9 +74,9 @@
         <button type="button" class="top-pill-btn active" data-top-tab="dashboard" data-i18n="top_dashboard" aria-current="page">Dasbor</button>
         <button type="button" class="top-pill-btn" data-top-tab="accounts" data-i18n="top_accounts">Akun</button>
         <button type="button" class="top-pill-btn" data-top-tab="usage" data-i18n="top_usage">Usage</button>
-        <button type="button" class="top-pill-btn" data-top-tab="chat" data-i18n="top_chat">Chat</button>
         <button type="button" class="top-pill-btn" data-top-tab="skills" data-i18n="top_skills">Skill</button>
         <button type="button" class="top-pill-btn" data-top-tab="tools" data-i18n="top_tools">Plugin</button>
+        <button type="button" class="top-pill-btn" data-top-tab="gateway" data-i18n="top_gateway">Gateway</button>
       </nav>
 
       <div class="top-actions">
@@ -141,11 +141,7 @@
         </div>
 
         <div class="nav-group">
-          <div class="nav-label" data-i18n="grp_work">Kerja</div>
-          <button type="button" class="nav" data-tab="chat" aria-label="Chat Agen Lokal">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span class="nav-text" data-i18n="tab_chat">Chat Agen Lokal</span>
-          </button>
+          <div class="nav-label" data-i18n="grp_work">Kontrol MCP &amp; Skill</div>
           <button type="button" class="nav" data-tab="skills" aria-label="Skill FTS5">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
             <span class="nav-text" data-i18n="tab_skills">Skill (FTS5)</span>
@@ -288,8 +284,8 @@
                 <div>
                   <label for="tunnelExpose" data-i18n="lbl_expose">Eksposur Tailscale</label>
                   <select id="tunnelExpose">
+                    <option value="public" selected>public (Funnel - internet)</option>
                     <option value="private">private (Serve - tailnet)</option>
-                    <option value="public">public (Funnel - internet)</option>
                   </select>
                 </div>
                 <div>
@@ -313,6 +309,22 @@
                 <button id="copyTunnelUrlBtn" type="button" class="btn" data-i18n="btn_copy">Salin</button>
               </div>
               <p id="tunnelErr" class="err" role="alert"></p>
+
+              <div class="autostart-box">
+                <div class="row-between wrap">
+                  <div>
+                    <strong data-i18n="autostart_title" style="color:#ffffff;font-size:0.86rem;">Auto-Startup Windows (+ Tailscale Funnel)</strong>
+                    <div id="autostartHint" class="muted" style="font-size:0.76rem;margin-top:0.15rem;">Memeriksa status auto-startup...</div>
+                  </div>
+                  <div class="row">
+                    <span id="autostartBadge" class="pill">-</span>
+                    <label class="check-row autostart-toggle-lbl" for="autostartToggle">
+                      <input id="autostartToggle" type="checkbox">
+                      <span data-i18n="autostart_toggle">Aktif saat Boot</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -491,58 +503,7 @@
           </div>
         </section>
 
-        <!-- 3. CHAT AGEN LOKAL -->
-        <section id="tab-chat" class="tab">
-          <div class="page-head">
-            <div>
-              <h2 data-i18n="chat_title">Chat Agen Lokal</h2>
-            </div>
-            <div class="row wrap">
-              <span id="chatModelStatus" class="pill">Menunggu sinkronisasi model...</span>
-              <button id="chatSyncModelsBtn" type="button" class="btn btn-sm">Sync Model</button>
-            </div>
-          </div>
-          <div id="chatAuthWarn" class="notice-banner hidden" role="status"></div>
-
-          <div class="card chat-card-drop" id="chatCard">
-            <div class="chip-row" id="chatStarterChips">
-              <button type="button" class="chip chip-btn" data-prompt="Cek info CPU, RAM, dan disk PC ini">Cek info sistem PC</button>
-              <button type="button" class="chip chip-btn" data-prompt="Lihat isi folder proyek saat ini dengan list_directory">Lihat isi folder</button>
-              <button type="button" class="chip chip-btn" data-prompt="Cari skill yang tersedia untuk debugging">Cari skill debugging</button>
-              <button type="button" class="chip chip-btn" data-prompt="/rust-anything Ringkas struktur proyek ini">Pakai /rust-anything</button>
-            </div>
-
-            <div id="chatLog" class="chat-log" aria-live="polite">
-              <div class="empty-box" data-i18n="chat_empty">Belum ada percakapan. Pilih contoh di atas, lampirkan file (gambar, PDF, PPT, dokumen), atau ketik perintah di bawah.</div>
-            </div>
-
-            <div id="chatAttachmentsBar" class="chat-attachments-bar hidden" aria-label="Lampiran file"></div>
-
-            <form id="chatForm" class="row wrap chat-form">
-              <label for="chatAccountSelect" class="sr-only">Akun Target</label>
-              <select id="chatAccountSelect" class="w-sm" aria-label="Pilih akun target">
-                <option value="">Auto Pool</option>
-              </select>
-              <label for="chatModel" class="sr-only">Model</label>
-              <select id="chatModel" class="w-md" aria-label="Pilih model Gemini Web"></select>
-              <label for="chatThinkLevel" class="sr-only">Thinking level</label>
-              <select id="chatThinkLevel" class="w-sm" aria-label="Pilih thinking level">
-                <option value="low">Low - Fast and efficient</option>
-                <option value="medium">Medium - Balanced depth</option>
-                <option value="high" selected>High - Extra thorough</option>
-              </select>
-              <input id="chatFileInput" type="file" class="hidden" multiple accept="image/*,.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.csv,.tsv,.txt,.md,.json,.xml,.html,.css,.js,.ts,.tsx,.py,.rs,.ps1,.sh,.yaml,.yml,.toml,.zip,.rtf">
-              <button id="chatAttachBtn" type="button" class="btn btn-sm" title="Lampirkan file (gambar, PDF, PPT, DOCX, XLSX, TXT, kode — maks 6 file, 15 MB/file)" aria-label="Lampirkan file">
-                + File
-              </button>
-              <label for="chatInput" class="sr-only">Prompt</label>
-              <input id="chatInput" placeholder="Ketik perintah, /nama-skill, atau drag-drop/paste file..." class="grow">
-              <button id="chatSendBtn" type="submit" class="btn primary" data-i18n="btn_send">Kirim Perintah</button>
-            </form>
-          </div>
-        </section>
-
-        <!-- 4. SKILL (FTS5) -->
+        <!-- 3. SKILL (FTS5) -->
         <section id="tab-skills" class="tab">
           <div class="page-head">
             <div>
@@ -554,10 +515,34 @@
           <div class="card">
             <form id="skillSearchForm" class="row wrap">
               <label for="skillQuery" class="sr-only">Kata kunci skill</label>
-              <input id="skillQuery" placeholder="Cari skill (mis. rust-anything, anti-ui-slop, debugging)..." class="grow">
+              <input id="skillQuery" placeholder="Cari skill (mis. rust-anything, antislop, debugging)..." class="grow">
               <button id="skillSearchBtn" type="submit" class="btn primary" data-i18n="btn_search">Cari Skill</button>
             </form>
             <div id="skillResults" class="list-stack"></div>
+          </div>
+
+          <div class="card accent-top-teal">
+            <details>
+              <summary class="summary-toggle" data-i18n="skills_manual_summary">Cara Tambah Skill Manual (SKILL.md) &amp; Folder Dipindai</summary>
+              <div style="margin-top: 12px;">
+                <p class="muted" style="margin-top: 0;">Buat folder baru berisi file <code>SKILL.md</code> di salah satu lokasi di bawah, lalu klik <strong>Sinkronkan Skill</strong> (atau jalankan <code>gemini-omni skills sync</code>).</p>
+                <div id="skillRootsList" class="list-stack" style="margin-bottom: 12px;"></div>
+                <strong style="font-size: 0.84rem;">Contoh Template SKILL.md</strong>
+                <div class="code-copy-box">
+                  <pre id="skillTemplatePre" class="mono">---
+name: my-custom-skill
+description: Panduan ringkas alur kerja proyek atau checklist QA tim.
+---
+
+# My Custom Skill
+
+1. Baca struktur proyek sebelum mengubah kode.
+2. Jalankan test suite yang relevan setelah setiap perubahan.
+3. Laporkan hasil verifikasi secara konkret.</pre>
+                  <button id="copySkillTemplateBtn" type="button" class="btn btn-sm" data-i18n="btn_copy">Salin</button>
+                </div>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -613,6 +598,60 @@
                 </div>
               </form>
               <div id="customMcpList" class="list-stack" style="margin-top: 12px;"></div>
+            </details>
+          </div>
+
+          <div class="card">
+            <details>
+              <summary class="summary-toggle" data-i18n="plugins_manual_summary">Cara Tambah Plugin &amp; Server MCP Manual (mcp_servers.json / plugin.json)</summary>
+              <div style="margin-top: 12px;">
+                <p class="muted" style="margin-top: 0;">Tambahkan server MCP eksternal ke <code id="mcpServersFilePath">mcp_servers.json</code> atau buat folder bundle di <code id="pluginsDirPath">~/.gemini/config/plugins/&lt;id-plugin&gt;/plugin.json</code>, lalu klik <strong>Sinkronkan Plugin</strong>.</p>
+                <div class="split-2">
+                  <div>
+                    <strong style="font-size: 0.84rem;">Contoh mcp_servers.json (stdio &amp; http)</strong>
+                    <div class="code-copy-box">
+                      <pre id="mcpJsonTemplatePre" class="mono">{
+  "servers": [
+    {
+      "id": "filesystem",
+      "name": "Filesystem MCP",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Projects"],
+      "enabled": true
+    },
+    {
+      "id": "remote-api",
+      "name": "Remote HTTP MCP",
+      "transport": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_KEY" },
+      "enabled": true
+    }
+  ]
+}</pre>
+                      <button id="copyMcpJsonTemplateBtn" type="button" class="btn btn-sm" data-i18n="btn_copy">Salin</button>
+                    </div>
+                  </div>
+                  <div>
+                    <strong style="font-size: 0.84rem;">Contoh plugin.json (Bundle Plugin)</strong>
+                    <div class="code-copy-box">
+                      <pre id="pluginJsonTemplatePre" class="mono">{
+  "name": "my-team-plugin",
+  "displayName": "My Team Plugin",
+  "description": "Custom MCP tools + skills/ + rules/ bundle",
+  "mcpServers": {
+    "team-mcp": {
+      "command": "npx",
+      "args": ["-y", "@org/team-mcp"]
+    }
+  }
+}</pre>
+                      <button id="copyPluginJsonTemplateBtn" type="button" class="btn btn-sm" data-i18n="btn_copy">Salin</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </details>
           </div>
 
@@ -678,7 +717,7 @@
             <div class="row-between wrap">
               <div>
                 <h3 data-i18n="conn_title">Hubungkan Client AI (Connect Snippets)</h3>
-                <p class="muted" data-i18n="conn_sub">Salin konfigurasi siap pakai untuk Claude Code, OpenCode, Codex, atau Cursor memakai port dan model aktif daemon ini.</p>
+                <p class="muted" data-i18n="conn_sub">Salin konfigurasi siap pakai untuk Gemini (Add MCP Server), Claude Code, OpenCode, Codex, atau Cursor memakai port, tunnel, dan model aktif daemon ini.</p>
               </div>
               <div class="row wrap">
                 <label class="check-row connect-secret-toggle" for="connectShowSecrets">
@@ -693,7 +732,8 @@
             <div id="connectCtxMeta" class="connect-ctx-bar" aria-live="polite"></div>
 
             <div id="connectTargetTabs" class="connect-tabs" role="tablist" aria-label="Pilih client AI">
-              <button type="button" class="btn btn-sm connect-tab active" role="tab" aria-selected="true" data-connect-target="claude">Claude Code</button>
+              <button type="button" class="btn btn-sm connect-tab active" role="tab" aria-selected="true" data-connect-target="gemini">Gemini (Add MCP)</button>
+              <button type="button" class="btn btn-sm connect-tab" role="tab" aria-selected="false" data-connect-target="claude">Claude Code</button>
               <button type="button" class="btn btn-sm connect-tab" role="tab" aria-selected="false" data-connect-target="opencode">OpenCode</button>
               <button type="button" class="btn btn-sm connect-tab" role="tab" aria-selected="false" data-connect-target="codex">Codex</button>
               <button type="button" class="btn btn-sm connect-tab" role="tab" aria-selected="false" data-connect-target="cursor">Cursor / Cline</button>

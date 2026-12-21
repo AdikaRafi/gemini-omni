@@ -30,22 +30,24 @@
 
 ## Inhaltsverzeichnis
 
-- [Dashboard-Vorschau](#dashboard-vorschau)
-- [Funktionen](#funktionen)
-- [Betriebssystem-Kompatibilitätsmatrix](#betriebssystem-kompatibilitätsmatrix)
-- [Installationsanleitung (Von Null)](#installationsanleitung-von-null)
-  - [Schnellster Weg: Von einem KI-Agenten installieren lassen](#schnellster-weg-von-einem-ki-agenten-installieren-lassen)
-  - [Manuelle Schritt-für-Schritt-Installation](#manuelle-schritt-für-schritt-installation)
-  - [MCP-Einrichtung in Gemini Omni](#mcp-einrichtung-in-gemini-omni)
-  - [Remote-Tunnel-Einrichtung (Tailscale & Cloudflare)](#remote-tunnel-einrichtung-tailscale--cloudflare)
-  - [Optionale Extras](#optionale-extras)
-  - [Fehlerbehebung](#fehlerbehebung)
-- [Dienste und Ports](#dienste-und-ports)
-- [Architektur](#architektur)
-- [CLI-Befehle](#cli-befehle)
-- [API-Gateway-Nutzung](#api-gateway-nutzung)
-- [Sicherheit und Wartung](#sicherheit-und-wartung)
-- [Lizenz](#lizenz)
+| Abschnitt | Schwerpunkt | Ideal für |
+| :--- | :--- | :--- |
+| [Dashboard-Vorschau](#dashboard-vorschau) | Lokales Control-Plane-Dashboard (ohne lokalen Chat) | Erster Überblick |
+| [Funktionen](#funktionen) | 68 PC-Tools, Multi-Account, Funnel, System Tray, FTS5-Skills | Funktionsübersicht |
+| [Betriebssystem-Kompatibilitätsmatrix](#betriebssystem-kompatibilitätsmatrix) | Windows (Tier 1), macOS, Linux Desktop & Headless-VPS | Plattform-Check |
+| [Installationsanleitung (Von Null)](#installationsanleitung-von-null) | KI-Agent-Prompt, 1-Zeilen-Prebuilt-Installer, manuelle Schritte | Schneller Einstieg |
+| [Mit Gemini verbinden (Add MCP Server)](#mit-gemini-verbinden-add-mcp-server) | Tailscale-Funnel-URL direkt in Gemini als MCP-Server eintragen | Gemini-Nutzer |
+| [Eigene Skills & Plugins manuell hinzufügen](#eigene-skills--plugins-manuell-hinzufügen) | `SKILL.md` anlegen, `mcp_servers.json` oder `plugin.json` konfigurieren | Erweiterung |
+| [MCP-Einrichtung in Gemini Omni](#mcp-einrichtung-in-gemini-omni) | Endpunkte, Exposure-Modi und KI-Clients (Claude, Codex, OpenCode, Cursor) | Client-Setup |
+| [Remote-Tunnel-Einrichtung (Tailscale & Cloudflare)](#remote-tunnel-einrichtung-tailscale--cloudflare) | Always-on Tailscale Funnel (`https://*.ts.net`) & Cloudflare | HTTPS-Fernzugriff |
+| [Optionale Extras](#optionale-extras) | Multi-Account, Windows-Autostart, System-Tray-Exit & Expertenoptionen | Feintuning |
+| [Fehlerbehebung](#fehlerbehebung) | Lösungen für Tailscale, Funnel, SmartScreen und Ports | Problemlösung |
+| [Dienste und Ports](#dienste-und-ports) | Portübersicht (`:8081`, `:8767`, `:8768`) | Referenz |
+| [Architektur](#architektur) | 7-Crate-Rust-Workspace-Diagramm | Entwickler |
+| [CLI-Befehle](#cli-befehle) | Alle `gemini-omni`-Unterbefehle (`autostart`, `connect`, usw.) | Automatisierung |
+| [API-Gateway-Nutzung](#api-gateway-nutzung) | OpenAI- / Anthropic- / Gemini-API-Beispiele | Integration |
+| [Sicherheit und Wartung](#sicherheit-und-wartung) | Fail-Closed-Standards, TTL-Tokens und SQLite-Wartung | Sicherheitsprüfung |
+| [Lizenz](#lizenz) | MIT-Lizenz | Rechtliches |
 
 ## Dashboard-Vorschau
 
@@ -93,17 +95,18 @@ Folge diesen Schritten und erkläre verständlich, was du tust:
    - Windows (x86_64): `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` (Standardpfad `%LOCALAPPDATA%\GeminiOmni`).
    - macOS / Linux (x86_64): `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` (Headless-VPS: `| GEMINI_OMNI_HEADLESS=1 sh`; Standardpfad `~/.local/share/gemini-omni`; macOS: bei Bedarf `xattr -d com.apple.quarantine`).
    - Wenn das klappt, überspringe Schritt 3.
-3. **Fallback — aus dem Quellcode bauen NUR wenn kein passendes Release existiert (z. B. HTTP 404) oder ich es wünsche:**
+3. **Fallback (aus dem Quellcode bauen NUR wenn kein passendes Release existiert, z. B. HTTP 404, oder ich es wünsche):**
    - Git, aktuelles Rust/Cargo stable (`tray-icon 0.28` benötigt Rust 1.92+ für Desktop-Defaults; edition2024 mind. 1.85+) und C/C++-Compiler prüfen/installieren (vor Admin-/sudo-Befehlen fragen).
    - Linux-Pakete: `pkg-config libclang-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev libxdo-dev libgtk-3-dev libayatana-appindicator3-dev`.
    - Repo klonen und `cargo build --release` (Headless-VPS: `--no-default-features`) ausführen.
 4. Daemon starten (Windows: `.\scripts\start.ps1`, erkennt Prebuilt und `target\release`; macOS/Linux: `<binary> serve --data-dir <dir>` im Hintergrund).
 5. Per `cd` in den Installationsordner wechseln (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni` oder geklontes Repo), warten bis Ports 8081, 8767 und 8768 antworten, dann dort `<binary> status --json` und `<binary> doctor --json` ausführen.
 6. Pausieren und erklären, wie ich mein Google-Gemini-Konto verbinde (`<install_dir>/extension/` oder `cdp-login --account main --label "Primary"` in `<install_dir>`). NIEMALS `admin-token.txt` oder `secret-token.txt` auslesen oder nach außen senden.
-7. Nach Bestätigung `models sync` in `<install_dir>` (oder mit `--data-dir <install_dir>`) ausführen und fragen, ob KI-Clients (`connect <client> --write`), MCP-Exposure-Mode / externe MCP-Server (`mcp_servers.json`) oder ein Tailscale-/Cloudflare-Tunnel eingerichtet werden sollen.
+7. Prüfe, ob **Tailscale + Funnel** installiert und aktiv sind, aktiviere **Windows-Autostart** (`scripts\install-autostart.ps1 -Enable`, Standard ON) und prüfe das **System-Tray-Symbol** (Rechtsklick für Dashboard oder Exit).
+8. Nach Bestätigung `models sync` in `<install_dir>` ausführen, die **Gemini (Add MCP Server)**-URL (`connect gemini`) anzeigen und fragen, ob KI-Clients (`connect claude|cursor|opencode|codex|all --write`) oder eigene Skills/Plugins eingerichtet werden sollen.
 ```
 
-**Schnellinstallation (Prebuilt, ohne Rust):** Windows: `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` · macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` *(erfordert ein veröffentlichtes GitHub Release `v*` aus `.github/workflows/release.yml`)*.
+**Schnellinstallation (Prebuilt, ohne Rust, inkl. Tailscale-Check & Windows-Autostart ON):** Windows: `irm https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.ps1 | iex` · macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/AdikaRafi/gemini-omni/main/scripts/install.sh | sh` *(erfordert ein veröffentlichtes GitHub Release `v*` aus `.github/workflows/release.yml`; optional `GEMINI_OMNI_NO_AUTOSTART=1` oder `GEMINI_OMNI_SKIP_TAILSCALE=1`)*.
 
 ---
 
@@ -348,6 +351,20 @@ Exponiert nur den lokalen MCP-Server (`:8767`) per HTTPS; das Admin-Dashboard (`
 
 ---
 
+### Mit Gemini verbinden (Add MCP Server)
+
+1. Stelle sicher, dass **Tailscale Funnel** läuft (`http://127.0.0.1:8768/` -> **Dasbor / Dashboard** -> **MCP Tunnel** mit `tailscale` + `public (Funnel)`).
+2. Öffne **Gateway & Connect** -> Tab **Gemini (Add MCP)**, aktiviere **Show secrets** und kopiere die HTTPS-URL `https://<dein-pc>.ts.net/<token>/mcp` (alternativ Rechtsklick auf das **Gemini-Omni-Symbol im Windows System Tray** -> **Salin URL MCP Aktif**).
+3. Öffne in **Gemini** die MCP-/Extensions-Einstellungen -> **Add MCP Server**, trage als Name `Gemini Omni` und die kopierte URL ein und speichere.
+4. Teste im Chat mit `@Gemini Omni` (z. B. Systeminfo oder Ordnerinhalt abfragen).
+
+### Eigene Skills & Plugins manuell hinzufügen
+
+- **Skill (`SKILL.md`):** Lege `<ordner>/<skill-name>/SKILL.md` mit YAML-Frontmatter (`name`, `description`) in `<projekt>/.agents/skills/`, `~/.gemini/config/skills/`, `~/.agents/skills/` oder `~/.claude/skills/` ab und klicke im Dashboard auf **Sync Skills** (oder `gemini-omni skills sync`).
+- **Plugin / Externer MCP-Server:** Nutze das Formular unter **Plugins & Tools** im Dashboard, ergänze `mcp_servers.json` (`stdio`/`http`) oder erstelle `~/.gemini/config/plugins/<id>/plugin.json` (optional mit `skills/` und `rules/`) und aktiviere ihn via Dashboard oder `gemini-omni plugins enable <id> --policy allow`.
+
+---
+
 ### Optionale Extras
 
 <details>
@@ -417,9 +434,10 @@ Der Workspace umfasst 7 Crates: `omni-core`, `omni-egress`, `omni-gemini`, `omni
 | `plugins` | Erkennt, aktiviert, deaktiviert und synchronisiert externe Plugins (REA, `rust-anything`, AGY, Claude) |
 | `models` | Prüft oder synchronisiert kontospezifische Gemini-Web-Modelle in `omni.db` (`sync`, `list`) |
 | `tunnel` | Prüft oder stoppt den Tailscale- oder Cloudflare-MCP-Tunnel (`status`, `stop`) |
+| `autostart` | Verwaltet Windows-Autostart inkl. Tailscale Funnel (`status`, `enable`, `disable`) |
 | `mcp-token` | Erstellt ein kurzlebiges zustandsloses HMAC-TTL-Token (`omni1.*`, `full` oder `readonly`, optional `--ip`) |
 | `cdp-login` | Öffnet ein isoliertes Chromium-Anmeldefenster über CDP (`--account <id>`) |
-| `connect` | Erzeugt, schreibt oder entfernt Client-Konfigurationen (`claude`, `opencode`, `codex`, `cursor` oder `all`) |
+| `connect` | Erzeugt, schreibt oder entfernt Client-Konfigurationen (`gemini`, `claude`, `opencode`, `codex`, `cursor` oder `all`) |
 | `launch` | Startet `claude` oder `agy` in einer isolierten Gemini-Omni-Umgebung (`--dry-run` unterstützt) |
 | `relay` | Installiert tier-bewusste Subagent-Relay-Dateien für `antigravity` oder `claude` |
 

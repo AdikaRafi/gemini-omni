@@ -1,6 +1,6 @@
 [package]
 name = "gemini-omni"
-version = "0.6.2"
+version = "0.6.3"
 edition = "2024"
 description = "Unified Rust daemon for Gemini Web2API Gateway, hardened PC MCP Server, Local Admin SPA, and SQLite FTS5 skills."
 license = "MIT"
@@ -19,7 +19,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.6.2"
+version = "0.6.3"
 edition = "2024"
 
 [workspace.dependencies]

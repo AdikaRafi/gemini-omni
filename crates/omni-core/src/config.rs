@@ -180,7 +180,7 @@ impl Default for TunnelConfig {
         Self {
             mode: "tailscale".to_owned(),
             target_port: 8767,
-            expose: "private".to_owned(),
+            expose: "public".to_owned(),
             https_port: 443,
             force_overwrite: false,
             tunnel_idle_timeout_minutes: 0,
@@ -303,6 +303,7 @@ pub struct FeaturesConfig {
     pub template_placeholders: BTreeMap<String, String>,
     pub telegram_enabled: bool,
     pub tray_enabled: bool,
+    pub autostart_enabled: bool,
     pub cdp_browser_enabled: bool,
 }
 
@@ -314,7 +315,8 @@ impl Default for FeaturesConfig {
             obsidian_vault_dir: String::new(),
             template_placeholders: BTreeMap::new(),
             telegram_enabled: false,
-            tray_enabled: false,
+            tray_enabled: cfg!(windows),
+            autostart_enabled: cfg!(windows),
             cdp_browser_enabled: false,
         }
     }
@@ -478,7 +480,9 @@ mod tests {
         assert_eq!(cfg.security.default_policy, PolicyAction::Deny);
         assert_eq!(cfg.security.access_scope.mode, ScopeMode::Project);
         assert!(cfg.security.access_scope.allowed_projects.is_empty());
-        assert_eq!(cfg.tunnel.expose, "private");
+        assert_eq!(cfg.tunnel.expose, "public");
+        assert_eq!(cfg.features.tray_enabled, cfg!(windows));
+        assert_eq!(cfg.features.autostart_enabled, cfg!(windows));
         assert!(cfg.validate().is_ok());
     }
 

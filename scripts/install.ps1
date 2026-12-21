@@ -8,12 +8,29 @@ param(
         }
     ),
     [string]$Version = $(if ($env:GEMINI_OMNI_VERSION) { $env:GEMINI_OMNI_VERSION } else { "latest" }),
-    [switch]$NoStart = ($env:GEMINI_OMNI_NO_START -eq "1")
+    [switch]$NoStart = ($env:GEMINI_OMNI_NO_START -eq "1"),
+    [switch]$NoAutostart = ($env:GEMINI_OMNI_NO_AUTOSTART -eq "1"),
+    [switch]$SkipTailscale = ($env:GEMINI_OMNI_SKIP_TAILSCALE -eq "1")
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = "AdikaRafi/gemini-omni"
 $AssetName = "gemini-omni-windows-x86_64.zip"
+
+function Find-TailscaleExe {
+    $cmd = Get-Command tailscale -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source -and (Test-Path $cmd.Source)) {
+        return $cmd.Source
+    }
+    $candidates = @(
+        "C:\Program Files\Tailscale\tailscale.exe",
+        "C:\Program Files (x86)\Tailscale\tailscale.exe"
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path $c) { return $c }
+    }
+    return $null
+}
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if (-not $arch) { $arch = $env:PROCESSOR_ARCHITEW6432 }
@@ -37,7 +54,6 @@ try {
 
 $Headers = @{ "User-Agent" = "gemini-omni-installer" }
 
-# Use direct github.com release download URLs (avoids api.github.com 60 req/hr unauthenticated rate limit)
 if ($Version -eq "latest") {
     $BaseUrl = "https://github.com/$Repo/releases/latest/download"
     $DisplayVersion = "latest"
@@ -66,8 +82,8 @@ $TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("gemini-omni-install-" +
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
+    Write-Host "[1/5] Downloading $AssetName ($DisplayVersion)..." -ForegroundColor Cyan
     $ZipPath = Join-Path $TempDir $AssetName
-    Write-Host "Downloading $AssetName ($DisplayVersion)..." -ForegroundColor Cyan
     try {
         Invoke-WebRequest -Uri $AssetUrl -OutFile $ZipPath -Headers $Headers -UseBasicParsing
     } catch {
@@ -112,37 +128,105 @@ try {
         if ($actualHash -ne $expectedHash) {
             throw "SHA256 mismatch for $AssetName! Expected $expectedHash, got $actualHash."
         }
-        Write-Host "SHA256 verified." -ForegroundColor Green
+        Write-Host "  SHA256 verified." -ForegroundColor Green
     }
 
+    Write-Host "[2/5] Preparing install folder ($InstallDir)..." -ForegroundColor Cyan
     $ExistingStart = Join-Path $InstallDir "scripts\start.ps1"
+    $ExistingPid = Join-Path $InstallDir "omni.pid"
     if (Test-Path $ExistingStart) {
-        Write-Host "Stopping existing Gemini Omni daemon in $InstallDir..." -ForegroundColor Yellow
+        Write-Host "  Stopping existing Gemini Omni daemon..." -ForegroundColor Yellow
         & powershell -NoProfile -ExecutionPolicy Bypass -File $ExistingStart -Stop | Out-Null
         Start-Sleep -Milliseconds 800
+    } elseif (Test-Path $ExistingPid) {
+        $oldPid = (Get-Content $ExistingPid -Raw).Trim()
+        if ($oldPid) {
+            Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 600
+        }
     }
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    Write-Host "Extracting to $InstallDir (existing omni.db/config.json/tokens are preserved)..." -ForegroundColor Cyan
+    Write-Host "  Extracting files (existing omni.db, config.json, and tokens are preserved)..." -ForegroundColor Cyan
     Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
 
-    # Clear Mark-of-the-Web on downloaded files if present
     Get-ChildItem -Path $InstallDir -Recurse -File | ForEach-Object {
         Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue
     }
 
+    Write-Host "[3/5] Checking Tailscale & Funnel readiness..." -ForegroundColor Cyan
+    $TailscaleReady = $false
+    $TailscaleExe = Find-TailscaleExe
+    if (-not $SkipTailscale) {
+        if (-not $TailscaleExe) {
+            $winget = Get-Command winget -ErrorAction SilentlyContinue
+            if ($winget) {
+                Write-Host "  Tailscale not found. Installing Tailscale via winget..." -ForegroundColor Yellow
+                try {
+                    & winget install --id Tailscale.Tailscale -e --source winget --accept-package-agreements --accept-source-agreements
+                    Start-Sleep -Seconds 2
+                    $TailscaleExe = Find-TailscaleExe
+                } catch {
+                    Write-Host "  Automatic Tailscale install did not complete. Download manually: https://tailscale.com/download/windows" -ForegroundColor Yellow
+                }
+            } else {
+                Write-Host "  Tailscale not found and winget is unavailable. Download Tailscale: https://tailscale.com/download/windows" -ForegroundColor Yellow
+            }
+        }
+
+        if ($TailscaleExe) {
+            Write-Host "  Tailscale found: $TailscaleExe" -ForegroundColor Green
+            try {
+                $tsJsonRaw = & $TailscaleExe status --json 2>$null
+                if ($tsJsonRaw) {
+                    $tsStatus = $tsJsonRaw | ConvertFrom-Json
+                    if ($tsStatus.BackendState -eq "Running") {
+                        $TailscaleReady = $true
+                        Write-Host "  Tailscale is connected (BackendState=Running). Funnel will be activated on startup." -ForegroundColor Green
+                    } else {
+                        Write-Host "  Tailscale is installed but not signed in yet (BackendState=$($tsStatus.BackendState))." -ForegroundColor Yellow
+                        Write-Host "  Action: Open the Tailscale icon in Windows System Tray and click 'Log in', then enable Funnel if prompted." -ForegroundColor Yellow
+                    }
+                }
+            } catch {
+                Write-Host "  Could not query Tailscale status yet. Open Tailscale from Start Menu and click 'Log in'." -ForegroundColor Yellow
+            }
+        }
+    } else {
+        Write-Host "  Skipped Tailscale check (-SkipTailscale)." -ForegroundColor Yellow
+    }
+
+    Write-Host "[4/5] Configuring Windows Auto-Startup (default ON)..." -ForegroundColor Cyan
+    $AutostartScript = Join-Path $InstallDir "scripts\install-autostart.ps1"
+    if (-not $NoAutostart -and (Test-Path $AutostartScript)) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $AutostartScript -Enable
+        Write-Host "  Tip: You can disable auto-startup anytime from the Dashboard toggle or via scripts\install-autostart.ps1 -Disable"
+    } else {
+        Write-Host "  Skipped Windows Auto-Startup (-NoAutostart)." -ForegroundColor Yellow
+    }
+
     Write-Host ""
     Write-Host "Installed Gemini Omni ($DisplayVersion) to: $InstallDir" -ForegroundColor Green
-    Write-Host "Extension folder (load unpacked in Chrome/Brave/Edge): $InstallDir\extension"
+    Write-Host "Extension folder (Chrome/Brave/Edge Load Unpacked): $InstallDir\extension"
     Write-Host "Note: Because prebuilt binaries are unsigned, Windows SmartScreen may show a prompt on first launch."
 
     $StartScript = Join-Path $InstallDir "scripts\start.ps1"
+    Write-Host "[5/5] Starting Gemini Omni..." -ForegroundColor Cyan
     if (-not $NoStart -and (Test-Path $StartScript)) {
-        Write-Host ""
-        Write-Host "Starting Gemini Omni..." -ForegroundColor Cyan
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $StartScript
+        if ($SkipTailscale) {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $StartScript -Tunnel none
+        } else {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $StartScript -Tunnel tailscale -Expose public
+        }
+
+        if (-not $SkipTailscale -and $TailscaleExe -and (-not $TailscaleReady)) {
+            Write-Host ""
+            Write-Host "Next step to activate public HTTPS MCP URL for Gemini:" -ForegroundColor Yellow
+            Write-Host "  1. Sign in to Tailscale (System Tray -> Log in)."
+            Write-Host "  2. In Dashboard (http://127.0.0.1:8768/), click 'Buka Tunnel MCP' with mode 'tailscale' + 'public (Funnel)'."
+            Write-Host "  3. If Tailscale asks to enable Funnel, click the activation link in Tailscale Admin Console once."
+        }
     } else {
-        Write-Host ""
         Write-Host "To start later:"
         Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -File `"$StartScript`""
     }

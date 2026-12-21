@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "gemini-omni"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "omni-server",
 ]
@@ -2132,7 +2132,7 @@ dependencies = [
 
 [[package]]
 name = "omni-core"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "aho-corasick",
  "base64 0.23.1",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "omni-egress"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "bytes",
  "ipnet",
@@ -2165,7 +2165,7 @@ dependencies = [
 
 [[package]]
 name = "omni-gemini"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -2186,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "omni-proc"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "hmac",
  "omni-core",
@@ -2203,8 +2203,9 @@ dependencies = [
 
 [[package]]
 name = "omni-server"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
+ "arboard",
  "axum",
  "base64 0.23.1",
  "clap",
@@ -2232,11 +2233,12 @@ dependencies = [
  "tray-icon",
  "url",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "omni-skills"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "omni-core",
  "regex",
@@ -2250,7 +2252,7 @@ dependencies = [
 
 [[package]]
 name = "omni-tools"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "arboard",
  "base64 0.23.1",

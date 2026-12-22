@@ -105,6 +105,16 @@
 | **Data Runtime (Pasca Vacuum)** | **3,04 MB** | `omni.db` `2,24 MB` (`274` skill FTS5), `mcp_tool_cache.json` `0,45 MB`, `undo/` `0,23 MB`, `logs/` `0,10 MB`, `omni.db-wal` `0 MB` |
 | **Total Disk Keseluruhan** | **10,45 MB** | Distribusi + data runtime aktif terukur di Windows 11 x64 |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/benchmark-ram.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/benchmark-ram-light.png">
+    <img src="assets/readme/benchmark-ram.png" alt="Benchmark jejak RAM dan disk Gemini Omni v0.6.4 di Windows 11 x64" width="100%">
+  </picture>
+</p>
+
+<sub>Pengukuran jejak RAM dan disk v0.6.4 di Windows 11 x64: 9,28 MB idle working set (1,57 MB pasca-trim), 0 proses Node.js/Python saat idle, dan total disk 10,45 MB.</sub>
+
 ## Matriks Kompatibilitas OS
 
 Sebelum memasang, cek dukungan fitur pada sistem operasi yang kamu pakai berdasarkan kode sumber aktual (`Cargo.toml`, `crates/*`, dan `.github/workflows/ci.yml`):

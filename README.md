@@ -105,6 +105,16 @@
 | **Runtime Data (Vacuumed)** | **3.04 MB** | `omni.db` `2.24 MB` (`274` FTS5 skills), `mcp_tool_cache.json` `0.45 MB`, `undo/` `0.23 MB`, `logs/` `0.10 MB`, `omni.db-wal` `0 MB` |
 | **Combined Disk Footprint** | **10.45 MB** | Distribution + active runtime data measured on Windows 11 x64 |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/benchmark-ram.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/benchmark-ram-light.png">
+    <img src="assets/readme/benchmark-ram.png" alt="Gemini Omni v0.6.4 RAM and disk footprint benchmark on Windows 11 x64" width="100%">
+  </picture>
+</p>
+
+<sub>Measured v0.6.4 RAM and disk footprint on Windows 11 x64: 9.28 MB idle working set (1.57 MB post-trim), 0 idle Node.js/Python processes, and 10.45 MB combined disk usage.</sub>
+
 ## OS Compatibility Matrix
 
 Before installing, check what runs on your operating system based on the actual codebase (`Cargo.toml`, `crates/*`, and `.github/workflows/ci.yml`):

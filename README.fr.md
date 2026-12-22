@@ -103,6 +103,16 @@
 | **Données runtime (après Vacuum)** | **3,04 Mo** | `omni.db` `2,24 Mo` (`274` skills FTS5), `mcp_tool_cache.json` `0,45 Mo`, `undo/` `0,23 Mo`, `logs/` `0,10 Mo`, `omni.db-wal` `0 Mo` |
 | **Empreinte disque totale** | **10,45 Mo** | Distribution + données runtime actives mesurées sous Windows 11 x64 |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/benchmark-ram.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/benchmark-ram-light.png">
+    <img src="assets/readme/benchmark-ram.png" alt="Benchmark mémoire RAM et disque de Gemini Omni v0.6.4 sous Windows 11 x64" width="100%">
+  </picture>
+</p>
+
+<sub>Empreinte RAM et disque mesurée pour v0.6.4 sous Windows 11 x64 : 9,28 Mo Working Set au repos (1,57 Mo après trim), 0 processus Node.js/Python inactifs et 10,45 Mo sur disque.</sub>
+
 ## Matrice de compatibilité OS
 
 Basée directement sur le code source (`Cargo.toml`, `crates/*`, `.github/workflows/ci.yml`) :

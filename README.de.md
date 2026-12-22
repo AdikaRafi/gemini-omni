@@ -103,6 +103,16 @@
 | **Laufzeitdaten (nach Vacuum)** | **3,04 MB** | `omni.db` `2,24 MB` (`274` FTS5-Skills), `mcp_tool_cache.json` `0,45 MB`, `undo/` `0,23 MB`, `logs/` `0,10 MB`, `omni.db-wal` `0 MB` |
 | **Gesamter Speicherbedarf** | **10,45 MB** | Distribution + aktive Laufzeitdaten gemessen unter Windows 11 x64 |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/benchmark-ram.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/benchmark-ram-light.png">
+    <img src="assets/readme/benchmark-ram.png" alt="RAM- und Speicherplatz-Benchmark von Gemini Omni v0.6.4 unter Windows 11 x64" width="100%">
+  </picture>
+</p>
+
+<sub>Gemessener RAM- und Speicherbedarf von v0.6.4 unter Windows 11 x64: 9,28 MB Working Set im Leerlauf (1,57 MB nach Trim), 0 inaktive Node.js-/Python-Prozesse und 10,45 MB Gesamtspeicher.</sub>
+
 ## Betriebssystem-Kompatibilitätsmatrix
 
 Übersicht basierend auf dem tatsächlichen Quellcode (`Cargo.toml`, `crates/*` und `.github/workflows/ci.yml`):

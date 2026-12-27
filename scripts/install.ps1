@@ -10,7 +10,8 @@ param(
     [string]$Version = $(if ($env:GEMINI_OMNI_VERSION) { $env:GEMINI_OMNI_VERSION } else { "latest" }),
     [switch]$NoStart = ($env:GEMINI_OMNI_NO_START -eq "1"),
     [switch]$NoAutostart = ($env:GEMINI_OMNI_NO_AUTOSTART -eq "1"),
-    [switch]$SkipTailscale = ($env:GEMINI_OMNI_SKIP_TAILSCALE -eq "1")
+    [switch]$SkipTailscale = ($env:GEMINI_OMNI_SKIP_TAILSCALE -eq "1"),
+    [switch]$TuneTailscaleMetric = ($env:GEMINI_OMNI_TUNE_TAILSCALE_METRIC -eq "1")
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +31,58 @@ function Find-TailscaleExe {
         if (Test-Path $c) { return $c }
     }
     return $null
+}
+
+function Test-IsAdmin {
+    try {
+        $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = New-Object Security.Principal.WindowsPrincipal($id)
+        return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch {
+        return $false
+    }
+}
+
+function Set-TailscaleAdapterMetric {
+    param([int]$Metric = 100)
+    $cmdTip = "Set-NetIPInterface -InterfaceAlias `"Tailscale`" -AddressFamily IPv4,IPv6 -InterfaceMetric $Metric; ipconfig /flushdns"
+    if (-not (Test-IsAdmin)) {
+        Write-Host "  -TuneTailscaleMetric skipped (requires Administrator PowerShell; no UAC prompt opened)." -ForegroundColor Yellow
+        Write-Host "  Run this in an Administrator PowerShell: $cmdTip" -ForegroundColor Yellow
+        return
+    }
+    $prevEap = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $ifaces = @(Get-NetIPInterface -InterfaceAlias "Tailscale" -ErrorAction SilentlyContinue)
+        if ($ifaces.Count -eq 0) {
+            Write-Host "  Tailscale network adapter not found yet. After it connects, run: $cmdTip" -ForegroundColor Yellow
+            return
+        }
+        $updated = @()
+        $failed = @()
+        foreach ($af in @("IPv4", "IPv6")) {
+            if ($ifaces | Where-Object { $_.AddressFamily -eq $af }) {
+                try {
+                    Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily $af -InterfaceMetric $Metric -ErrorAction Stop
+                    $updated += $af
+                } catch {
+                    $failed += "${af}: $($_.Exception.Message)"
+                }
+            }
+        }
+        if ($updated.Count -gt 0) {
+            $null = & ipconfig /flushdns 2>&1
+            Write-Host "  Set Tailscale InterfaceMetric=$Metric ($($updated -join ', ')) and flushed DNS cache." -ForegroundColor Green
+        }
+        foreach ($err in $failed) {
+            Write-Host "  Tip: Could not set Tailscale metric for $err" -ForegroundColor Yellow
+        }
+    } catch {
+        Write-Host "  Tip: Run in an Administrator PowerShell: $cmdTip" -ForegroundColor Yellow
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
 }
 
 $arch = $env:PROCESSOR_ARCHITECTURE
@@ -184,19 +237,27 @@ try {
                         $TailscaleReady = $true
                         Write-Host "  Tailscale is connected (BackendState=Running). Funnel will be activated on startup." -ForegroundColor Green
                         # Keep Tailscale from overriding local Wi-Fi/DNS (Funnel keeps working normally)
-                        $prevEap = $ErrorActionPreference
-                        try {
-                            $ErrorActionPreference = "Continue"
-                            $null = & $TailscaleExe set --accept-dns=false 2>&1
-                            if ($LASTEXITCODE -eq 0) {
-                                Write-Host "  Disabled Tailscale DNS override (--accept-dns=false) to keep local Wi-Fi/DNS fast." -ForegroundColor Green
-                            } else {
+                        $keepDns = if ($env:GEMINI_OMNI_KEEP_TAILSCALE_DNS) { $env:GEMINI_OMNI_KEEP_TAILSCALE_DNS.Trim().ToLowerInvariant() } else { "" }
+                        if ($keepDns -in @("1", "true", "yes", "on")) {
+                            Write-Host "  Kept Tailscale DNS setting (GEMINI_OMNI_KEEP_TAILSCALE_DNS=$($env:GEMINI_OMNI_KEEP_TAILSCALE_DNS))." -ForegroundColor Yellow
+                        } else {
+                            $prevEap = $ErrorActionPreference
+                            try {
+                                $ErrorActionPreference = "Continue"
+                                $null = & $TailscaleExe set --accept-dns=false 2>&1
+                                if ($LASTEXITCODE -eq 0) {
+                                    Write-Host "  Disabled Tailscale DNS override (--accept-dns=false) to keep local Wi-Fi/DNS fast." -ForegroundColor Green
+                                } else {
+                                    Write-Host "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS." -ForegroundColor Yellow
+                                }
+                            } catch {
                                 Write-Host "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS." -ForegroundColor Yellow
+                            } finally {
+                                $ErrorActionPreference = $prevEap
                             }
-                        } catch {
-                            Write-Host "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS." -ForegroundColor Yellow
-                        } finally {
-                            $ErrorActionPreference = $prevEap
+                        }
+                        if ($TuneTailscaleMetric) {
+                            Set-TailscaleAdapterMetric -Metric 100
                         }
                     } else {
                         Write-Host "  Tailscale is installed but not signed in yet (BackendState=$($tsStatus.BackendState))." -ForegroundColor Yellow
@@ -241,6 +302,9 @@ try {
             Write-Host "  2. In Dashboard (http://127.0.0.1:8768/), click 'Buka Tunnel MCP' with mode 'tailscale' + 'public (Funnel)'."
             Write-Host "  3. If Tailscale asks to enable Funnel, click the activation link in Tailscale Admin Console once."
             Write-Host "  4. Recommended: run 'tailscale set --accept-dns=false' after signing in so Tailscale does not slow down local Wi-Fi/DNS."
+            if ($TuneTailscaleMetric) {
+                Write-Host "  5. Then run in an Administrator PowerShell: Set-NetIPInterface -InterfaceAlias `"Tailscale`" -AddressFamily IPv4,IPv6 -InterfaceMetric 100; ipconfig /flushdns"
+            }
         }
     } else {
         Write-Host "To start later:"

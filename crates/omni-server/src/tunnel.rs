@@ -172,6 +172,39 @@ fn is_transient_tailscale_boot_error(err: &str) -> bool {
         || lower.contains("connecting")
 }
 
+fn should_disable_tailscale_dns(keep_dns_env: Option<&str>) -> bool {
+    !matches!(
+        keep_dns_env
+            .map(str::trim)
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("1" | "true" | "yes" | "on")
+    )
+}
+
+async fn disable_tailscale_dns_non_fatal(ts_bin: &Path) {
+    let keep_env = std::env::var("GEMINI_OMNI_KEEP_TAILSCALE_DNS").ok();
+    if !should_disable_tailscale_dns(keep_env.as_deref()) {
+        return;
+    }
+    match run_cli(ts_bin, &["set", "--accept-dns=false"]).await {
+        Ok((0, _, _)) => {}
+        Ok((code, stdout, stderr)) => {
+            let detail = if stderr.trim().is_empty() {
+                stdout.trim()
+            } else {
+                stderr.trim()
+            };
+            eprintln!(
+                "[tunnel] non-fatal: 'tailscale set --accept-dns=false' exited {code}: {detail}"
+            );
+        }
+        Err(e) => {
+            eprintln!("[tunnel] non-fatal: failed to disable Tailscale DNS override: {e}");
+        }
+    }
+}
+
 impl TunnelManager {
     pub fn new(cfg: &TunnelConfig, mcp_port: u16) -> Self {
         Self {
@@ -452,42 +485,53 @@ impl TunnelManager {
         let funnel_raw: Value = serde_json::from_str(&funnel_out).unwrap_or(Value::Null);
         let funnel_merged = merge_serve_dicts(serve_json.clone(), funnel_raw);
 
-        match check_mapping_conflict(&serve_json, &funnel_merged, https_port, mcp_port, expose, force_overwrite) {
-            MappingDecision::ConflictRefused(msg) | MappingDecision::ForeignPrivateNoEscalate(msg) => {
-                st.error = Some(msg);
-                *self.write_status() = st.clone();
-                return st;
-            }
-            MappingDecision::Owned => {}
-            MappingDecision::Free => {
-                let sub = if expose == "private" { "serve" } else { "funnel" };
-                let https_arg = format!("--https={https_port}");
-                let target_arg = format!("127.0.0.1:{mcp_port}");
-                match run_cli(&ts_bin, &[sub, "--bg", &https_arg, &target_arg]).await {
-                    Ok((c, so, se)) if c != 0 => {
-                        let detail = if se.trim().is_empty() { so.trim() } else { se.trim() };
-                        let msg = if sub == "funnel"
-                            && (detail.to_ascii_lowercase().contains("funnel")
-                                || detail.to_ascii_lowercase().contains("not enabled")
-                                || detail.contains("https://login.tailscale.com"))
-                        {
-                            format!(
-                                "Tailscale Funnel is not enabled on this tailnet yet. Open the activation link in Tailscale Admin Console and click Enable Funnel, then retry. Detail: {detail}"
-                            )
-                        } else {
-                            format!("tailscale {sub} failed: {detail}")
-                        };
-                        st.error = Some(msg);
-                        *self.write_status() = st.clone();
-                        return st;
-                    }
-                    Err(e) => {
-                        st.error = Some(e);
-                        *self.write_status() = st.clone();
-                        return st;
-                    }
-                    _ => {}
+        let decision = check_mapping_conflict(
+            &serve_json,
+            &funnel_merged,
+            https_port,
+            mcp_port,
+            expose,
+            force_overwrite,
+        );
+        if let MappingDecision::ConflictRefused(msg)
+        | MappingDecision::ForeignPrivateNoEscalate(msg) = decision
+        {
+            st.error = Some(msg);
+            *self.write_status() = st.clone();
+            return st;
+        }
+
+        // Keep Tailscale from overriding local Wi-Fi/DNS (Funnel & Serve keep working)
+        disable_tailscale_dns_non_fatal(&ts_bin).await;
+
+        if matches!(decision, MappingDecision::Free) {
+            let sub = if expose == "private" { "serve" } else { "funnel" };
+            let https_arg = format!("--https={https_port}");
+            let target_arg = format!("127.0.0.1:{mcp_port}");
+            match run_cli(&ts_bin, &[sub, "--bg", &https_arg, &target_arg]).await {
+                Ok((c, so, se)) if c != 0 => {
+                    let detail = if se.trim().is_empty() { so.trim() } else { se.trim() };
+                    let msg = if sub == "funnel"
+                        && (detail.to_ascii_lowercase().contains("funnel")
+                            || detail.to_ascii_lowercase().contains("not enabled")
+                            || detail.contains("https://login.tailscale.com"))
+                    {
+                        format!(
+                            "Tailscale Funnel is not enabled on this tailnet yet. Open the activation link in Tailscale Admin Console and click Enable Funnel, then retry. Detail: {detail}"
+                        )
+                    } else {
+                        format!("tailscale {sub} failed: {detail}")
+                    };
+                    st.error = Some(msg);
+                    *self.write_status() = st.clone();
+                    return st;
                 }
+                Err(e) => {
+                    st.error = Some(e);
+                    *self.write_status() = st.clone();
+                    return st;
+                }
+                _ => {}
             }
         }
 
@@ -671,7 +715,12 @@ impl TunnelManager {
 
 #[cfg(test)]
 mod tests {
-    use super::is_transient_tailscale_boot_error;
+    use std::path::Path;
+
+    use super::{
+        disable_tailscale_dns_non_fatal, is_transient_tailscale_boot_error,
+        should_disable_tailscale_dns,
+    };
 
     #[test]
     fn transient_boot_error_classification() {
@@ -690,5 +739,23 @@ mod tests {
         assert!(!is_transient_tailscale_boot_error(
             "Tailscale binary not found on PATH"
         ));
+    }
+
+    #[test]
+    fn accept_dns_opt_out_env_parsing() {
+        assert!(should_disable_tailscale_dns(None));
+        assert!(should_disable_tailscale_dns(Some("")));
+        assert!(should_disable_tailscale_dns(Some("0")));
+        assert!(should_disable_tailscale_dns(Some("false")));
+        assert!(should_disable_tailscale_dns(Some("no")));
+        assert!(!should_disable_tailscale_dns(Some("1")));
+        assert!(!should_disable_tailscale_dns(Some("true")));
+        assert!(!should_disable_tailscale_dns(Some(" YES ")));
+        assert!(!should_disable_tailscale_dns(Some("On")));
+    }
+
+    #[tokio::test]
+    async fn disable_tailscale_dns_missing_binary_is_non_fatal() {
+        disable_tailscale_dns_non_fatal(Path::new("nonexistent-tailscale-bin-for-test")).await;
     }
 }

@@ -553,24 +553,16 @@ pub fn update_account_cookies_in_db(
         return Err("empty sanitized cookies".to_owned());
     }
     let (sapisid, sapisid_1p, sapisid_3p) = omni_gemini::extract_sapisid_variants(&clean);
-    let auth_user: Option<String> = db
-        .conn()
-        .query_row(
-            "SELECT auth_user FROM accounts WHERE id = ?1",
-            params![account_id],
-            |r| r.get(0),
-        )
-        .ok()
-        .flatten();
-    let hash = compute_cookie_hash(&clean, auth_user.as_deref());
+    // Isolated CDP profiles always authenticate as single-account /u/0; clear stale /u/<n> index.
+    let hash = compute_cookie_hash(&clean, None);
     let now = unix_now() as i64;
     let changed = db
         .conn()
         .execute(
             "UPDATE accounts
              SET cookie_str = ?2, sapisid = ?3, sapisid_1p = ?4, sapisid_3p = ?5,
-                 cookie_hash = ?6, xsrf_token = NULL, status = 'active', last_error = NULL,
-                 updated_at = ?7
+                 auth_user = NULL, cookie_hash = ?6, xsrf_token = NULL, status = 'active',
+                 last_error = NULL, updated_at = ?7
              WHERE id = ?1",
             params![
                 account_id,
@@ -1388,6 +1380,25 @@ mod tests {
         assert!(!report_json.contains(secret_sapisid));
         assert!(!csv.contains(secret_sapisid));
         assert!(csv.contains("gemini-4-neon"));
+
+        // CDP cookie update clears stale auth_user and recomputes cookie_hash for /u/0
+        assert!(
+            update_account_cookies_in_db(&db, &acc1_id, "SAPISID=cdp_new; __Secure-1PSID=cdp1")
+                .expect("cdp cookie update")
+        );
+        let (au_after, hash_after): (Option<String>, String) = db
+            .conn()
+            .query_row(
+                "SELECT auth_user, cookie_hash FROM accounts WHERE id = ?1",
+                params![&acc1_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .expect("query updated account");
+        assert_eq!(au_after, None);
+        assert_eq!(
+            hash_after,
+            compute_cookie_hash("SAPISID=cdp_new; __Secure-1PSID=cdp1", None)
+        );
 
         // Delete account
         assert!(delete_account_in_db(&db, &acc1_id).expect("delete"));

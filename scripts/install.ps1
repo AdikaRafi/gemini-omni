@@ -183,6 +183,21 @@ try {
                     if ($tsStatus.BackendState -eq "Running") {
                         $TailscaleReady = $true
                         Write-Host "  Tailscale is connected (BackendState=Running). Funnel will be activated on startup." -ForegroundColor Green
+                        # Keep Tailscale from overriding local Wi-Fi/DNS (Funnel keeps working normally)
+                        $prevEap = $ErrorActionPreference
+                        try {
+                            $ErrorActionPreference = "Continue"
+                            $null = & $TailscaleExe set --accept-dns=false 2>&1
+                            if ($LASTEXITCODE -eq 0) {
+                                Write-Host "  Disabled Tailscale DNS override (--accept-dns=false) to keep local Wi-Fi/DNS fast." -ForegroundColor Green
+                            } else {
+                                Write-Host "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS." -ForegroundColor Yellow
+                            }
+                        } catch {
+                            Write-Host "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS." -ForegroundColor Yellow
+                        } finally {
+                            $ErrorActionPreference = $prevEap
+                        }
                     } else {
                         Write-Host "  Tailscale is installed but not signed in yet (BackendState=$($tsStatus.BackendState))." -ForegroundColor Yellow
                         Write-Host "  Action: Open the Tailscale icon in Windows System Tray and click 'Log in', then enable Funnel if prompted." -ForegroundColor Yellow
@@ -225,6 +240,7 @@ try {
             Write-Host "  1. Sign in to Tailscale (System Tray -> Log in)."
             Write-Host "  2. In Dashboard (http://127.0.0.1:8768/), click 'Buka Tunnel MCP' with mode 'tailscale' + 'public (Funnel)'."
             Write-Host "  3. If Tailscale asks to enable Funnel, click the activation link in Tailscale Admin Console once."
+            Write-Host "  4. Recommended: run 'tailscale set --accept-dns=false' after signing in so Tailscale does not slow down local Wi-Fi/DNS."
         }
     } else {
         Write-Host "To start later:"

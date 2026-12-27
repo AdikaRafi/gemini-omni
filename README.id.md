@@ -160,7 +160,7 @@ Ikuti langkah berikut dan jelaskan dengan bahasa yang mudah dimengerti:
    - macOS / Linux: jalankan `<binary> serve --data-dir <install_dir>` di latar belakang (atau beri tahu perintah terminal yang harus tetap terbuka).
 5. `cd` ke folder instalasi (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni`, atau folder repo hasil clone), tunggu hingga port 8081, 8767, dan 8768 merespons, lalu jalankan `<binary> status --json` dan `<binary> doctor --json` dari folder tersebut (agar `doctor` memeriksa `omni.db` yang aktif).
 6. Berhenti sebentar dan pandu saya cara menghubungkan akun Google Gemini (load unpacked `<install_dir>/extension/` di Chrome/Brave/Edge, atau jalankan `<binary> cdp-login --account main --label "Primary"` di dalam `<install_dir>`). JANGAN membaca, mencetak, atau mengirim isi `admin-token.txt` atau `secret-token.txt` ke mana pun di luar komputer saya.
-7. Pastikan **Tailscale + Funnel** terpasang dan aktif (`tailscale status --json`, pandu saya klik **Log in** dan nyalakan Funnel di Tailscale Admin Console bila diminta), lalu pastikan **Auto-Startup Windows** (`scripts\install-autostart.ps1 -Enable`, default ON) dan ikon **System Tray** aktif.
+7. Pastikan **Tailscale + Funnel** terpasang dan aktif (`tailscale status --json`, pandu saya klik **Log in** dan nyalakan Funnel di Tailscale Admin Console bila diminta). Agar Tailscale tidak melambatkan atau mengambil alih Wi-Fi/DNS lokal (tanpa mengganggu Funnel), jalankan `tailscale set --accept-dns=false`; di Windows, minta izin dulu sebelum menjalankan PowerShell Administrator untuk menaikkan `InterfaceMetric` adapter `Tailscale` ke `100` (IPv4 & IPv6) lalu jalankan `ipconfig /flushdns`. Pastikan **Auto-Startup Windows** (`scripts\install-autostart.ps1 -Enable`, default ON) dan ikon **System Tray** aktif.
 8. Setelah akun terhubung, jalankan `<binary> models sync` di dalam `<install_dir>` (atau sertakan `--data-dir <install_dir>`) lalu bantu saya langkah berikutnya:
    - Tampilkan panduan URL **Gemini (Add MCP Server)** (`<binary> connect gemini`, rahasiakan token kecuali saya minta) agar saya bisa menambahkan Gemini Omni di Gemini.
    - Hubungkan klien AI (`connect claude|cursor|opencode|codex|all --write`).
@@ -226,6 +226,8 @@ Kamu **tidak perlu** mengunduh Git, Rust, Cargo, ataupun Visual Studio Build Too
 
      # (Opsional) Pasang Tailscale untuk HTTPS Funnel Gemini bila belum terpasang
      winget install --id Tailscale.Tailscale -e --source winget
+     # Disarankan: cegah Tailscale mengambil alih DNS lokal (tidak mengganggu Funnel)
+     tailscale set --accept-dns=false
 
      # Aktifkan Auto-Startup Windows (default ON: Gemini Omni + Tailscale Funnel menyala tiap boot)
      .\scripts\install-autostart.ps1 -Enable
@@ -233,7 +235,7 @@ Kamu **tidak perlu** mengunduh Git, Rust, Cargo, ataupun Visual Studio Build Too
      # Jalankan Gemini Omni di latar belakang (ikon System Tray langsung muncul)
      .\scripts\start.ps1
      ```
-     *(Jika Windows SmartScreen muncul saat pertama kali dijalankan karena binary belum di-sign, klik **More info -> Run anyway**.)*
+     *(Jika Windows SmartScreen muncul saat pertama kali dijalankan karena binary belum di-sign, klik **More info -> Run anyway**. Bila browsing/DNS terasa lambat di Windows saat Tailscale menyala, jalankan juga `Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4,IPv6 -InterfaceMetric 100; ipconfig /flushdns` di PowerShell **Administrator** agar Wi-Fi/Ethernet tetap diprioritaskan.)*
    - **macOS (Terminal di dalam folder hasil ekstrak):**
      ```bash
      xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true
@@ -699,6 +701,17 @@ Buka akses server MCP lokal (`:8767`) lewat HTTPS agar klien AI jarak jauh atau 
    tailscale status --json
    ```
    Pastikan `"BackendState": "Running"` dan `"DNSName"` di dalam `"Self"` tidak kosong (contoh: `my-pc.tail1234.ts.net.`). Funnel memerlukan Tailscale **v1.38.3 atau lebih baru**.
+   - **Cegah Tailscale mengganggu Wi-Fi / DNS lokal (disarankan):**
+     ```bash
+     # Semua OS: matikan override DNS Tailscale (Funnel & Serve tetap berjalan normal)
+     tailscale set --accept-dns=false
+     ```
+     ```powershell
+     # Windows (PowerShell Administrator): jaga prioritas Wi-Fi/Ethernet di atas adapter Tailscale
+     Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4 -InterfaceMetric 100
+     Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv6 -InterfaceMetric 100
+     ipconfig /flushdns
+     ```
 3. **Aktifkan prasyarat tailnet** (di Tailscale Admin Console `https://login.tailscale.com/admin/`):
    - **DNS -> MagicDNS:** Aktifkan **MagicDNS** (wajib untuk `private` Serve maupun `public` Funnel).
    - **DNS -> HTTPS Certificates:** Klik **Enable HTTPS** dan setujui bahwa nama perangkat serta domain tailnet dicatat di log publik Certificate Transparency. Hindari menyalakan/mematikan berulang kali karena batas *rate limit* Let's Encrypt bisa menahan permintaan hingga sekitar 34 jam.
@@ -908,6 +921,7 @@ Jalankan `systemctl --user daemon-reload && systemctl --user enable --now gemini
 | `Tailscale BackendState is '...'` / `MagicDNS name is empty` | Semua | Jalankan `tailscale up` (atau login lewat ikon tray) lalu aktifkan **MagicDNS** dan **HTTPS Certificates** di menu **DNS** Tailscale Admin Console. |
 | `Funnel not available` / *rate limit* sertifikat | Semua | Butuh Tailscale v1.38.3+. Tambahkan atribut node `funnel` di **Access controls**, gunakan port HTTPS `443`, `8443`, atau `10000`, tunggu hingga ~10 menit untuk propagasi DNS publik, dan hindari toggle HTTPS berulang (limit Let's Encrypt bisa menahan ~34 jam). |
 | `ConflictRefused` / `refusing to escalate to public Funnel` | Semua | Port HTTPS Tailscale tersebut dipakai layanan lain. Pilih `8443` atau `10000`, cek `tailscale serve status`, atau pakai `--tunnel-force-overwrite` (mapping `Serve` privat asing tidak akan dinaikkan ke `Funnel` publik). |
+| DNS lambat atau Wi-Fi lag saat Tailscale Funnel menyala | Windows / Semua | Jalankan `tailscale set --accept-dns=false` (tidak memengaruhi Funnel). Di Windows, jalankan juga `Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4 -InterfaceMetric 100`, ulangi untuk `IPv6`, lalu `ipconfig /flushdns` di PowerShell Administrator agar metric Tailscale (`5`) tidak mengambil alih DNS lokal. |
 | `MCP server '...' initialize timed out` | Semua | Uji perintah `stdio` secara mandiri (batas timeout 20 detik). Di Windows, `npx`/`npm`/`uvx`/`bunx`/`.cmd`/`.bat` otomatis dibungkus lewat `cmd /c`. |
 | `HTTP 401` pada `/{token}/mcp` atau `?token=` | Semua | Gunakan path token, `Authorization: Bearer <token>`, atau `X-Api-Key`. Query string (`?token=`) secara default hanya menerima token `omni1.*` (`server.mcp_allow_legacy_query_master_token: false`). |
 

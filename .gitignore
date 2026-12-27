@@ -15,6 +15,7 @@ uploads/
 logs/
 shots/
 undo/
+cdp-profiles/
 
 # Local config & secrets
 config.json

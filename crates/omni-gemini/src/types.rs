@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-pub const DEFAULT_BOOTSTRAP_QUERY_SIG: &str = "2/RSomLNUWum19Z2sn6Uzb1xQLCQYBfa4uN4c4q51Aj+w=";
+pub const DEFAULT_BOOTSTRAP_QUERY_SIG: &str = "2/tmvevqdAxelr8hcgL/jN1RAohnQj9GCMPnPdlU9ZvAo=";
 pub const DEFAULT_USAGE_QUERY_SIG: &str = "2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=";
 pub const CATALOG_TTL_SECS: u64 = 1800;
 pub const USAGE_QUOTA_TTL_SECS: u64 = 60;
@@ -51,6 +51,20 @@ impl RealtimeUsageQuota {
             (Some(h), None) => Some(h),
             (None, Some(w)) => Some(w),
             (None, None) => None,
+        }
+    }
+
+    pub fn from_error(error: impl Into<String>, synced_at: u64) -> Self {
+        Self {
+            subscription_tier: None,
+            five_hourly_pct: None,
+            five_hourly_remaining: None,
+            five_hourly_resets_at: None,
+            weekly_pct: None,
+            weekly_remaining: None,
+            weekly_resets_at: None,
+            synced_at,
+            error: Some(error.into()),
         }
     }
 }

@@ -1656,7 +1656,12 @@ fn run_serve(args: ServeArgs) -> i32 {
                         .account_pool
                         .list_sessions()
                         .into_iter()
-                        .filter(|a| a.enabled && a.status != "disabled" && !a.cookie_str.trim().is_empty())
+                        .filter(|a| {
+                            a.enabled
+                                && a.status != "disabled"
+                                && a.status != "auth_error"
+                                && !a.cookie_str.trim().is_empty()
+                        })
                         .map(|a| a.id)
                         .collect();
                     for aid in ids {

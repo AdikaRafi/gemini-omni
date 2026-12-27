@@ -171,15 +171,21 @@ async fn cdp_ws_call(ws_url: &str, method: &str, params: Value) -> Result<Value,
 
     let read_res = tokio::time::timeout(Duration::from_secs(8), async {
         while let Some(msg) = ws.next().await {
-            if let Ok(Message::Text(txt)) = msg
-                && let Ok(val) = serde_json::from_str::<Value>(&txt)
-                && val.get("id").and_then(Value::as_u64) == Some(1)
-            {
-                let _ = ws.close(None).await;
-                if let Some(err) = val.get("error") {
-                    return Err(format!("CDP {method} error: {err}"));
+            match msg {
+                Ok(Message::Text(txt)) => {
+                    if let Ok(val) = serde_json::from_str::<Value>(&txt)
+                        && val.get("id").and_then(Value::as_u64) == Some(1)
+                    {
+                        let _ = ws.close(None).await;
+                        if let Some(err) = val.get("error") {
+                            return Err(format!("CDP {method} error: {err}"));
+                        }
+                        return Ok(val.get("result").cloned().unwrap_or(Value::Null));
+                    }
                 }
-                return Ok(val.get("result").cloned().unwrap_or(Value::Null));
+                Ok(Message::Close(_)) => break,
+                Ok(_) => {}
+                Err(e) => return Err(format!("CDP {method} read error: {e}")),
             }
         }
         Err(format!("CDP {method} closed without response"))
@@ -188,6 +194,13 @@ async fn cdp_ws_call(ws_url: &str, method: &str, params: Value) -> Result<Value,
     .map_err(|_| format!("CDP {method} timed out"))??;
 
     Ok(read_res)
+}
+
+fn format_cdp_failure(base: &str, last_cdp_err: Option<&str>) -> String {
+    match last_cdp_err.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(err) => format!("{base} (last CDP error: {err})"),
+        None => base.to_owned(),
+    }
 }
 
 async fn fetch_page_target_ws(port: u16) -> Option<String> {
@@ -267,6 +280,14 @@ pub fn extract_google_cookie_string(cookies: &[CdpCookie]) -> Option<RenewedCook
             continue;
         }
         let prio = domain_priority(&c.domain);
+        // Reject cookies from foreign Google subdomains (mail/drive/accounts) so they never poison gemini.google.com
+        if prio < 2 {
+            continue;
+        }
+        // OSID / __Secure-OSID are origin-bound: only keep those scoped to gemini.google.com
+        if matches!(name.to_ascii_uppercase().as_str(), "OSID" | "__SECURE-OSID") && prio < 3 {
+            continue;
+        }
         match best.get(name) {
             Some((existing_prio, _)) if *existing_prio > prio => {}
             _ => {
@@ -311,6 +332,17 @@ pub struct CdpRenewalManager {
     failed_at: Mutex<HashMap<String, Instant>>,
 }
 
+fn strip_verbatim_prefix(path: &Path) -> PathBuf {
+    let s = path.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path.to_path_buf()
+    }
+}
+
 impl CdpRenewalManager {
     pub fn new(profiles_root: PathBuf) -> Self {
         Self::with_cooldown(
@@ -321,7 +353,7 @@ impl CdpRenewalManager {
 
     pub fn with_cooldown(profiles_root: PathBuf, failure_cooldown: Duration) -> Self {
         Self {
-            profiles_root,
+            profiles_root: strip_verbatim_prefix(&profiles_root),
             failure_cooldown,
             account_locks: Mutex::new(HashMap::new()),
             failed_at: Mutex::new(HashMap::new()),
@@ -451,9 +483,10 @@ impl CdpRenewalManager {
         if headless {
             cmd.arg("--headless=new").arg("--disable-gpu");
         }
+        let user_data_dir = strip_verbatim_prefix(profile_dir);
         cmd.arg("--remote-debugging-port=0")
             .arg("--remote-debugging-address=127.0.0.1")
-            .arg(format!("--user-data-dir={}", profile_dir.display()))
+            .arg(format!("--user-data-dir={}", user_data_dir.display()))
             .arg("--no-first-run")
             .arg("--no-default-browser-check")
             .arg("--disable-background-networking")
@@ -491,31 +524,68 @@ impl CdpRenewalManager {
             tokio::time::sleep(Duration::from_secs(4)).await;
         }
 
-        let mut final_res: Result<RenewedCookies, String> =
-            Err("timed out waiting for authenticated Google cookies via CDP".to_owned());
-
-        loop {
+        let mut last_cdp_err: Option<String> = None;
+        let mut exited = false;
+        let final_res: Result<RenewedCookies, String> = loop {
             if let Ok(Some(status)) = child.try_wait() {
-                final_res = Err(format!("browser exited before cookies were captured ({status})"));
-                break;
+                exited = true;
+                break Err(format_cdp_failure(
+                    &format!("browser exited before cookies were captured ({status})"),
+                    last_cdp_err.as_deref(),
+                ));
             }
 
-            if let Ok(cookies) = cdp_fetch_all_cookies(port, &ws_path).await
-                && let Some(extracted) = extract_google_cookie_string(&cookies)
-            {
-                final_res = Ok(extracted);
-                break;
+            match cdp_fetch_all_cookies(port, &ws_path).await {
+                Ok(cookies) => {
+                    last_cdp_err = None;
+                    if let Some(mut extracted) = extract_google_cookie_string(&cookies) {
+                        if !headless {
+                            // Let Gemini finish setting rotating cookies (1PSIDTS/1PSIDCC) after login
+                            let settle = Duration::from_secs(3)
+                                .min(deadline.saturating_duration_since(Instant::now()));
+                            if !settle.is_zero() {
+                                tokio::time::sleep(settle).await;
+                                if let Ok(fresh) = cdp_fetch_all_cookies(port, &ws_path).await
+                                    && let Some(refreshed) = extract_google_cookie_string(&fresh)
+                                {
+                                    extracted = refreshed;
+                                }
+                            }
+                        }
+                        break Ok(extracted);
+                    }
+                }
+                Err(e) => {
+                    last_cdp_err = Some(e);
+                }
             }
 
             if Instant::now() >= deadline {
-                break;
+                break Err(format_cdp_failure(
+                    "timed out waiting for authenticated Google cookies via CDP",
+                    last_cdp_err.as_deref(),
+                ));
             }
             let sleep_ms = if headless { 1000 } else { 2000 };
             tokio::time::sleep(Duration::from_millis(sleep_ms)).await;
-        }
+        };
 
-        let _ = child.kill().await;
-        let _ = child.wait().await;
+        if !exited {
+            // Ask Chromium to close cleanly so SQLite Cookies / Local State flush to disk
+            let browser_ws = format!("ws://127.0.0.1:{port}{ws_path}");
+            let _ = tokio::time::timeout(
+                Duration::from_secs(2),
+                cdp_ws_call(&browser_ws, "Browser.close", json!({})),
+            )
+            .await;
+            if tokio::time::timeout(Duration::from_secs(3), child.wait())
+                .await
+                .is_err()
+            {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+            }
+        }
         final_res
     }
 }
@@ -532,6 +602,22 @@ mod tests {
         assert!(sanitize_profile_id("a/b").is_err());
         assert!(sanitize_profile_id("a\\b").is_err());
         assert!(sanitize_profile_id(".hidden").is_err());
+    }
+
+    #[test]
+    fn test_strip_verbatim_prefix() {
+        assert_eq!(
+            strip_verbatim_prefix(Path::new(r"\\?\E:\Test\Gemini-Omni\cdp-profiles\acc-1")),
+            PathBuf::from(r"E:\Test\Gemini-Omni\cdp-profiles\acc-1")
+        );
+        assert_eq!(
+            strip_verbatim_prefix(Path::new(r"\\?\UNC\server\share\cdp-profiles")),
+            PathBuf::from(r"\\server\share\cdp-profiles")
+        );
+        assert_eq!(
+            strip_verbatim_prefix(Path::new(r"E:\Test\Gemini-Omni\cdp-profiles")),
+            PathBuf::from(r"E:\Test\Gemini-Omni\cdp-profiles")
+        );
     }
 
     #[test]
@@ -568,6 +654,18 @@ mod tests {
                 path: "/".to_owned(),
             },
             CdpCookie {
+                name: "OSID".to_owned(),
+                value: "mail-osid-poison".to_owned(),
+                domain: "mail.google.com".to_owned(),
+                path: "/".to_owned(),
+            },
+            CdpCookie {
+                name: "__Secure-OSID".to_owned(),
+                value: "gem-sosid".to_owned(),
+                domain: "gemini.google.com".to_owned(),
+                path: "/".to_owned(),
+            },
+            CdpCookie {
                 name: "OTHER_SITE".to_owned(),
                 value: "ignored".to_owned(),
                 domain: ".example.com".to_owned(),
@@ -577,6 +675,8 @@ mod tests {
         let extracted = extract_google_cookie_string(&cookies).expect("valid cookies");
         assert!(extracted.cookie_str.contains("__Secure-1PSID=sid-root"));
         assert!(extracted.cookie_str.contains("SAPISID=sapi-val"));
+        assert!(extracted.cookie_str.contains("__Secure-OSID=gem-sosid"));
+        assert!(!extracted.cookie_str.contains("mail-osid-poison"));
         assert!(!extracted.cookie_str.contains("OTHER_SITE"));
         assert_eq!(extracted.sapisid.as_deref(), Some("sapi-val"));
     }
@@ -599,5 +699,50 @@ mod tests {
         assert!(!mgr.is_in_cooldown("acc-test"));
 
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[tokio::test]
+    async fn test_cdp_ws_call_and_error_formatting() {
+        assert_eq!(format_cdp_failure("timed out", None), "timed out");
+        assert_eq!(
+            format_cdp_failure("timed out", Some("ws reset")),
+            "timed out (last CDP error: ws reset)"
+        );
+
+        // Mock CDP WebSocket server returning an error payload
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+            let _ = ws.next().await;
+            let _ = ws
+                .send(Message::Text(
+                    r#"{"id":1,"error":{"code":-32000,"message":"mock fail"}}"#.into(),
+                ))
+                .await;
+        });
+
+        let err = cdp_ws_call(&format!("ws://{addr}/devtools/browser"), "Storage.getCookies", json!({}))
+            .await
+            .unwrap_err();
+        assert!(err.contains("mock fail"), "unexpected err: {err}");
+        let _ = srv.await;
+
+        // Mock CDP WebSocket server closing without a response
+        let listener2 = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr2 = listener2.local_addr().unwrap();
+        let srv2 = tokio::spawn(async move {
+            let (stream, _) = listener2.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+            let _ = ws.next().await;
+            let _ = ws.close(None).await;
+        });
+
+        let err2 = cdp_ws_call(&format!("ws://{addr2}/devtools/browser"), "Browser.close", json!({}))
+            .await
+            .unwrap_err();
+        assert!(err2.contains("closed without response"), "unexpected err2: {err2}");
+        let _ = srv2.await;
     }
 }

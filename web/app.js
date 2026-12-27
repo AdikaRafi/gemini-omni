@@ -2134,13 +2134,15 @@
             if (hasDaily) parts.push(`24j: ${formatInt(a.requests_24h)}/${formatInt(a.soft_limit_daily)}`);
             metersHtml = renderMeter('Soft Limit', rawPct, parts.join(' · '), '');
           } else {
-            const note = a.status === 'auth_error' ? 'Perlu sync cookie' : 'Belum tersinkron';
+            const rqErr = rq && typeof rq.error === 'string' && rq.error.trim() ? rq.error.trim() : '';
+            const isErr = Boolean(rqErr) || a.status === 'auth_error';
+            const note = rqErr || (a.status === 'auth_error' ? 'Perlu sync cookie' : 'Belum tersinkron');
             metersHtml = `<div class="quota-meter">
               <div class="quota-meter-head">
                 <span class="muted">Limit 5 Jam &amp; Mingguan</span>
-                <span class="muted">${escapeHtml(note)}</span>
+                <span class="muted" style="${isErr ? 'color:var(--rose, #f43f5e);' : ''}" title="${escapeHtml(note)}">${escapeHtml(note)}</span>
               </div>
-              <div class="progress-track slim"><div class="progress-fill ${a.status === 'auth_error' ? 'fill-err' : 'fill-ok'}" style="width:0%"></div></div>
+              <div class="progress-track slim"><div class="progress-fill ${isErr ? 'fill-err' : 'fill-ok'}" style="width:0%"></div></div>
             </div>`;
           }
 

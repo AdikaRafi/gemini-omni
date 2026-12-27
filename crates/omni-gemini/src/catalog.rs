@@ -644,26 +644,88 @@ async fn fetch_text(client: &Client, url: &str) -> Result<String, GeminiError> {
         .map_err(|e| GeminiError::Transport(e.to_string()))
 }
 
-pub async fn discover_bootstrap_query_signature(
-    client: &Client,
-) -> Result<(String, Option<String>), GeminiError> {
+const ISLANDS_ASSETS_BASE: &str = "https://www.gstatic.com/bg3/boq-bard-web/islands/assets/";
+
+fn cached_usage_sig_store() -> &'static RwLock<Option<String>> {
+    static STORE: OnceLock<RwLock<Option<String>>> = OnceLock::new();
+    STORE.get_or_init(|| RwLock::new(None))
+}
+
+fn bootstrap_sig_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r#"id\s*:\s*["'`]([^"'`]+)["'`](?:[^{}]|\{[^{}]*\}){0,160}name\s*:\s*["'`]ChatLayoutSurfaceBootstrapQuery["'`]"#,
+        )
+        .unwrap()
+    })
+}
+
+fn usage_sig_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r#"id\s*:\s*["'`]([^"'`]+)["'`](?:[^{}]|\{[^{}]*\}){0,160}name\s*:\s*["'`]UsagePageQuery["'`]"#,
+        )
+        .unwrap()
+    })
+}
+
+fn extract_query_sig_from_js(js: &str, sig_re: &Regex) -> Option<String> {
+    sig_re
+        .captures(js)
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().to_owned())
+}
+
+async fn fetch_islands_bundle(client: &Client) -> Result<(String, String), GeminiError> {
     static ISLANDS_RE: OnceLock<Regex> = OnceLock::new();
-    static CHAT_RE: OnceLock<Regex> = OnceLock::new();
-    static CLS_RE: OnceLock<Regex> = OnceLock::new();
-    static SIG_RE: OnceLock<Regex> = OnceLock::new();
-
     let html = fetch_text(client, "https://gemini.google.com/app").await?;
-    let page_tokens = parse_page_tokens_from_html(&html);
-
     let islands_file = ISLANDS_RE
         .get_or_init(|| Regex::new(r"(islands-[A-Za-z0-9_\-]+\.js)").unwrap())
         .captures(&html)
         .and_then(|c| c.get(1))
         .map(|m| m.as_str().to_owned())
         .ok_or_else(|| GeminiError::Transport("islands chunk not found in /app HTML".to_owned()))?;
+    let islands_js = fetch_text(client, &format!("{ISLANDS_ASSETS_BASE}{islands_file}")).await?;
+    Ok((html, islands_js))
+}
 
-    let base = "https://www.gstatic.com/bg3/boq-bard-web/islands/assets/";
-    let islands_js = fetch_text(client, &format!("{base}{islands_file}")).await?;
+async fn scan_shared_chunks_for_sig(
+    client: &Client,
+    sources: &[&str],
+    sig_re: &Regex,
+) -> Option<String> {
+    static SHARED_RE: OnceLock<Regex> = OnceLock::new();
+    let shared_re = SHARED_RE.get_or_init(|| Regex::new(r"(shared-[A-Za-z0-9_\-]+\.js)").unwrap());
+    let mut seen = HashSet::new();
+    for src in sources {
+        for cap in shared_re.captures_iter(src) {
+            let Some(fname) = cap.get(1).map(|m| m.as_str()) else {
+                continue;
+            };
+            if !seen.insert(fname.to_owned()) {
+                continue;
+            }
+            if let Ok(js) = fetch_text(client, &format!("{ISLANDS_ASSETS_BASE}{fname}")).await
+                && let Some(sig) = extract_query_sig_from_js(&js, sig_re)
+            {
+                return Some(sig);
+            }
+        }
+    }
+    None
+}
+
+pub async fn discover_bootstrap_query_signature(
+    client: &Client,
+) -> Result<(String, Option<String>), GeminiError> {
+    static CHAT_RE: OnceLock<Regex> = OnceLock::new();
+    static CLS_RE: OnceLock<Regex> = OnceLock::new();
+
+    let (html, islands_js) = fetch_islands_bundle(client).await?;
+    let page_tokens = parse_page_tokens_from_html(&html);
+    let sig_re = bootstrap_sig_regex();
 
     let chat_file = CHAT_RE
         .get_or_init(|| Regex::new(r"(chat-[A-Za-z0-9_\-]+\.js)").unwrap())
@@ -672,32 +734,37 @@ pub async fn discover_bootstrap_query_signature(
         .map(|m| m.as_str().to_owned())
         .ok_or_else(|| GeminiError::Transport("chat chunk not found in islands JS".to_owned()))?;
 
-    let chat_js = fetch_text(client, &format!("{base}{chat_file}")).await?;
-    let cls_file = CLS_RE
+    let chat_js = fetch_text(client, &format!("{ISLANDS_ASSETS_BASE}{chat_file}")).await?;
+    if let Some(sig) = extract_query_sig_from_js(&chat_js, sig_re) {
+        return Ok((sig, page_tokens.gemini_bl));
+    }
+
+    let cls_js = if let Some(cls_file) = CLS_RE
         .get_or_init(|| Regex::new(r"(ChatLayoutSurface-[A-Za-z0-9_\-]+\.js)").unwrap())
         .captures(&chat_js)
         .and_then(|c| c.get(1))
         .map(|m| m.as_str().to_owned())
-        .ok_or_else(|| {
-            GeminiError::Transport("ChatLayoutSurface chunk not found in chat JS".to_owned())
-        })?;
+    {
+        let js = fetch_text(client, &format!("{ISLANDS_ASSETS_BASE}{cls_file}")).await?;
+        if let Some(sig) = extract_query_sig_from_js(&js, sig_re) {
+            return Ok((sig, page_tokens.gemini_bl));
+        }
+        Some(js)
+    } else {
+        None
+    };
 
-    let cls_js = fetch_text(client, &format!("{base}{cls_file}")).await?;
-    let sig = SIG_RE
-        .get_or_init(|| {
-            Regex::new(
-                r#"id\s*:\s*["'`]([^"'`]+)["'`][^}]{0,160}name\s*:\s*["'`]ChatLayoutSurfaceBootstrapQuery["'`]"#,
-            )
-            .unwrap()
-        })
-        .captures(&cls_js)
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().to_owned())
-        .ok_or_else(|| {
-            GeminiError::Transport("ChatLayoutSurfaceBootstrapQuery id not found".to_owned())
-        })?;
+    let mut sources = vec![chat_js.as_str()];
+    if let Some(ref js) = cls_js {
+        sources.push(js.as_str());
+    }
+    if let Some(sig) = scan_shared_chunks_for_sig(client, &sources, sig_re).await {
+        return Ok((sig, page_tokens.gemini_bl));
+    }
 
-    Ok((sig, page_tokens.gemini_bl))
+    Err(GeminiError::Transport(
+        "ChatLayoutSurfaceBootstrapQuery id not found in chat/shared chunks".to_owned(),
+    ))
 }
 
 fn build_execute_query_url(prefix: &str, sig: &str) -> String {
@@ -1056,22 +1123,9 @@ pub fn parse_usage_quota_payload(raw_body: &str, synced_at: u64) -> Result<Realt
 }
 
 pub async fn discover_usage_query_signature(client: &Client) -> Result<String, GeminiError> {
-    static ISLANDS_RE: OnceLock<Regex> = OnceLock::new();
     static USAGE_RE: OnceLock<Regex> = OnceLock::new();
-    static SHARED_RE: OnceLock<Regex> = OnceLock::new();
-    static SIG_RE: OnceLock<Regex> = OnceLock::new();
 
-    let html = fetch_text(client, "https://gemini.google.com/app").await?;
-    let islands_file = ISLANDS_RE
-        .get_or_init(|| Regex::new(r"(islands-[A-Za-z0-9_\-]+\.js)").unwrap())
-        .captures(&html)
-        .and_then(|c| c.get(1))
-        .map(|m| m.as_str().to_owned())
-        .ok_or_else(|| GeminiError::Transport("islands chunk not found in /app HTML".to_owned()))?;
-
-    let base = "https://www.gstatic.com/bg3/boq-bard-web/islands/assets/";
-    let islands_js = fetch_text(client, &format!("{base}{islands_file}")).await?;
-
+    let (_html, islands_js) = fetch_islands_bundle(client).await?;
     let usage_file = USAGE_RE
         .get_or_init(|| Regex::new(r"(usage-[A-Za-z0-9_\-]+\.js)").unwrap())
         .captures(&islands_js)
@@ -1079,30 +1133,14 @@ pub async fn discover_usage_query_signature(client: &Client) -> Result<String, G
         .map(|m| m.as_str().to_owned())
         .ok_or_else(|| GeminiError::Transport("usage chunk not found in islands JS".to_owned()))?;
 
-    let usage_js = fetch_text(client, &format!("{base}{usage_file}")).await?;
-    let sig_re = SIG_RE.get_or_init(|| {
-        Regex::new(r#"id\s*:\s*["'`]([^"'`]+)["'`][^}]{0,160}name\s*:\s*["'`]UsagePageQuery["'`]"#)
-            .unwrap()
-    });
-    if let Some(m) = sig_re.captures(&usage_js).and_then(|c| c.get(1)) {
-        return Ok(m.as_str().to_owned());
+    let usage_js = fetch_text(client, &format!("{ISLANDS_ASSETS_BASE}{usage_file}")).await?;
+    let sig_re = usage_sig_regex();
+    if let Some(sig) = extract_query_sig_from_js(&usage_js, sig_re) {
+        return Ok(sig);
     }
 
-    let shared_re =
-        SHARED_RE.get_or_init(|| Regex::new(r"(shared-[A-Za-z0-9_\-]+\.js)").unwrap());
-    let mut seen = HashSet::new();
-    for cap in shared_re.captures_iter(&usage_js) {
-        let Some(fname) = cap.get(1).map(|m| m.as_str()) else {
-            continue;
-        };
-        if !seen.insert(fname.to_owned()) {
-            continue;
-        }
-        if let Ok(js) = fetch_text(client, &format!("{base}{fname}")).await
-            && let Some(m) = sig_re.captures(&js).and_then(|c| c.get(1))
-        {
-            return Ok(m.as_str().to_owned());
-        }
+    if let Some(sig) = scan_shared_chunks_for_sig(client, &[usage_js.as_str()], sig_re).await {
+        return Ok(sig);
     }
 
     Err(GeminiError::Transport(
@@ -1119,8 +1157,14 @@ pub async fn fetch_account_usage_quota(
     let mut sig = cached_sig
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or(DEFAULT_USAGE_QUERY_SIG)
-        .to_owned();
+        .map(str::to_owned)
+        .or_else(|| {
+            cached_usage_sig_store()
+                .read()
+                .ok()
+                .and_then(|g| g.clone())
+        })
+        .unwrap_or_else(|| DEFAULT_USAGE_QUERY_SIG.to_owned());
     let prefix = account
         .auth_user
         .as_deref()
@@ -1134,6 +1178,9 @@ pub async fn fetch_account_usage_quota(
         if let Ok(new_sig) = discover_usage_query_signature(client).await
             && !new_sig.trim().is_empty()
         {
+            if let Ok(mut g) = cached_usage_sig_store().write() {
+                *g = Some(new_sig.clone());
+            }
             sig = new_sig;
             let (retry_status, retry_body) =
                 call_usage_execute_query(client, &prefix, account, &sig).await?;
@@ -1411,5 +1458,25 @@ mod tests {
         assert_eq!(q.max_pct(), Some(95));
         assert!(!q.is_stale(1797114030));
         assert!(q.is_stale(1797114060));
+    }
+
+    #[test]
+    fn test_extract_query_sigs_and_error_quota_ttl() {
+        let chat_js = r#"ft={kind:`PreloadableConcreteRequest`,params:{id:`2/tmvevqdAxelr8hcgL/jN1RAohnQj9GCMPnPdlU9ZvAo=`,metadata:{},name:`ChatLayoutSurfaceBootstrapQuery`,operationKind:`query`,text:null}}"#;
+        let shared_js = r#"var P={kind:`PreloadableConcreteRequest`,params:{id:`2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=`,metadata:{},name:`UsagePageQuery`,operationKind:`query`,text:null}}"#;
+        assert_eq!(
+            extract_query_sig_from_js(chat_js, bootstrap_sig_regex()).as_deref(),
+            Some(DEFAULT_BOOTSTRAP_QUERY_SIG)
+        );
+        assert_eq!(
+            extract_query_sig_from_js(shared_js, usage_sig_regex()).as_deref(),
+            Some(DEFAULT_USAGE_QUERY_SIG)
+        );
+
+        let err_q = RealtimeUsageQuota::from_error("HTTP 401: Cookie expired", 1798367700);
+        assert_eq!(err_q.error.as_deref(), Some("HTTP 401: Cookie expired"));
+        assert_eq!(err_q.max_pct(), None);
+        assert!(!err_q.is_stale(1798367730));
+        assert!(err_q.is_stale(1798367760));
     }
 }

@@ -150,6 +150,16 @@ if [ "$SKIP_TAILSCALE" != "1" ]; then
   fi
   if [ -n "$TS_BIN" ]; then
     echo "  Tailscale detected: $TS_BIN"
+    # Keep Tailscale from overriding local Wi-Fi/DNS (Funnel keeps working normally)
+    if "$TS_BIN" status >/dev/null 2>&1; then
+      if "$TS_BIN" set --accept-dns=false >/dev/null 2>&1; then
+        echo "  Disabled Tailscale DNS override (--accept-dns=false) to keep local Wi-Fi/DNS fast."
+      else
+        echo "  Tip: Run 'tailscale set --accept-dns=false' if Tailscale slows down your local Wi-Fi/DNS."
+      fi
+    else
+      echo "  Tip: After signing in to Tailscale, run 'tailscale set --accept-dns=false' so Tailscale does not slow down local Wi-Fi/DNS."
+    fi
   else
     echo "  Tailscale not found yet. To expose Gemini Omni MCP over HTTPS (Funnel):"
     if [ "$OS" = "Darwin" ]; then

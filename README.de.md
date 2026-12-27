@@ -151,7 +151,7 @@ Folge diesen Schritten und erkläre verständlich, was du tust:
 4. Daemon starten (Windows: `.\scripts\start.ps1`, erkennt Prebuilt und `target\release`; macOS/Linux: `<binary> serve --data-dir <dir>` im Hintergrund).
 5. Per `cd` in den Installationsordner wechseln (`%LOCALAPPDATA%\GeminiOmni`, `~/.local/share/gemini-omni` oder geklontes Repo), warten bis Ports 8081, 8767 und 8768 antworten, dann dort `<binary> status --json` und `<binary> doctor --json` ausführen.
 6. Pausieren und erklären, wie ich mein Google-Gemini-Konto verbinde (`<install_dir>/extension/` oder `cdp-login --account main --label "Primary"` in `<install_dir>`). NIEMALS `admin-token.txt` oder `secret-token.txt` auslesen oder nach außen senden.
-7. Prüfe, ob **Tailscale + Funnel** installiert und aktiv sind, aktiviere **Windows-Autostart** (`scripts\install-autostart.ps1 -Enable`, Standard ON) und prüfe das **System-Tray-Symbol** (Rechtsklick für Dashboard oder Exit).
+7. Prüfe, ob **Tailscale + Funnel** installiert und aktiv sind. Damit Tailscale das lokale WLAN/DNS nicht ausbremst (ohne Funnel zu beeinträchtigen), führe `tailscale set --accept-dns=false` aus; frage unter Windows vorher um Erlaubnis für eine Administrator-PowerShell, um die `InterfaceMetric` des `Tailscale`-Adapters auf `100` (IPv4 & IPv6) zu setzen und `ipconfig /flushdns` auszuführen. Aktiviere **Windows-Autostart** (`scripts\install-autostart.ps1 -Enable`, Standard ON) und prüfe das **System-Tray-Symbol** (Rechtsklick für Dashboard oder Exit).
 8. Nach Bestätigung `models sync` in `<install_dir>` ausführen, die **Gemini (Add MCP Server)**-URL (`connect gemini`) anzeigen und fragen, ob KI-Clients (`connect claude|cursor|opencode|codex|all --write`) oder eigene Skills/Plugins eingerichtet werden sollen.
 ```
 
@@ -172,7 +172,7 @@ Für diese Methode werden **kein Git, kein Rust/Cargo und keine C++-Build-Tools*
 1. Lade das passende Archiv unter [Latest GitHub Release](https://github.com/AdikaRafi/gemini-omni/releases/latest) herunter: `gemini-omni-windows-x86_64.zip`, `gemini-omni-macos-aarch64.tar.gz`, `gemini-omni-macos-x86_64.tar.gz`, `gemini-omni-linux-x86_64.tar.gz` oder `gemini-omni-linux-x86_64-headless.tar.gz` (~3,3 bis 4,3 MB).
 2. Entpacke das Archiv in einen festen Ordner (z. B. `C:\GeminiOmni` oder `~/gemini-omni`).
 3. Starte Gemini Omni direkt:
-   - **Windows (PowerShell im entpackten Ordner):** `Get-ChildItem -Recurse -File | Unblock-File`, optional `winget install --id Tailscale.Tailscale -e --source winget`, `.\scripts\install-autostart.ps1 -Enable`, dann `.\scripts\start.ps1`.
+   - **Windows (PowerShell im entpackten Ordner):** `Get-ChildItem -Recurse -File | Unblock-File`, optional `winget install --id Tailscale.Tailscale -e --source winget` und empfohlen `tailscale set --accept-dns=false` (verhindert DNS-Lag ohne Funnel zu beeinträchtigen; bei Bedarf zusätzlich `Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4,IPv6 -InterfaceMetric 100; ipconfig /flushdns` in einer **Administrator**-PowerShell), `.\scripts\install-autostart.ps1 -Enable`, dann `.\scripts\start.ps1`.
    - **macOS / Linux:** `chmod +x ./gemini-omni` (macOS: `xattr -d com.apple.quarantine ./gemini-omni 2>/dev/null || true`), dann `./gemini-omni serve --data-dir .`.
 4. Überspringe Schritt 1 und 2 (Build aus Quellcode) und fahre direkt mit dem Google-Login fort.
 
@@ -394,6 +394,7 @@ Exponiert nur den lokalen MCP-Server (`:8767`) per HTTPS; das Admin-Dashboard (`
    - **macOS:** Standalone-/App-Store-App installieren und CLI verlinken (`sudo ln -s /Applications/Tailscale.app/Contents/MacOS/Tailscale /usr/local/bin/tailscale`) oder Open-Source-CLI per `brew install --formula tailscale && sudo brew services start tailscale && sudo tailscale up` *(Datei-/Verzeichnisfreigaben per Funnel erfordern die Open-Source-Variante)*.
    - **Linux:** `curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up` (optional für Non-Root: `sudo tailscale set --operator="$USER"`).
 2. **Voraussetzungen im Tailnet prüfen** (`https://login.tailscale.com/admin/`): `tailscale status --json` muss `"BackendState": "Running"` und einen `Self.DNSName` liefern (Funnel erfordert v1.38.3+). Unter **DNS** **MagicDNS** und **HTTPS Certificates** aktivieren *(DNS-Namen erscheinen in Certificate-Transparency-Logs; häufiges Umschalten kann Let's-Encrypt-Limits bis ~34 Std. auslösen)*. Für `public` (Funnel) unter **Access controls** -> **Funnel** **Add Funnel to policy** wählen (DNS-Propagation bis ~10 Min.).
+   - **Lokales WLAN / DNS vor Tailscale-Verzögerungen schützen (empfohlen):** Auf allen Systemen `tailscale set --accept-dns=false` ausführen (Funnel & Serve laufen normal weiter). Unter Windows zusätzlich in einer **Administrator-PowerShell** `Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4,IPv6 -InterfaceMetric 100; ipconfig /flushdns` ausführen, damit WLAN/Ethernet Vorrang behalten.
 3. **Tunnel starten** (Dashboard **MCP Tunnel**, CLI oder `POST /api/tunnel/start` mit `x-admin-token`):
    ```powershell
    # Windows
@@ -457,6 +458,7 @@ Exponiert nur den lokalen MCP-Server (`:8767`) per HTTPS; das Admin-Dashboard (`
 | `Tailscale binary not found` | Alle | Tailscale installieren (Windows: `winget install -e --id Tailscale.Tailscale`; Linux: `install.sh`; macOS: CLI nach `/usr/local/bin/tailscale` verlinken oder `brew install --formula tailscale`). |
 | `BackendState` / `MagicDNS name is empty` | Alle | `tailscale up` ausführen und im Admin-Dashboard unter **DNS** **MagicDNS** sowie **HTTPS Certificates** aktivieren. |
 | `Funnel not available` / `ConflictRefused` | Alle | Für Funnel: Tailscale v1.38.3+, `funnel`-Attribut unter **Access controls**, Port `443`/`8443`/`10000` (~10 Min. DNS-Propagation, Let's-Encrypt-Limit ~34 Std.). Bei Portkonflikt anderen Port wählen oder `--tunnel-force-overwrite` nutzen. |
+| Langsames DNS oder WLAN-Lag bei aktivem Tailscale Funnel | Windows / Alle | `tailscale set --accept-dns=false` ausführen (beeinträchtigt Funnel nicht). Unter Windows zusätzlich in einer Administrator-PowerShell `Set-NetIPInterface -InterfaceAlias "Tailscale" -AddressFamily IPv4,IPv6 -InterfaceMetric 100; ipconfig /flushdns` ausführen, damit Tailscales Metrik (`5`) das lokale DNS nicht übernimmt. |
 | `MCP server '...' initialize timed out` / `HTTP 401` | Alle | `stdio`-Befehl einzeln prüfen (20s-Timeout; Windows nutzt `cmd /c` für `npx`/`npm`/`uvx`/`bunx`). Query-Auth `?token=` akzeptiert standardmäßig nur `omni1.*`-Tokens. |
 
 </details>

@@ -248,12 +248,36 @@ impl GeminiWebClient {
         &self,
         account_id: &str,
     ) -> Result<(AccountCatalog, Option<String>), GeminiError> {
-        let acc = self
+        let mut acc = self
             .pool
             .get_by_id(account_id)
             .ok_or_else(|| GeminiError::InvalidRequest(format!("account not found: {account_id}")))?;
         let cached_sig = self.catalog.query_signature();
-        let (cat, warn) = fetch_account_catalog(&self.client, Some(&acc), Some(&cached_sig)).await?;
+        let (mut cat, mut warn) =
+            fetch_account_catalog(&self.client, Some(&acc), Some(&cached_sig)).await?;
+        if !cat.authenticated
+            && let Some(renewer) = self.cdp_renewer.read().ok().and_then(|g| g.clone())
+            && renewer.has_profile(account_id)
+            && let Ok(renewed) = renewer
+                .renew_headless(
+                    account_id,
+                    Duration::from_secs(DEFAULT_CDP_HEADLESS_TIMEOUT_SECS),
+                )
+                .await
+        {
+            self.pool.update_cookies_by_id(account_id, &renewed.cookie_str);
+            if let Some(persist) = self.cookie_persist_hook.read().ok().and_then(|g| g.clone()) {
+                persist(account_id, &renewed.cookie_str);
+            }
+            if let Some(fresh_acc) = self.pool.get_by_id(account_id)
+                && let Ok((c2, w2)) =
+                    fetch_account_catalog(&self.client, Some(&fresh_acc), Some(&cached_sig)).await
+            {
+                cat = c2;
+                warn = w2;
+                acc = fresh_acc;
+            }
+        }
         let now_epoch = unix_now_secs() as i64;
         if let Some(bl) = cat.gemini_bl.clone() {
             self.pool.update_page_tokens_by_id(
@@ -272,12 +296,8 @@ impl GeminiWebClient {
             warn.clone(),
         );
         self.catalog.update_for_account(account_id, cat.clone());
-        if cat.authenticated
-            && !acc.cookie_str.trim().is_empty()
-            && let Ok(q) =
-                crate::catalog::fetch_account_usage_quota(&self.client, &acc, None).await
-        {
-            self.pool.set_realtime_quota(account_id, q);
+        if cat.authenticated && !acc.cookie_str.trim().is_empty() {
+            let _ = self.sync_account_usage_quota_for(account_id).await;
         }
         Ok((cat, warn))
     }
@@ -293,11 +313,27 @@ impl GeminiWebClient {
         if acc.cookie_str.trim().is_empty() {
             return Err("account cookie is empty".to_owned());
         }
-        let quota = crate::catalog::fetch_account_usage_quota(&self.client, &acc, None)
-            .await
-            .map_err(|e| e.to_string())?;
-        self.pool.set_realtime_quota(account_id, quota.clone());
-        Ok(quota)
+        match crate::catalog::fetch_account_usage_quota(&self.client, &acc, None).await {
+            Ok(quota) => {
+                self.pool.set_realtime_quota(account_id, quota.clone());
+                Ok(quota)
+            }
+            Err(e) => {
+                let short_err = match &e {
+                    GeminiError::Http {
+                        status: status @ (401 | 403),
+                        ..
+                    } => format!("HTTP {status}: Cookie expired, sync ulang"),
+                    GeminiError::Http { status, .. } => format!("HTTP {status}: Gagal cek kuota"),
+                    other => other.to_string().chars().take(120).collect(),
+                };
+                self.pool.set_realtime_quota(
+                    account_id,
+                    crate::catalog::RealtimeUsageQuota::from_error(short_err, unix_now_secs()),
+                );
+                Err(e.to_string())
+            }
+        }
     }
 
     pub async fn sync_account_catalog(&self) -> AccountCatalog {

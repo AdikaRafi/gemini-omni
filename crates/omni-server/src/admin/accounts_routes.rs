@@ -441,6 +441,9 @@ pub(super) async fn api_usage_get(
             if !a.enabled || a.status == "disabled" || a.cookie_str.trim().is_empty() {
                 return false;
             }
+            if !force_refresh && a.status == "auth_error" {
+                return false;
+            }
             if let Some(ref af) = q.account_id
                 && !af.is_empty()
                 && a.id != *af
@@ -457,8 +460,11 @@ pub(super) async fn api_usage_get(
         })
         .map(|a| a.id)
         .collect();
-    for aid in stale_ids {
-        let _ = state.web_client.sync_account_usage_quota_for(&aid).await;
+    if !stale_ids.is_empty() {
+        let futs = stale_ids
+            .iter()
+            .map(|aid| state.web_client.sync_account_usage_quota_for(aid));
+        let _ = futures_util::future::join_all(futs).await;
     }
     let report = match state.db.lock() {
         Ok(g) => build_usage_report(

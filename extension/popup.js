@@ -3,6 +3,7 @@ const NEW_ACCOUNT_VALUE = "__new__";
 
 const EXPORT_ORDER = [
   "SID", "HSID", "SSID", "APISID", "SAPISID", "SIDCC", "AEC", "NID",
+  "OSID", "__Secure-OSID",
   "__Secure-1PAPISID", "__Secure-1PSID", "__Secure-1PSIDTS", "__Secure-1PSIDCC", "__Secure-1PSIDRTS",
   "__Secure-3PAPISID", "__Secure-3PSID", "__Secure-3PSIDTS", "__Secure-3PSIDCC", "__Secure-3PSIDRTS"
 ];
@@ -10,7 +11,9 @@ const EXPORT_ORDER = [
 const LOOKUP_URLS = [
   "https://gemini.google.com/app",
   "https://www.google.com/",
-  "https://google.com/"
+  "https://google.com/",
+  "http://www.google.com/",
+  "http://google.com/"
 ];
 
 const state = {
@@ -276,9 +279,13 @@ async function collectPayloadForTab(tab) {
       storeIds = stores.map((s) => s.id);
     }
 
+    const lookupUrls = tab?.url && tab.url.startsWith("https://gemini.google.com/")
+      ? [tab.url, ...LOOKUP_URLS]
+      : LOOKUP_URLS;
+
     for (const storeId of storeIds) {
       const queries = [
-        ...LOOKUP_URLS.map((url) => chrome.cookies.getAll({ storeId, url })),
+        ...lookupUrls.map((url) => chrome.cookies.getAll({ storeId, url })),
         chrome.cookies.getAll({ storeId })
       ];
       const results = await Promise.allSettled(queries);
@@ -286,14 +293,17 @@ async function collectPayloadForTab(tab) {
         if (r.status !== "fulfilled") continue;
         for (const c of r.value) {
           const d = (c.domain || "").toLowerCase();
+          const isGeminiHost = d === ".gemini.google.com" || d === "gemini.google.com";
           const allowedDomain =
             d === ".google.com" ||
             d === "google.com" ||
-            d === ".gemini.google.com" ||
-            d === "gemini.google.com";
-          if (allowedDomain && c.value) {
-            candidates.push(c);
+            isGeminiHost;
+          if (!allowedDomain || !c.value) continue;
+          const upName = (c.name || "").toUpperCase();
+          if ((upName === "OSID" || upName === "__SECURE-OSID") && !isGeminiHost) {
+            continue;
           }
+          candidates.push(c);
         }
       }
     }
@@ -352,7 +362,7 @@ async function collectPayloadForTab(tab) {
 
           let sanitizedStatus = null;
           try {
-            const sig = "2/RSomLNUWum19Z2sn6Uzb1xQLCQYBfa4uN4c4q51Aj+w=";
+            const sig = "2/tmvevqdAxelr8hcgL/jN1RAohnQj9GCMPnPdlU9ZvAo=";
             const prefix = au ? `/u/${au}` : "";
             const url = `${prefix}/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery?query_signature=${encodeURIComponent(sig)}`;
             const resp = await fetch(url, {
@@ -417,6 +427,8 @@ async function collectPayloadForTab(tab) {
     warnings: [
       !sapisid ? "SAPISID missing" : null,
       !sessionCookie ? "Session cookie (__Secure-1PSID/__Secure-3PSID/SID) missing" : null,
+      !map.has("SID") || !map.has("HSID") ? "Non-secure Google cookies (SID/HSID) missing: reload extension in chrome://extensions" : null,
+      !map.has("OSID") && !map.has("__Secure-OSID") ? "Gemini OSID cookie missing: refresh gemini.google.com tab and retry" : null,
       !xsrfToken ? "XSRF (SNlM0e) missing: open and refresh gemini.google.com" : null
     ].filter(Boolean)
   };

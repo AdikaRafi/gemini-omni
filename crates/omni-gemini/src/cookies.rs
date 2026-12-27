@@ -115,7 +115,7 @@ pub fn sanitize_gemini_cookie_str(cookie_str: &str) -> String {
             }
             !matches!(
                 n.to_ascii_uppercase().as_str(),
-                "LSID" | "COMPASS" | "OSID" | "__SECURE-OSID" | "__HOST-1PLSID" | "__HOST-3PLSID"
+                "LSID" | "COMPASS" | "__HOST-1PLSID" | "__HOST-3PLSID"
             )
         })
         .collect::<Vec<_>>()
@@ -890,10 +890,13 @@ impl AccountPool {
             return false;
         }
         let (sapisid, sapisid_1p, sapisid_3p) = extract_sapisid_variants(&clean);
+        let hash = compute_cookie_hash(&clean, None);
         if let Ok(mut guard) = self.accounts.lock()
             && let Some(acc) = guard.iter_mut().find(|a| a.id == account_id)
         {
             acc.cookie_str = clean;
+            acc.cookie_hash = hash;
+            acc.auth_user = None;
             acc.sapisid = sapisid;
             acc.sapisid_1p = sapisid_1p;
             acc.sapisid_3p = sapisid_3p;
@@ -903,6 +906,9 @@ impl AccountPool {
                 acc.status = "active".to_owned();
             }
             acc.last_error = None;
+            if let Ok(mut qmap) = self.realtime_quotas.lock() {
+                qmap.remove(account_id);
+            }
             return true;
         }
         false
@@ -929,8 +935,13 @@ impl AccountPool {
     }
 
     pub fn replace_all(&self, new_accounts: Vec<AccountSession>) {
+        let valid_ids: std::collections::HashSet<String> =
+            new_accounts.iter().map(|a| a.id.clone()).collect();
         if let Ok(mut guard) = self.accounts.lock() {
             *guard = new_accounts;
+        }
+        if let Ok(mut qmap) = self.realtime_quotas.lock() {
+            qmap.retain(|id, q| valid_ids.contains(id) && q.error.is_none());
         }
         self.set_auth_warning(None);
     }
@@ -1072,11 +1083,11 @@ mod tests {
 
     #[test]
     fn test_sanitize_gemini_cookie_str_strips_cross_origin_poison() {
-        let raw = "SAPISID=s1; OSID=bad; __Secure-OSID=bad2; LSID=bad3; __Host-1PLSID=bad4; __Host-3PLSID=bad5; COMPASS=bad6; __Secure-1PSID=ok1; __Secure-1PSIDTS=ok2; __Secure-1PSIDCC=ok3; __Secure-3PSID=ok4";
+        let raw = "SAPISID=s1; OSID=gem_osid; __Secure-OSID=gem_sosid; LSID=bad3; __Host-1PLSID=bad4; __Host-3PLSID=bad5; COMPASS=bad6; __Secure-1PSID=ok1; __Secure-1PSIDTS=ok2; __Secure-1PSIDCC=ok3; __Secure-3PSID=ok4";
         let clean = sanitize_gemini_cookie_str(raw);
         assert_eq!(
             clean,
-            "SAPISID=s1; __Secure-1PSID=ok1; __Secure-1PSIDTS=ok2; __Secure-1PSIDCC=ok3; __Secure-3PSID=ok4"
+            "SAPISID=s1; OSID=gem_osid; __Secure-OSID=gem_sosid; __Secure-1PSID=ok1; __Secure-1PSIDTS=ok2; __Secure-1PSIDCC=ok3; __Secure-3PSID=ok4"
         );
     }
 
@@ -1280,5 +1291,16 @@ mod tests {
             )
             .expect("stale quota should fall back to primary");
         assert_eq!(lease2.session.id, "acc-primary");
+
+        // CDP cookie update clears stale auth_user, recomputes cookie_hash, and drops cached quota
+        let mut acc_u2 = AccountSession::from_cookie_str("SAPISID=old; __Secure-1PSID=o", Some("2".to_owned()));
+        acc_u2.id = "acc-u2".to_owned();
+        let pool_cdp = AccountPool::new(vec![acc_u2]);
+        pool_cdp.set_realtime_quota("acc-u2", crate::catalog::RealtimeUsageQuota::from_error("HTTP 401", now_u64));
+        assert!(pool_cdp.update_cookies_by_id("acc-u2", "SAPISID=new; __Secure-1PSID=n"));
+        let refreshed = pool_cdp.get_by_id("acc-u2").unwrap();
+        assert_eq!(refreshed.auth_user, None);
+        assert_eq!(refreshed.cookie_hash, compute_cookie_hash("SAPISID=new; __Secure-1PSID=n", None));
+        assert!(pool_cdp.get_realtime_quota("acc-u2").is_none());
     }
 }
